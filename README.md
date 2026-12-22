@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-3.0.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-3.1.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,15 +18,16 @@
 
 </div>
 
-## 🆕 What's new in v3.0: the big finale
+## 🆕 What's new in v3: the big finale
 
+- 🍋 **New in v3.1: Ziggy's boomerang flies much further**, so you can hit enemies from nearly as far away as Luna
 - 🌈 **Level 5: The Faded World.** All the colour has gone! Find five lost colours and watch the world wake up around you
 - 🌑 **Face Bitter himself**, in a fight with three stages. The last one isn't like any other fight in the game
 - 🎬 **The end of the story**, and the credits. Films now play every time, so you can show your friends
 - 👋 **Six friends, one story**: all the heroes turn up in the films to cheer for whoever you picked
 - 🤫 **Secret scenes**: beat any level with a hero to unlock theirs, and find all three clues in a level to unlock a picture
 - 💥 **Hits feel amazing**: tiny freezes, combos, funny defeats, and slow motion when you beat a boss
-- 🍋 **Ziggy has aim assist**, so the boomerang curves up and down
+- 🎯 **Ziggy has aim assist**, so the boomerang curves up and down
 - 🏆 **A better win screen**, best times for every hero, and **boss practice**
 - 🎮 **Play with a game controller**, and change the music, sounds and screen shake in **Settings**
 
@@ -132,7 +133,7 @@ has their own things to say, so try them all!
 | 🧙 **Luna Floss** | Star wand | **Floss Storm**: seven homing balls at once | Aim assist, long range | Slower attacks |
 | 🧊 **Pip Popsicle** | Ice wand | **Blizzard**: freeze everything nearby | Aim assist, freezes enemies | Weak up close, slightly slower snowballs |
 | 🔨 **Bruno Brittle** | Rock-candy hammer | **Toffee Quake**: a giant shockwave | Double damage | Slowest runner, lowest jump |
-| 🍋 **Ziggy Zest** | Lemon boomerang | **Lemon Lightning**: zaps everybody nearby | Aim assist, hits twice, highest jump | Can't reach as far as a wand, has to wait for it to come back |
+| 🍋 **Ziggy Zest** | Lemon boomerang | **Lemon Lightning**: zaps everybody nearby | Aim assist, hits twice, highest jump | Not quite as far as a wand, has to wait for it to come back |
 | 🍫 **Coco Truffle** | Golden cocoa spoon | **Cocoa Shield**: a splash and a bubble shield | One extra heart | Gentle hits, not very quick |
 
 ### 💥 Who is super against who?

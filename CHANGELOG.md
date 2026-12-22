@@ -1,5 +1,12 @@
 # What's new
 
+## v3.1.0: Ziggy reaches further
+- **Ziggy's boomerang flies over half as far again**, and aim assist spots enemies further away to match
+- It flies faster and comes home faster. If it misses everybody, it's gone a tiny bit longer because it goes so much further
+
+**Fixed**
+- Ziggy could lock on to enemies the boomerang couldn't quite reach
+
 ## v3.0.0: The big finale
 **Level 5: The Faded World**
 - A new last level where all the colour has gone. Find **five lost colours** to bring it back, and everything you land on wakes up too

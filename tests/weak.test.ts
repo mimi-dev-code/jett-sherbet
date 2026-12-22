@@ -15,7 +15,7 @@ describe('boss weaknesses', () => {
 });
 describe('Ziggy and Coco', () => {
   const ziggy = heroById('ziggy'), coco = heroById('coco');
-  it('throws a boomerang that turns round before it leaves the screen', () => { const d = ziggy.disc!, far = d.speed ** 2 / (2 * d.slow); expect(far).toBeGreaterThan(250); expect(far).toBeLessThan(450); expect(ziggy.wand).toBeNull(); });
+  it('throws a boomerang that turns round before it leaves the screen', () => { const d = ziggy.disc!, far = d.speed ** 2 / (2 * d.slow); expect(far, 'reaches everybody it can lock on to').toBeGreaterThanOrEqual(d.range); expect(far).toBeLessThan(660); expect(ziggy.wand).toBeNull(); });
   it('jumps higher than anybody else', () => { for (const h of HEROES) if (h !== ziggy) expect(h.jump).toBeLessThan(ziggy.jump); });
   it('gives only Coco an extra heart, and gentler hits than the other blades', () => { for (const h of HEROES) expect(h.extra).toBe(h === coco ? 1 : 0); for (const id of ['jett', 'bruno']) { const h = heroById(id); expect(coco.damage / coco.cooldown).toBeLessThan(h.damage / h.cooldown); } });
 });
