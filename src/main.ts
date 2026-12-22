@@ -10,6 +10,7 @@ import { MOVIES, filmsOn } from './film/library';
 import { MoviesScene, PosterScene } from './movies';
 import { TitleScene } from './title';
 import { setupInstall } from './install';
+import { setupPads } from './pad';
 
 class Boot extends Phaser.Scene {
   constructor() { super('boot'); }
@@ -21,7 +22,7 @@ class Boot extends Phaser.Scene {
     else if (!q.has('play') && filmsOn()) this.scene.start('poster', { id: 'opening', first: true }); else this.scene.start(q.has('play') ? 'game' : 'title', {});
   }
 }
-setupInstall();
+setupInstall(); setupPads();
 const screen = watchScreen(document.getElementById('game')!);
 const game = new Phaser.Game({
   type: Phaser.AUTO, parent: 'game', width: view.w, height: view.h, backgroundColor: '#1b0b3a',

@@ -14,6 +14,9 @@ let step = 0;
 let nextAt = 0;
 export type Tune = 'menu' | 'peaks' | 'gingerdread' | 'volcano' | 'mallowmaw' | 'sakura' | 'ramen' | 'frost' | 'frostbite';
 let tune: Tune = 'menu';
+/** The boss is furious: faster, louder and higher. */
+let fury = false;
+export function furious(on: boolean): void { if (on !== fury) { fury = on; if (on) sfx.geyser(); } }
 
 export function unlock(): void {
   if (!ctx) {
@@ -142,12 +145,13 @@ function play(): void {
   if (!ctx) return;
   if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05;
   while (nextAt < ctx.currentTime + 0.25) {
-    const t = SONGS[tune], bar = Math.floor(step / 16), s = step % 16, chord = t.chords[bar % 4], at = nextAt, L = t.step;
+    const t = SONGS[tune], bar = Math.floor(step / 16), s = step % 16, chord = t.chords[bar % 4], at = nextAt, L = t.step * (fury ? 0.87 : 1);
     if (t.bass.includes(s)) tone(hz(t.root, chord[0]) / (t.root > 200 ? 4 : 2), L * 1.9, t.bassVoice, t.bassVoice === 'triangle' ? 0.24 : 0.08, 1, at);
     if (t.arp.includes(s)) tone(hz(t.root, chord[(s * 3 + bar) % 4]) * 2, L * 2, 'sine', 0.06, 1, at);
     const n = t.lead[bar % 4].split(' ')[s];
     // the melody rests every third time round, so it never gets tiring
     if (n !== '.' && Math.floor(bar / 4) % 3 !== 2) tone(hz(t.root, Number(n)), L * 2.6, t.voice, t.vol, 1, at);
+    if (fury) { if (s % 2 === 0) tone(hz(t.root, chord[0]) / 4, L * 1.2, 'sawtooth', 0.07, 1, at); if (n !== '.') tone(hz(t.root, Number(n)) * 2, L * 1.6, 'square', 0.022, 1, at); if (s % 4 === 2) noise(0.06, 0.12, 5200, at); }
     if (t.kick.includes(s)) tone(125, 0.13, 'sine', 0.32, 0.35, at);
     if (t.snare.includes(s)) noise(0.11, 0.17, 1800, at);
     if (t.hat && s % t.hat === 0) noise(0.03, s % 4 === 2 ? 0.09 : 0.045, 8000, at);
@@ -157,6 +161,6 @@ function play(): void {
 export function music(m: Tune): void {
   if (tune !== m || quiet) step = 0;
   quiet = false;
-  tune = m;
+  tune = m; fury = false;
   if (!timer) timer = window.setInterval(schedule, 80);
 }
