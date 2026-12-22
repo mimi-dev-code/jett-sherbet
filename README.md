@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-2.1.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.2.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,7 +18,15 @@
 
 </div>
 
-## 🆕 What's new in v2.1: The Frozen Sundae
+## 🆕 What's new in v2.2: igloos in the sky
+
+- 🏠 **Pastel igloos** with bouncy roofs, and tiny ice cream villagers who pop out to help
+- ⬆️ **Much more up and down in Level 4**: a lift to a village in the sky, a giant beam into the northern lights, and a big drop
+- ❤️ **Six hearts** against Queen Frostbite, and more burst out of her as you fight
+
+<div align="center"><img src="docs/screenshots/igloos.jpg" alt="Pastel igloos on a floating island in The Frozen Sundae" width="85%"></div>
+
+### Also new in v2.1: The Frozen Sundae
 
 - 🍨 **Level 4: The Frozen Sundae**, with ice cream mountains, slippery ice and falling icicles
 - 👑 A new boss: **Queen Frostbite**, who turns her arena into an ice rink
@@ -84,7 +92,7 @@ has their own things to say, so try them all!
 
 **Aim assist:** a spinning ring shows who a wand is locked on to, and the balls curve towards them.
 
-**Hearts:** everyone has 3, and gets **4 for the boss fight**. In Sakura Valley and The Frozen Sundae you have **5** all the way through.
+**Hearts:** everyone has 3, and gets **4 for the boss fight**. In Sakura Valley and The Frozen Sundae you have **5**, and **6** against Queen Frostbite.
 
 <div align="center"><img src="docs/screenshots/wand.jpg" alt="Luna Floss firing homing sugar balls" width="85%"></div>
 
@@ -147,14 +155,16 @@ sneak through the bamboo grove to the ramen festival.
 
 ### Level 4: The Frozen Sundae
 
-Cross the slushy lake, climb the ice cream mountain, then slide all the way back down to the palace.
+Ride up to the igloo village, drop down, climb the ice cream mountain and slide back to the bottom. Then float up into
+the northern lights and take the big drop to the palace.
 
+- 🏠 **Igloos**: bounce on the roof to reach secrets. Visit one and somebody pops out to fill up your fizz. Pink ones mend a heart too
 - 🧊 **Slippery ice**: if it's shiny and blue, you'll slide! Snow is safe
 - 🔻 **Icicles**: they shake before they fall, so run through or wait
 - 🪖 **Scoop Troopers**: angry ice cream scoops in a cone. When they shake, they're about to charge
 - ❄️ **Snowflakes**: pretty, pointy and in the way
 - ☕ **Hot Cocoa**: warm feet, no slipping
-- ❤️ **Five hearts**, all the way through
+- ❤️ **Five hearts**, and **six** for the boss
 
 **Mini-boss: the Abominable Snow Cone.** He lobs snowballs, then jumps and stomps, sending ice rolling both ways. Jump
 over it, then hit him while he's tired. He only takes **three hits**, but he gets angrier after each one.

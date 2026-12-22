@@ -1,5 +1,12 @@
 # What's new
 
+## v2.2.0: Igloos in the sky
+- **The Frozen Sundae is bigger, with much more climbing and dropping**: ride a lift to an igloo village in the sky, float up a giant beam into the northern lights, then take the big drop
+- **Pastel igloos** with bouncy roofs. The first time you visit one, a tiny ice cream villager pops out and fills up your fizz. Pink igloos can mend a heart too
+- **Six hearts** for the fight with Queen Frostbite. Hearts still burst out of her at three quarters, half and a quarter of her health
+- More checkpoints, stars, secrets and flying Snowflakes in Level 4
+- The lifts in Level 4 are covered in snow, so you never slip off them
+
 ## v2.1.0: The Frozen Sundae
 - **Level 4: The Frozen Sundae**, a snowy world of ice cream mountains, with a climb to the summit and a slide back down
 - **Slippery ice**: shiny blue ice makes you slide, and snow is safe

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { LW, SS, circle, gloss, lin, oval, poly, rad, rng, rr, tex, wrap, type C } from './art';
 import { frostbite } from './film/cast';
+import { folk } from './film/icy';
 
 const TAU = Math.PI * 2;
 type Pal = [string, string, string];
@@ -74,6 +75,13 @@ export function frostArt(s: Phaser.Scene): void {
     const p = new Path2D('M10 262 L10 84 Q10 10 90 10 L180 10 Q260 10 260 84 L260 262 L228 262 L228 88 Q228 46 184 46 L86 46 Q42 46 42 88 L42 262 Z'); c.fillStyle = lin(c, 0, 0, 270, 0, '#ffdc9c', '#e09a50', '#9a5638'); c.fill(p); c.save(); c.clip(p); c.strokeStyle = 'rgba(120,55,35,.45)'; c.lineWidth = 3; for (let i = -270; i < 540; i += 22) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 262, 262); c.moveTo(i, 0); c.lineTo(i - 262, 262); c.stroke(); } c.restore();
     c.fillStyle = lin(c, 0, 0, 0, 50, '#ffffff', '#c4e4fb'); c.beginPath(); c.moveTo(4, 88); c.quadraticCurveTo(2, 0, 90, 0); c.lineTo(180, 0); c.quadraticCurveTo(268, 0, 266, 88); for (const [x, y] of [[250, 60], [236, 78], [216, 36], [190, 46], [165, 28], [138, 42], [110, 26], [84, 44], [56, 34], [34, 76], [18, 58]]) c.quadraticCurveTo(x + 14, y + 16, x, y - 6); c.closePath(); c.fill();
   });
+  // pastel igloos, and the ice cream folk who live in them
+  ([['#fff0f6', '#ffc2dc', '#e08cba'], ['#f0fff8', '#b4f0d8', '#6cc4b4'], ['#f8f2ff', '#d4c0fc', '#9a84dc'], ['#fffbe8', '#ffe2a8', '#e8ae84']] as Pal[]).forEach((p, i) => { tex(s, 'igloo' + i, 200, 130, SS, (c) => {
+    const dome = new Path2D('M12 128 A84 104 0 0 1 180 128 Z'); c.fillStyle = rad(c, 66, 50, 140, ...p); c.fill(dome); c.save(); c.clip(dome); c.lineWidth = 3; for (const [col, o] of [['rgba(255,255,255,.75)', 2], [p[2], 0]] as const) { c.strokeStyle = col; c.globalAlpha = 0.75; for (let k = 0; k < 4; k++) { const y = 104 - k * 25 + o; c.beginPath(); c.ellipse(96, y + 8, 92, 12, 0, Math.PI, TAU); c.stroke(); for (let q = -3; q < 5; q++) { const x = 96 + (q + (k % 2) * 0.5) * 30 * (1 - k * 0.12); c.beginPath(); c.moveTo(x + o, y - 3); c.lineTo(x + o - (x - 96) * 0.1, y - 27); c.stroke(); } } } c.restore();
+    // a snowy cap, a doorway and a string of sweets
+    c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(42, 56); c.quadraticCurveTo(96, -8, 150, 56); for (const [x, y] of [[134, 48], [118, 60], [98, 48], [80, 62], [60, 50]]) c.quadraticCurveTo(x + 9, y + 14, x, y); c.closePath(); c.fill();
+    for (const [w, h, col] of [[37, 66, p[2]], [33, 61, p[0]], [24, 52, '#3a2a6a']] as const) { c.fillStyle = col; c.beginPath(); c.moveTo(130 - w, 128); c.lineTo(130 - w, 128 - h + w); c.arc(130, 128 - h + w, w, Math.PI, TAU); c.lineTo(130 + w, 128); c.fill(); } oval(c, 130, 118, 20, 24, 0, 'rgba(255,200,120,.75)'); for (let k = 0; k < 7; k++) gloss(c, 97 + k * 11, 66 - Math.sin((k / 6) * Math.PI) * 12, 4.4, '#fff', ['#ff7ab0', '#ffd23f', '#5fc8f8'][k % 3], '#7a3a9a'); });
+    tex(s, 'folk' + i, 70, 84, SS, (c) => folk(c, 35, 80, 0.5, 0.5, i, 0, 0.7)); });
   tex(s, 'icicle', 40, 64, SS, (c) => { for (const [x, w, h] of [[9, 7, 34], [31, 7, 28], [20, 12, 62]]) { poly(c, [x - w, 0, x + w, 0, x, h], lin(c, x - w, 0, x + w, 0, '#ffffff', '#8fdcff', '#3a86dc')); poly(c, [x - w * 0.6, 0, x - w * 0.1, 0, x - 1, h * 0.8], 'rgba(255,255,255,.75)'); } });
   tex(s, 'icechunk', 26, 26, SS, (c) => poly(c, [4, 6, 18, 2, 24, 14, 14, 24, 3, 18], lin(c, 0, 0, 26, 26, '#ffffff', '#6fc4f8')));
   // Scoop Troopers: angry scoops marching about in a cone

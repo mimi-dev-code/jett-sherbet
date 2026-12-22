@@ -54,7 +54,7 @@ export class GameScene extends Phaser.Scene {
   private note: Phaser.GameObjects.Text | null = null;
   /** How hard something is pulling Jett sideways, in pixels a second. */
   wind = 0; private darts: Dart[] = []; private petals = 0; private petalIcons: Phaser.GameObjects.Image[] = []; private seal: Phaser.GameObjects.Image | null = null; private arrow!: Phaser.GameObjects.Image; private lost = 0; private told = 0;
-  private icicles: Icicle[] = []; private cone: SnowCone | null = null; private cocoa = 0; private frozenFloor = false; private sheet: Phaser.GameObjects.Image | null = null; private slid = false;
+  private icicles: Icicle[] = []; private igloos: { img: Phaser.GameObjects.Image; x: number; y: number; c: number; met: boolean }[] = []; private cone: SnowCone | null = null; private cocoa = 0; private frozenFloor = false; private sheet: Phaser.GameObjects.Image | null = null; private slid = false;
   private intro: Entrance | null = null; private met = false; private movie = false; private hidden: { setVisible(v: boolean): unknown }[] = []; private glint!: Companion; private clues!: Clues; private wasStuck = false;
   constructor() { super('game'); }
   get hx(): number { return this.zone.x; }
@@ -65,7 +65,7 @@ export class GameScene extends Phaser.Scene {
   create(data: { hero?: string; level?: string; /** just show the boss arriving */ movie?: boolean }): void {
     this.lv = L.levelById(data.level ?? new URLSearchParams(location.search).get('level'));
     this.hero = heroById(data.hero ?? savedHero());
-    Object.assign(this, { icicles: [], cone: null, cocoa: 0, frozenFloor: false, sheet: null, slid: false, intro: null, met: false, movie: !!data.movie, hidden: [], wasStuck: false, note: null, wind: 0, darts: [], petals: 0, petalIcons: [], seal: null, lost: 0, told: 0, sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], maxHearts: this.lv.lives, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: this.lv.lives, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
+    Object.assign(this, { icicles: [], igloos: [], cone: null, cocoa: 0, frozenFloor: false, sheet: null, slid: false, intro: null, met: false, movie: !!data.movie, hidden: [], wasStuck: false, note: null, wind: 0, darts: [], petals: 0, petalIcons: [], seal: null, lost: 0, told: 0, sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], maxHearts: this.lv.lives, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: this.lv.lives, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
     this.prev = { left: false, right: false, jump: false, hit: false, pow: false };
     this.jumper = new Jumper();
     this.bg = new Backdrop(this, this.lv.theme);
@@ -123,11 +123,9 @@ export class GameScene extends Phaser.Scene {
     this.lv.ground.forEach((g, i) => { const x = g.x * T, y = g.y * T, w = g.w * T; const k = this.lv.id + '-ground' + i; const deep = g.h ? g.h * T : VIEW_H + 120 - y; groundTex(this, k, w, deep, i * 17 + 5, this.lv.theme, !!g.h, !!g.ice); this.add.image(x - 8, y - 12, k).setOrigin(0); solid(x, y, w, g.h ? g.h * T : Math.max(400, deep), false); });
     this.lv.platforms.forEach((p) => { const k = this.lv.id + '-wafer' + p.w; waferTex(this, k, p.w * T, this.lv.theme); this.add.image(p.x * T - 6, p.y * T - 8, k).setOrigin(0); solid(p.x * T, p.y * T, p.w * T, 24, true); });
     this.sliders = this.lv.movers.map((m, i) => {
-      const k = this.lv.id + '-wafer' + m.w, w = m.w * T; waferTex(this, k, w, this.lv.theme);
-      const r = this.add.rectangle(m.x * T + w / 2, m.y * T + 12, w, 24).setVisible(false); this.physics.add.existing(r);
-      const b = r.body as Phaser.Physics.Arcade.Body, up = !!m.dy, lo = up ? r.y + m.dy! * T : r.x, hi = up ? r.y : r.x + (m.dx ?? 0) * T;
-      // neighbours start at opposite ends, so the gap between them opens and closes
-      if (i % 2 === 0 && i > 0) { r.x = hi; b.reset(hi, r.y); }
+      const snowy = this.lv.theme === 'frost' && !m.ice, k = this.lv.id + '-wafer' + m.w + (snowy ? '-snow' : ''), w = m.w * T; waferTex(this, k, w, this.lv.theme, snowy);
+      const at = L.trip(m, i), r = this.add.rectangle(at.x * T, m.y * T + 12, w, 24).setVisible(false); this.physics.add.existing(r);
+      const b = r.body as Phaser.Physics.Arcade.Body, up = at.up, lo = at.lo * T + (up ? 12 : 0), hi = at.hi * T + (up ? 12 : 0);
       b.setImmovable(true); if (up) b.setVelocityY(-110); else b.setVelocityX(r.x === lo ? 105 : -105); b.checkCollision.down = b.checkCollision.left = b.checkCollision.right = false;
       return { r, img: this.add.image(r.x, m.y * T - 8, k).setOrigin(0.5, 0).setDepth(2), lo, hi, up };
     });
@@ -136,11 +134,12 @@ export class GameScene extends Phaser.Scene {
     this.arrow = this.add.image(0, 0, 'chevron').setDepth(28).setTint(0xff8cc8).setScale(0.9 / SS).setVisible(false);
     this.beams = this.lv.beams.map((m, i) => {
       const x = (m.x + m.w / 2) * T, top = m.y1 * T, bottom = m.y0 * T, h = bottom - top;
-      const img = this.add.image(x, bottom, 'beam').setOrigin(0.5, 1).setDisplaySize(m.w * T, h).setBlendMode('ADD').setDepth(1).setAlpha(0);
+      const img = this.add.image(x, bottom, 'beam').setOrigin(0.5, 1).setDisplaySize(m.w * T, h).setBlendMode(this.lv.theme === 'frost' ? 'NORMAL' : 'ADD').setDepth(1).setAlpha(0); if (this.lv.theme === 'frost') img.setTint(0xff8fe0, 0xb48cff, 0xff8fe0, 0x8fb4ff);
       const arrows = Array.from({ length: Math.ceil(h / 110) }, () => this.add.image(x, bottom, 'chevron').setScale(0.7 / SS).setBlendMode('ADD').setDepth(2).setAlpha(0));
       return { img, arrows, l: m.x * T, r: (m.x + m.w) * T, top, bottom, pulse: !!m.pulse, boss: !!m.boss, t: i, power: 0, riding: false };
     });
     this.geysers = this.lv.geysers.map((q, i) => { this.add.image(q.x * T, q.y * T - 2, 'vent').setOrigin(0.5, 1).setScale(1 / SS).setDepth(5); return { img: this.add.image(q.x * T, q.y * T - 8, 'geyser').setOrigin(0.5, 1).setScale(1 / SS, 0).setDepth(4), x: q.x * T, y: q.y * T, t: i * 1.1, hot: false }; });
+    this.igloos = (this.lv.igloos ?? []).map((q) => ({ img: this.add.image(q.x * T, q.y * T + 4, 'igloo' + q.c).setOrigin(0.48, 1).setScale(1.28 / SS).setDepth(0), x: q.x * T, y: q.y * T, c: q.c, met: false }));
     this.icicles = (this.lv.icicles ?? []).map((q) => ({ img: this.add.image(q.x * T, (q.y - 1.05) * T, 'icicle').setOrigin(0.5, 0).setScale(0.82 / SS).setDepth(1), x: q.x * T, y: (q.y - 1.05) * T, land: L.landing(this.lv, q.x, q.y) * T, t: 0, vy: 0, state: 'hang' as const }));
     if (this.lv.boss === 'frostbite') this.sheet = this.add.image((this.lv.arena + L.ARENA.w / 2) * T, L.ARENA.floor * T - 12, 'icefloor').setOrigin(0.5, 0).setDepth(3).setAlpha(0);
     this.lv.spikes.forEach((s) => { for (let i = 0; i < s.w; i++) this.add.image((s.x + i + 0.5) * T, s.y * T - 4, 'spike').setOrigin(0.5, 1).setScale(1 / SS).setDepth(4); });
@@ -406,6 +405,21 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** Igloo roofs are bouncy. The first time you pass one, somebody pops out to help. */
+  private visitIgloos(): void {
+    const z = this.zone;
+    for (const q of this.igloos) {
+      const dx = Math.abs(z.x - q.x), feet = z.y + 39;
+      if (dx < 84 && feet > q.y - 154 && feet < q.y - 92 && this.body.velocity.y > 60) { this.body.setVelocityY(-1180); this.jumper.refresh(); sfx.boing(); this.burst('dot', z.x, feet, 12); q.img.setScale(1.44 / SS, 0.92 / SS); this.tweens.add({ targets: q.img, scaleX: 1.28 / SS, scaleY: 1.28 / SS, duration: 650, ease: 'Elastic.out' }); }
+      if (q.met || dx > 105 || Math.abs(feet - q.y) > 130 || this.dead > 0) continue;
+      q.met = true; const mend = q.c === 0 && this.lives < this.maxHearts, x = q.x + 44, y = q.y + 2;
+      if (mend) this.lives++; this.fizz = Math.min(HERO.fizzMax, this.fizz + 30); sfx.check(); this.glint.say('igloo', { mood: 'cheer' });
+      const f = this.add.image(x, y, 'folk' + q.c).setOrigin(0.5, 1).setScale(0).setDepth(7), gift = this.add.image(x, y - 80, mend ? 'heart' : 'star').setScale(0.9 / SS).setDepth(8);
+      this.tweens.add({ targets: f, scale: 1 / SS, x: x + 54, duration: 420, ease: 'Back.out' }); this.tweens.add({ targets: f, y: y - 16, duration: 190, delay: 450, yoyo: true, repeat: -1, repeatDelay: 500, ease: 'Quad.out' });
+      this.tweens.add({ targets: gift, y: y - 150, alpha: 0, duration: 1000, ease: 'Quad.out', onComplete: () => gift.destroy() }); this.burst('dot', x, y - 40, 16);
+    }
+  }
+
   /** Fizz Beams: float upwards while you're inside, and get your double jump back. */
   private runBeams(dt: number): void {
     const z = this.zone, b = this.body, was = this.inBeam;
@@ -547,6 +561,7 @@ export class GameScene extends Phaser.Scene {
     for (const j of this.jellies) if (Math.abs(z.x - j.x) < 50 && z.y + 39 > j.y - 38 && z.y < j.y && this.body.velocity.y >= 0) {
       this.body.setVelocityY(-1180); this.jumper.refresh(); sfx.boing(); j.setScale(1.25 / SS, 0.5 / SS); this.tweens.add({ targets: j, scaleX: 1 / SS, scaleY: 1 / SS, duration: 600, ease: 'Elastic.out' });
     }
+    this.visitIgloos();
     for (const s of this.lv.spikes) if (this.touches(s.x * T + 8, s.y * T - 26, s.w * T - 16, 26)) this.hurt(z.x + this.face * 10);
     if (this.seal) { this.seal.alpha = this.petals < this.lv.petals.length ? 0.72 + Math.sin(time / 260) * 0.15 : Math.max(0, this.seal.alpha - dt); }
     const next = this.lost ? this.pickups.filter((p) => p.kind === 'petal').sort((a, b) => Math.abs(a.x - z.x) - Math.abs(b.x - z.x))[0] : undefined;

@@ -39,6 +39,9 @@ describe.each(L.LEVELS)('level $name', (l) => {
     for (const s of l.spikes) expect(under(l, s.x, s.y) && under(l, s.x + s.w, s.y)).toBe(true);
     for (const c of [...l.checkpoints, ...l.jellies, ...l.geysers]) expect(under(l, c.x, c.y)).toBe(true);
   });
+  it('starts every moving platform somewhere on its own trip', () => {
+    l.movers.forEach((m, i) => { const t = L.trip(m, i); expect(t.x, `mover ${i}`).toBeGreaterThanOrEqual(m.x + m.w / 2); expect(t.x, `mover ${i}`).toBeLessThanOrEqual(m.x + m.w / 2 + (m.dx ?? 0)); expect(t.y).toBe(m.y); expect(t.lo).toBeLessThan(t.hi); });
+  });
   it('never puts a checkpoint on spikes or next to a foe', () => {
     for (const c of l.checkpoints) {
       for (const s of l.spikes) expect(c.x < s.x - 1 || c.x > s.x + s.w + 1).toBe(true);
@@ -64,7 +67,7 @@ it('starts with two training levels, then a much longer one with five petals', (
   expect(L.LEVELS[2].len).toBeGreaterThan(L.LEVELS[0].len * 2);
 });
 it('gives you five hearts in the big levels, and never fewer for a boss', () => {
-  expect(L.LEVELS.map((l) => [l.lives, l.bossLives])).toEqual([[3, 4], [3, 4], [5, 5], [5, 5]]);
+  expect(L.LEVELS.map((l) => [l.lives, l.bossLives])).toEqual([[3, 4], [3, 4], [5, 5], [5, 6]]);
 });
 it('gives medals for collecting stars', () => {
   const l = L.LEVELS[1], n = L.stars(l).length;
@@ -123,6 +126,14 @@ describe('The Frozen Sundae', () => {
       expect(plat || arch, `icicle ${q.x},${q.y}`).toBe(true); expect(L.landing(l, q.x, q.y) - q.y, `icicle ${q.x}`).toBeGreaterThan(1.6);
       for (const c of l.checkpoints) expect(Math.abs(c.x - q.x) > 1.6 || Math.abs(c.y - q.y) > 9, `icicle ${q.x} over checkpoint ${c.x}`).toBe(true);
     }
+  });
+  it('goes up and down a lot, with a big climb and a big drop', () => {
+    const ys = l.ground.filter((g) => g.x < l.arena - 20).map((g) => g.y); let turns = 0; for (let i = 2; i < ys.length; i++) if (Math.max(...ys.slice(i - 2, i + 1)) - Math.min(...ys.slice(i - 2, i + 1)) >= 8) turns++;
+    expect(turns).toBeGreaterThanOrEqual(5); expect(l.movers.filter((m) => m.dy).length).toBe(2); expect(l.movers.some((m) => m.dy && m.ice), 'lifts are never slippery').toBe(false); expect(l.beams.length).toBe(1);
+  });
+  it('puts every igloo on solid snow, in lots of colours', () => {
+    for (const q of l.igloos!) { const g = l.ground.find((s) => s.y === q.y && q.x - 2.2 >= s.x && q.x + 2.2 <= s.x + s.w); expect(g, `igloo ${q.x}`).toBeTruthy(); expect(!!g!.ice).toBe(false); }
+    expect(new Set(l.igloos!.map((q) => q.c)).size).toBe(4);
   });
   it('keeps the Snow Cone on flat ground, with a checkpoint outside his reach', () => {
     const m = l.mini!, g = l.ground.find((q) => m.x > q.x && m.x < q.x + q.w && q.y === m.y)!; expect(g.x).toBeLessThanOrEqual(m.l); expect(g.x + g.w).toBeGreaterThanOrEqual(m.r); expect(l.checkpoints.some((c) => c.x >= m.l && m.x - c.x > 13 && c.y === m.y)).toBe(true);

@@ -231,10 +231,10 @@ export function groundTex(s: Phaser.Scene, key: string, w: number, h: number, se
     if (!ice) for (let i = 0; i < w / 15; i++) { c.save(); c.translate(6 + r() * (w - 12), r() * 13); c.rotate(r() * 3); rr(c, -5, -1.7, 10, 3.4, 1.7, by(theme, SPRINKLES, ['#7a3a2a', '#ffffff', '#ffe9b0', '#a8503a', '#5a2222', '#fff6d8'], ['#ff9cc8', '#ffffff', '#ffc4dc', '#ff7ab4', '#ffe3ee', '#4fa56c'], ['#ffffff', '#d4ecff', '#ffd0e4', '#ffffff', '#c4e4ff', '#ffe9b0'])[Math.floor(r() * 6)]); c.restore(); }
   });
 }
-export function waferTex(s: Phaser.Scene, key: string, w: number, theme: Theme = 'peaks'): void {
+export function waferTex(s: Phaser.Scene, key: string, w: number, theme: Theme = 'peaks', snowy = false): void {
   tex(s, key, w + 12, 62, 1, (c) => {
     c.translate(6, 8);
-    if (theme === 'frost') { const q = rng(w); for (let x = 8; x < w - 8; x += 13 + q() * 12) poly(c, [x - 6, 22, x + 6, 22, x, 32 + q() * 18], lin(c, x - 6, 0, x + 6, 0, '#ffffff', '#8fdcff', '#4a90e0')); glass(c, -4, -6, w + 8, 34, 10, w); return; }
+    if (theme === 'frost') { const q = rng(w); for (let x = 8; x < w - 8; x += 13 + q() * 12) poly(c, [x - 6, 22, x + 6, 22, x, 32 + q() * 18], lin(c, x - 6, 0, x + 6, 0, '#ffffff', '#8fdcff', '#4a90e0')); glass(c, -4, -6, w + 8, 34, 10, w); if (snowy) { rr(c, -5, -8, w + 10, 20, 10, lin(c, 0, -8, 0, 12, '#ffffff', '#dcefff')); for (let x = 6; x < w; x += 21) circle(c, x, 10, 9 + q() * 4, '#f0f8ff'); } return; }
     rr(c, 0, 4, w, 30, 9, lin(c, 0, 4, 0, 34, ...by(theme, ['#ffd694', '#d98a4c', '#8d4640'], ['#a8604a', '#6a3034', '#351428'], ['#ff7f62', '#d2342f', '#741629'], ['#fff', '#fff', '#fff'])));
     c.save(); c.beginPath(); c.roundRect(0, 4, w, 30, 9); c.clip(); c.strokeStyle = 'rgba(110,45,40,.5)'; c.lineWidth = 2;
     for (let x = -30; x < w + 30; x += 15) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 34, 36); c.moveTo(x + 34, 0); c.lineTo(x, 36); c.stroke(); } c.restore();
