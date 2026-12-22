@@ -11,6 +11,8 @@ import { SnowCone } from './snowcone';
 import { Entrance } from './film/entrance';
 import { AFTER, filmsOn, remember, toLevel } from './film/library';
 import { Clues, Companion } from './glint';
+import { Pals } from './pals';
+import { addClue, addWin } from './records';
 import { HeroRig } from './rigs';
 import { type HeroDef, heartsFor, heroById } from './heroes';
 import { type Disc, flyOut, pickTarget, steer, throwAt } from './aim';
@@ -67,7 +69,7 @@ export class GameScene extends Phaser.Scene {
   /** How hard something is pulling Jett sideways, in pixels a second. */
   wind = 0; private darts: Dart[] = []; private petals = 0; private petalIcons: Phaser.GameObjects.Image[] = []; private seal: Phaser.GameObjects.Image | null = null; private arrow!: Phaser.GameObjects.Image; private lost = 0; private told = 0;
   private icicles: Icicle[] = []; private igloos: { img: Phaser.GameObjects.Image; x: number; y: number; c: number; met: boolean }[] = []; private cone: SnowCone | null = null; private cocoa = 0; private frozenFloor = false; private sheet: Phaser.GameObjects.Image | null = null; private slid = false;
-  private intro: Entrance | null = null; private met = false; private movie = false; private hidden: { setVisible(v: boolean): unknown }[] = []; private glint!: Companion; private clues!: Clues; private wasStuck = false;
+  private intro: Entrance | null = null; private met = false; private movie = false; private hidden: { setVisible(v: boolean): unknown }[] = []; private glint!: Companion; private clues!: Clues; private pals!: Pals; private wasStuck = false;
   constructor() { super('game'); }
   get hx(): number { return this.zone.x; }
   /** How fast you are running, and which way. */
@@ -110,6 +112,7 @@ export class GameScene extends Phaser.Scene {
     this.trail = new Trail(this, wallet().trail, 18);
     this.glint = new Companion(this, this.spawn.x, this.spawn.y, (x, y) => this.emitters.gold.explode(1, x, y)); this.glint.asleep = !this.folky && this.petals < this.lv.petals.length;
     this.clues = new Clues(this, this.lv.id, this.lv.theme, T);
+    this.pals = new Pals(this, this.lv.id, T);
     this.buildHud();
     const refit = () => this.layout();
     this.game.events.on('view', refit); this.events.once('shutdown', () => this.game.events.off('view', refit));
@@ -315,7 +318,8 @@ export class GameScene extends Phaser.Scene {
     let secret: Pickup | null = null, best = 460; if (!boss) for (const p of this.pickups) if (p.kind !== 'star' && !(p.kind === 'heart' && this.lives >= this.maxHearts)) { const d = Math.hypot(p.x - z.x, p.y - z.y); if (d < best) { best = d; secret = p; } }
     const stuck = boss?.state === 'stun'; if (stuck && !this.wasStuck) this.glint.say('stuck', { mood: 'cheer' }); this.wasStuck = stuck;
     this.glint.update(dt, { x: z.x, y: z.y, face: this.face, moving: Math.abs(this.body.velocity.x) > 20 || this.attackT >= 0, hidden: this.dead > 0, danger, secret, boss: !!boss });
-    if (!boss) { const i = this.clues.update(dt, time / 1000, z.x, z.y); if (i >= 0) { sfx.clue(); this.glint.say('clue', { now: true, once: 'clue' + i, mood: 'scared' }); } }
+    if (!boss) { const i = this.clues.update(dt, time / 1000, z.x, z.y); if (i >= 0) { sfx.clue(); this.glint.say('clue', { now: true, once: 'clue' + i, mood: 'scared' }); const n = addClue(this.lv.id, i); if (n) this.banner(n < 3 ? `YOU SPOTTED CLUE ${n} OF 3!` : 'ALL 3 CLUES! SECRET PICTURE UNLOCKED!', n < 3 ? '#c3d2ff' : '#ffe04d'); if (n === 3) sfx.win(); } }
+    this.pals.update(dt, time / 1000, z.x, z.y);
   }
   private bossX(): number { return (this.lv.arena + L.ARENA.w / 2) * T; }
   /** Everything stops while the boss makes his entrance: nothing can hurt you, and the clock waits. */
@@ -732,6 +736,7 @@ export class GameScene extends Phaser.Scene {
     audio.music('menu'); sfx.win();
     const old = loadSave(this.lv.id), time = this.clock; storeRun(this.lv, null);
     storeSave(this.lv.id, { stars: Math.max(old?.stars ?? 0, this.starCount), time: Math.min(old?.time ?? Infinity, time) });
+    addWin(this.lv.id, this.hero.id, time);
     earn(BOSS_BONUS); this.pauseBtn?.setVisible(false);
     const total = L.stars(this.lv).length, next = L.LEVELS[L.LEVELS.indexOf(this.lv) + 1], md = medal(this.lv, this.starCount), to = next ?? this.lv;
     const on = () => (loadRun(to) ? this.scene.start('levels', { ask: to.id }) : toLevel(this, this.hero.id, to.id)), levels = () => { this.scene.start('levels', next ? { pick: L.LEVELS.indexOf(next) } : { pick: L.LEVELS.indexOf(this.lv) }); };

@@ -2,13 +2,15 @@ import { FONT } from '../config';
 import type { HeroDef, HeroId } from '../heroes';
 import { view } from '../view';
 import * as audio from '../audio';
+import { FRIEND } from './crew';
 import { type C, E, alpha, clamp, seg } from './draw';
 import { mumble, syllables, talkTime } from './score';
 
 export type Who = 'glint' | 'bitter' | HeroId | 'gingerdread' | 'mallowmaw' | 'ramen' | 'frostbite';
 /** Something said. 'hero' is whoever you picked; words can be different for each hero. */
-export interface Line { at: number; who: Who | 'hero'; text: string | Record<HeroId, string>; /** seconds on screen */ d?: number }
-export interface Frame { hero: HeroId; /** 0 to 1: how far open this character's mouth is right now */ talk(who: Who | 'hero'): number }
+export interface Line { at: number; who: Who | 'hero' | 'friend'; text: string | Record<HeroId, string>; /** seconds on screen */ d?: number }
+/** 'friend' is the best friend of whoever you picked, and says their own words. */
+export interface Frame { hero: HeroId; /** 0 to 1: how far open this character's mouth is right now */ talk(who: Who | 'hero' | 'friend'): number }
 export interface Shot { d: number; draw(c: C, t: number, f: Frame): void; say?: Line[]; cues?: [number, () => void][]; /** seconds of fading from, or to, black */ fadeIn?: number; fadeOut?: number }
 export interface Film { id: string; name: string; shots: Shot[]; /** which moment makes the best picture for the Movies page: [shot, seconds] */ still: [number, number] }
 
@@ -16,7 +18,7 @@ const COLOR: Record<Who, string> = { glint: '#ffe66b', bitter: '#c3d2ff', jett: 
 const NAME: Record<Who, string> = { glint: 'Glint', bitter: 'Bitter', jett: 'Jett', luna: 'Luna', pip: 'Pip', bruno: 'Bruno', ziggy: 'Ziggy', coco: 'Coco', gingerdread: 'Gingerdread', mallowmaw: 'Mallowmaw', ramen: 'Shogun Ramen', frostbite: 'Queen Frostbite' };
 /** Long enough for a slow reader. */
 export const readTime = (text: string): number => Math.max(1.9, 1 + text.length / 14);
-export const words = (l: Line, h: HeroId): string => (typeof l.text === 'string' ? l.text : l.text[h]);
+export const words = (l: Line, h: HeroId): string => (typeof l.text === 'string' ? l.text : l.text[l.who === 'friend' ? FRIEND[h] : h]);
 /** The black film bars at the top and bottom. The words sit in the bottom one, so they never cover the picture. */
 export const BAR = { top: 54, bottom: 114 };
 export const PICTURE = 720 - BAR.top - BAR.bottom;
@@ -84,9 +86,9 @@ export class Projector {
     while (this.said + 1 < say.length && say[this.said + 1].at <= this.t) { const l = say[++this.said]; mumble(this.who(l), words(l, this.hero.id)); }
     if (this.t >= s.d) { if (this.i + 1 >= this.film.shots.length) { this.done = true; return; } this.i++; this.t = 0; this.fired = 0; this.said = -1; this.rush = -1; }
   }
-  private who(l: Line): Who { return l.who === 'hero' ? this.hero.id : l.who; }
+  private who(l: Line): Who { return l.who === 'hero' ? this.hero.id : l.who === 'friend' ? FRIEND[this.hero.id] : l.who; }
   private line(): Line | null { const l = (this.shot.say ?? []).filter((q) => q.at <= this.t).pop(); return l && this.t < l.at + (l.d ?? readTime(words(l, this.hero.id))) ? l : null; }
-  talk(who: Who | 'hero'): number { const l = this.line(); if (!l || l.who !== who) return 0; const w = this.who(l), text = words(l, this.hero.id), k = this.t - l.at, n = talkTime(w, text); return k > n ? 0 : Math.abs(Math.sin((k / n) * syllables(text) * Math.PI)) * 0.75 + 0.1; }
+  talk(who: Who | 'hero' | 'friend'): number { const l = this.line(); if (!l || l.who !== who) return 0; const w = this.who(l), text = words(l, this.hero.id), k = this.t - l.at, n = talkTime(w, text); return k > n ? 0 : Math.abs(Math.sin((k / n) * syllables(text) * Math.PI)) * 0.75 + 0.1; }
   draw(c: C): void {
     drawShot(c, this.shot, this.t, { hero: this.hero.id, talk: (w) => this.talk(w) }); const slide = this.i === 0 ? E.out(clamp(this.started / 0.5)) : 1; void slide; bars(c, 1);
     const l = this.line(); if (l) { const len = l.d ?? readTime(words(l, this.hero.id)); subtitle(c, this.who(l), words(l, this.hero.id), Math.min(1, (this.t - l.at) * 7, (l.at + len - this.t) * 7)); }
