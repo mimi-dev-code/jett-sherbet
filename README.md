@@ -1,11 +1,14 @@
 <div align="center">
 
+<img src="public/app-icon-192.png" alt="The game's icon: Jett Sherbet" width="120">
+
 # 🍭 Jett Sherbet and the Shattered Worlds ⚡
 
-### One popping-candy ninja. A broken star. A whole lot of worlds to save.
+### Four sugary heroes. A broken star. A whole lot of worlds to save.
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
+![Version](https://img.shields.io/badge/version-1.2.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -14,6 +17,14 @@
 <img src="docs/screenshots/title.jpg" alt="Title screen: Jett Sherbet faces Lord Gingerdread under a doughnut moon" width="100%">
 
 </div>
+
+## 🆕 What's new in v1.2.0
+
+- Three new heroes, including **two wizards with magic wands** and aim assist
+- **4 hearts** for the boss fight
+- A new app icon, and the version number on the title screen
+
+See the [changelog](CHANGELOG.md) for every update.
 
 ## 🌟 The story
 
@@ -25,17 +36,35 @@ Now somebody fast, fearless and slightly fizzy has to get them back.
 The first piece is in **Candy World**, where the rivers are strawberry syrup, the moon is a doughnut, and the
 ruler is a very angry biscuit.
 
-## 🥷 Meet Jett Sherbet
+## 🦸 Choose your hero
+
+<div align="center"><img src="docs/screenshots/heroes.jpg" alt="Choose your hero: Jett, Luna, Pip and Bruno" width="100%"></div>
+
+| Hero | Weapon | Special | 💪 Pros | 😬 Cons |
+|---|---|---|---|---|
+| 🥷 **Jett Sherbet** | Lollipop blade | **Pop Dash**: explode through enemies | Fastest hero | Has to get up close |
+| 🧙 **Luna Floss** | Star wand | **Floss Storm**: seven homing balls at once | Aim assist, long range | Slower attacks |
+| 🧊 **Pip Popsicle** | Ice wand | **Blizzard**: freeze everything nearby | Aim assist, freezes enemies | Slow snowballs |
+| 🔨 **Bruno Brittle** | Rock-candy hammer | **Toffee Quake**: a giant shockwave | Double damage | Slowest runner, lowest jump |
+
+**Aim assist:** a spinning ring shows who a wand is locked on to, and the balls curve towards them.
+
+**Hearts:** everyone has 3, and gets **4 for the boss fight**.
+
+<div align="center"><img src="docs/screenshots/wand.jpg" alt="Luna Floss firing homing sugar balls" width="85%"></div>
+
+### 🥷 More about Jett
 
 A popping-candy ninja with glowing fizz hair, a strawberry-lace scarf and a razor-sharp **lollipop blade**.
 
 | 💪 Pros | 😬 Cons |
 |---|---|
-| Lightning fast | Only **3 hearts** |
+| Lightning fast | Has to get up close |
 | Double jump | The lollipop blade has a short reach |
 | **Pop Dash**: explode forwards, straight through enemies | Goes **flat** afterwards: 2 seconds of being slow, with no double jump |
 
-Collect stars and land hits to fill the **fizz bar**. When it's full, it's time to pop.
+Collect stars and land hits to fill the **fizz bar**. When it's full, use your special move. It works the same way for
+every hero, and everyone goes flat for a moment afterwards.
 
 <div align="center"><img src="docs/screenshots/pop-dash.jpg" alt="Jett using Pop Dash" width="85%"></div>
 
@@ -80,7 +109,7 @@ At half health he gets **furious** and faster, but a heart appears too.
 | Move | `A` `D` or `←` `→` | `<` `>` |
 | Jump (press again in the air to double jump) | `Space`, `W` or `↑` | JUMP |
 | Attack | `J` or `X` | HIT |
-| Pop Dash | `K` or `C` | POP |
+| Special move | `K` or `C` | POP |
 | Pause | `P` or `Esc` | |
 | Mute | `M` | |
 | Full screen | `F` | Full screen button on the title screen |
@@ -100,6 +129,7 @@ First, open **[the game](https://mimi-dev-code.github.io/jett-sherbet/)** on you
 Then **turn your device sideways** and play! 🍭
 
 **Opened the link inside another app**, like Instagram or TikTok? Open it in Safari or Chrome first.
+**Got an old icon, or just a letter?** Delete it from your home screen, open the game again and add it once more.
 **On a computer?** Just press `F` for full screen.
 
 ## 🚀 Run the code on your computer
@@ -118,10 +148,11 @@ Open the link it shows you. Add `?play&boss` to the end to jump straight to Lord
 - [x] Jett Sherbet, with the lollipop blade and Pop Dash
 - [x] World 1: Candy World
 - [x] Lord Gingerdread boss fight
+- [x] Four heroes, with wands and aim assist
 - [x] Checkpoints, best times and touch controls
 - [ ] World 2: **???**
 - [ ] A map for choosing worlds
-- [ ] More heroes, more villains, more pieces of the star
+- [ ] Even more heroes, more villains, more pieces of the star
 
 ## 🛠️ How it's made
 
@@ -131,6 +162,8 @@ the music and sound effects are made live while you play.
 | File | What it does |
 |---|---|
 | `src/config.ts` | Speeds, jump heights, hearts and boss health. Great for experimenting! |
+| `src/heroes.ts` | Every hero's speed, jump, power, pros and cons |
+| `src/aim.ts` | Aim assist |
 | `src/level.ts` | The level map |
 | `src/art.ts` | Paints all the pictures |
 | `src/rigs.ts` | Makes Jett and Gingerdread move |

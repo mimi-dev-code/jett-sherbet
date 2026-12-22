@@ -1,3 +1,8 @@
+import { version } from '../package.json';
+
+/** Shown on the title and hero screens. Change it in package.json. */
+export const VERSION = `v${version}`;
+
 /** Every number that shapes the feel of the game lives here. Pixels and seconds. */
 export const VIEW_W = 1280;
 export const VIEW_H = 720;
@@ -22,6 +27,8 @@ export const MOVE = {
 
 export const HERO = {
   hearts: 3,
+  /** Everyone gets an extra heart for the boss fight. */
+  bossHearts: 4,
   invuln: 1.2,
   attackTime: 0.3,
   attackReach: 92,

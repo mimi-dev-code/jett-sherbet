@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SS } from './art';
+import type { HeroDef } from './heroes';
 
 type Img = Phaser.GameObjects.Image;
 /** Characters are jointed puppets, moved by maths, so they animate smoothly at any frame rate. */
@@ -19,18 +20,18 @@ export class HeroRig {
   private legA: Img; private legB: Img; private torso: Img; private head: Img; private armB: Img;
   private arm: Phaser.GameObjects.Container; private aura: Img;
   private t = 0; private run = 0; private squash = 1; private wasGrounded = true;
-  constructor(private s: Phaser.Scene, private scale = 1, depth = 20) {
+  constructor(s: Phaser.Scene, private def: HeroDef, private scale = 1, depth = 20) {
     this.scarf = s.add.graphics().setDepth(depth - 1);
     const c = (this.c = s.add.container(0, 0).setDepth(depth));
-    this.aura = s.add.image(0, -50, 'glow').setTint(0x6af3ff).setAlpha(0.3).setBlendMode('ADD').setScale(1.1);
+    this.aura = s.add.image(0, -50, 'glow').setTint(def.color).setAlpha(0.3).setBlendMode('ADD').setScale(1.1);
     c.add(this.aura);
-    this.armB = part(s, c, 'h-arm', -7, -57, 0.5, 0.1);
-    this.legB = part(s, c, 'h-leg', -5, -33, 0.45, 0.06);
-    this.legA = part(s, c, 'h-leg', 6, -33, 0.45, 0.06);
-    this.torso = part(s, c, 'h-torso', 0, -46);
-    this.head = part(s, c, 'h-head', -2, -64, 0.5, 0.82);
+    this.armB = part(s, c, def.id + '-arm', -7, -57, 0.5, 0.1);
+    this.legB = part(s, c, def.id + '-leg', -5, -33, 0.45, 0.06);
+    this.legA = part(s, c, def.id + '-leg', 6, -33, 0.45, 0.06);
+    this.torso = part(s, c, def.id + '-torso', 0, -46);
+    this.head = part(s, c, def.id + '-head', -2, -64, 0.5, 0.82);
     this.arm = s.add.container(7, -57);
-    const blade = s.add.image(-4, 23, 'h-blade').setOrigin(0.12, 0.5).setScale(1 / SS), a = s.add.image(0, 0, 'h-arm').setOrigin(0.5, 0.1).setScale(1 / SS);
+    const blade = s.add.image(-4, 23, def.id + '-weapon').setOrigin(0.12, 0.5).setScale(1 / SS), a = s.add.image(0, 0, def.id + '-arm').setOrigin(0.5, 0.1).setScale(1 / SS);
     this.arm.add([blade, a]);
     c.add(this.arm);
   }
@@ -78,7 +79,7 @@ export class HeroRig {
       if (i > 1) { m.x += dx * f * 0.5; m.y += dy * f * 0.5; n.x -= dx * f * 0.5; n.y -= dy * f * 0.5; } else { n.x -= dx * f; n.y -= dy * f; }
     }
     const g = this.scarf.clear().setVisible(this.c.visible).setAlpha(this.c.alpha);
-    for (const [col, w0, off] of [[0xa80f52, 7, 1.5], [0xff3f86, 5.6, 0], [0xff9cc4, 1.4, -2.4]]) {
+    for (const [col, w0, off] of [[this.def.scarf[0], 7, 1.5], [this.def.scarf[1], 5.6, 0], [this.def.scarf[2], 1.4, -2.4]]) {
       g.fillStyle(col);
       for (let i = 0; i < q.length - 1; i++) {
         const w = w0 * k * (1 - i / q.length * 0.55), m = q[i], n = q[i + 1], o = off * k;
@@ -89,7 +90,7 @@ export class HeroRig {
   }
 }
 
-export interface BossPose { walk: number; arm: number; lean: number; crouch: number; stunned: boolean; face: number; flash: boolean }
+export interface BossPose { walk: number; arm: number; lean: number; crouch: number; stunned: boolean; face: number; flash: boolean; chilled?: boolean }
 
 export class BossRig {
   readonly c: Phaser.GameObjects.Container;
@@ -122,6 +123,6 @@ export class BossRig {
     this.armB.rotation = 0.35 - sw * 0.5;
     this.arm.setRotation(this.r);
     this.cane.rotation = -this.r * 0.0;
-    for (const i of this.parts) if (p.flash) i.setTintFill(0xffffff); else if (p.stunned) i.setTint(0xffd0f0); else i.clearTint();
+    for (const i of this.parts) if (p.flash) i.setTintFill(0xffffff); else if (p.chilled) i.setTint(0x9fdcff); else if (p.stunned) i.setTint(0xffd0f0); else i.clearTint();
   }
 }

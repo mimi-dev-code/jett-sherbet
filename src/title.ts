@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Backdrop, groundTex } from './art';
-import { FONT } from './config';
+import { FONT, VERSION } from './config';
+import { HEROES } from './heroes';
 import { BossRig, HeroRig } from './rigs';
 import * as audio from './audio';
 import { showButton } from './install';
@@ -18,7 +19,7 @@ export class TitleScene extends Phaser.Scene {
     this.bg = new Backdrop(this);
     groundTex(this, 'title-l', 420, 170, 3); groundTex(this, 'title-r', 440, 170, 9);
     this.add.image(-40, 568, 'title-l').setOrigin(0).setDepth(5); this.add.image(880, 568, 'title-r').setOrigin(0).setDepth(5);
-    this.hero = new HeroRig(this, 2.3); this.hero.place(215, 584);
+    this.hero = new HeroRig(this, HEROES[0], 2.3); this.hero.place(215, 584);
     this.boss = new BossRig(this, 1.25);
     const logo = this.add.image(640, 128, 'logo').setDepth(80).setScale(0.9);
     this.tweens.add({ targets: logo, y: 138, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -26,15 +27,16 @@ export class TitleScene extends Phaser.Scene {
     const g = this.add.graphics().setDepth(80);
     g.fillStyle(0x1f0b45, 0.78).fillRoundedRect(435, 268, 410, 218, 24).lineStyle(3, 0xff8fd0, 0.9).strokeRoundedRect(435, 268, 410, 218, 24);
     text(640, 298, 'WORLD 1: CANDY WORLD', 25, '#ffe9a0');
-    text(640, 366, '+  Very fast, with a double jump\n+  Pop Dash blasts through enemies', 19, '#a8ffd8');
-    text(640, 436, '-  Only 3 hearts\n-  Goes flat after a Pop Dash', 19, '#ffb0c8');
+    text(640, 366, '4 heroes: a ninja, two wizards\nand a toffee heavyweight', 19, '#a8ffd8');
+    text(640, 436, 'Win back the first piece of\nthe Shattered Star!', 19, '#ffb0c8');
     const go = text(640, 530, 'PRESS SPACE OR TAP TO PLAY', 30, '#ffffff');
     this.tweens.add({ targets: go, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
-    text(640, 606, 'Move: A D or arrows     Jump: Space     Attack: J     Pop Dash: K', 18, '#ffe3f4');
+    text(640, 606, 'Move: A D or arrows     Jump: Space     Attack: J     Special: K', 18, '#ffe3f4');
     text(640, 634, 'Pause: P     Mute: M     Full screen: F', 18, '#ffe3f4');
+    text(1264, 700, VERSION, 18, '#ffe3f4').setOrigin(1, 0.5);
     const s = loadSave();
     if (s) text(640, 684, `Best time ${s.time.toFixed(1)}s     Most stars ${s.stars}`, 20, '#ffe04d');
-    const start = () => { audio.unlock(); audio.sfx.check(); this.scene.start('game', {}); };
+    const start = () => { audio.unlock(); audio.sfx.check(); this.scene.start('select'); };
     this.input.keyboard?.once('keydown-SPACE', start); this.input.keyboard?.once('keydown-ENTER', start); this.input.once('pointerup', start);
   }
   update(time: number, ms: number): void {

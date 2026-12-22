@@ -1,0 +1,15 @@
+# What's new
+
+## v1.2.0: Wizards and hammers
+- Three new heroes: **Luna Floss**, **Pip Popsicle** and **Bruno Brittle**, each with their own special move
+- A **Choose your hero** screen
+- Magic wands that shoot balls, with **aim assist**
+- **4 hearts** for the boss fight
+- A new app icon, and the version number on the title screen
+
+## v1.1.0: Full screen
+- Full screen button, and a guide for adding the game to your home screen
+- Clearer touch buttons
+
+## v1.0.0: Candy World
+- Jett Sherbet, the Sugar Peaks and Lord Gingerdread

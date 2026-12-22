@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
+import { moreHeroes } from './heroart';
 import { FONT, TILE, VIEW_H, VIEW_W } from './config';
 
 /** Every picture in the game is painted here with code: no image files. */
-type C = CanvasRenderingContext2D;
+export type C = CanvasRenderingContext2D;
 /** Characters are painted at double size, then shown at half, to stay crisp. */
 export const SS = 2;
 const TAU = Math.PI * 2;
@@ -15,7 +16,7 @@ export function rng(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-function tex(s: Phaser.Scene, key: string, w: number, h: number, ss: number, draw: (c: C) => void): void {
+export function tex(s: Phaser.Scene, key: string, w: number, h: number, ss: number, draw: (c: C) => void): void {
   if (s.textures.exists(key)) return;
   const t = s.textures.createCanvas(key, Math.ceil(w * ss), Math.ceil(h * ss))!;
   const c = t.getContext();
@@ -24,38 +25,38 @@ function tex(s: Phaser.Scene, key: string, w: number, h: number, ss: number, dra
   draw(c);
   t.refresh();
 }
-function lin(c: C, x0: number, y0: number, x1: number, y1: number, ...stops: string[]): CanvasGradient {
+export function lin(c: C, x0: number, y0: number, x1: number, y1: number, ...stops: string[]): CanvasGradient {
   const g = c.createLinearGradient(x0, y0, x1, y1);
   stops.forEach((q, i) => g.addColorStop(i / (stops.length - 1), q));
   return g;
 }
-function rad(c: C, x: number, y: number, r: number, ...stops: string[]): CanvasGradient {
+export function rad(c: C, x: number, y: number, r: number, ...stops: string[]): CanvasGradient {
   const g = c.createRadialGradient(x, y, 0, x, y, r);
   stops.forEach((q, i) => g.addColorStop(i / (stops.length - 1), q));
   return g;
 }
-function circle(c: C, x: number, y: number, r: number, fill: string | CanvasGradient): void {
+export function circle(c: C, x: number, y: number, r: number, fill: string | CanvasGradient): void {
   c.fillStyle = fill; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
 }
-function oval(c: C, x: number, y: number, rx: number, ry: number, rot: number, fill: string | CanvasGradient): void {
+export function oval(c: C, x: number, y: number, rx: number, ry: number, rot: number, fill: string | CanvasGradient): void {
   c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.fill();
 }
-function rr(c: C, x: number, y: number, w: number, h: number, r: number, fill: string | CanvasGradient): void {
+export function rr(c: C, x: number, y: number, w: number, h: number, r: number, fill: string | CanvasGradient): void {
   c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill();
 }
-function poly(c: C, pts: number[], fill: string | CanvasGradient): void {
+export function poly(c: C, pts: number[], fill: string | CanvasGradient): void {
   c.fillStyle = fill; c.beginPath(); c.moveTo(pts[0], pts[1]);
   for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
   c.closePath(); c.fill();
 }
 /** A hard-candy ball: shaded, with a rim light and a shiny spot. */
-function gloss(c: C, x: number, y: number, r: number, light: string, mid: string, dark: string): void {
+export function gloss(c: C, x: number, y: number, r: number, light: string, mid: string, dark: string): void {
   const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
   g.addColorStop(0, light); g.addColorStop(0.5, mid); g.addColorStop(1, dark);
   circle(c, x, y, r, g);
   oval(c, x - r * 0.35, y - r * 0.48, r * 0.3, r * 0.16, -0.6, 'rgba(255,255,255,.75)');
 }
-function swirl(c: C, x: number, y: number, r: number, a: string, b: string, arms = 6): void {
+export function swirl(c: C, x: number, y: number, r: number, a: string, b: string, arms = 6): void {
   c.save();
   c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip();
   circle(c, x, y, r, a);
@@ -232,7 +233,7 @@ export function waferTex(s: Phaser.Scene, key: string, w: number): void {
 }
 
 function heroArt(s: Phaser.Scene): void {
-  tex(s, 'h-head', 84, 84, SS, (c) => {
+  tex(s, 'jett-head', 84, 84, SS, (c) => {
     // fizz hair: layered spikes sweeping back
     const spikes = (k: number, f: CanvasGradient) => { for (const [a, l, w] of [[-2.95, 38, 9], [-2.6, 41, 10], [-2.25, 40, 10], [-1.9, 37, 10], [-1.5, 31, 9], [-1.1, 25, 8]]) { const n = a + Math.PI / 2; poly(c, [42 + Math.cos(n) * w * k + Math.cos(a) * 8, 48 + Math.sin(n) * w * k + Math.sin(a) * 8, 42 + Math.cos(a) * l * k, 48 + Math.sin(a) * l * k, 42 - Math.cos(n) * w * k + Math.cos(a) * 8, 48 - Math.sin(n) * w * k + Math.sin(a) * 8], f); } };
     c.shadowColor = '#4df3ff'; c.shadowBlur = 14; spikes(1, lin(c, 6, 60, 60, 12, '#ff4fc3', '#a55cff', '#35e6ff')); c.shadowBlur = 0;
@@ -247,14 +248,14 @@ function heroArt(s: Phaser.Scene): void {
     for (const [x, w] of [[44, 4.4], [57, 3.8]]) { oval(c, x, 47, w, 5.4, 0, '#fff'); oval(c, x + 1.2, 47, w * 0.62, 4.2, 0, '#1b86d8'); circle(c, x + 1.6, 47.3, 1.7, '#0b1440'); circle(c, x + 0.4, 45, 1.3, '#fff'); }
     c.strokeStyle = '#6a2a86'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(39, 41); c.lineTo(48, 43); c.moveTo(61, 42); c.lineTo(54, 43.5); c.stroke();
   });
-  tex(s, 'h-torso', 40, 42, SS, (c) => {
+  tex(s, 'jett-torso', 40, 42, SS, (c) => {
     c.beginPath(); c.moveTo(9, 6); c.quadraticCurveTo(20, 1, 31, 6); c.lineTo(28, 36); c.quadraticCurveTo(20, 40, 12, 36); c.closePath(); c.fillStyle = lin(c, 6, 0, 34, 0, '#51408c', '#2a1c58', '#130b30'); c.fill();
     c.strokeStyle = '#4df3ff'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(12, 8); c.lineTo(20, 18); c.lineTo(29, 8); c.stroke();
     swirl(c, 20, 21, 5.5, '#fff', '#ff3f86', 4); rr(c, 10, 29, 20, 5, 2, lin(c, 10, 0, 30, 0, '#ff8ac0', '#e02a78')); rr(c, 17, 28, 7, 7, 2, '#ffd34d');
   });
-  tex(s, 'h-leg', 22, 36, SS, (c) => { rr(c, 5, 1, 11, 26, 5, lin(c, 5, 0, 16, 0, '#48377f', '#1a1138')); rr(c, 4, 22, 17, 11, 5, lin(c, 0, 22, 0, 33, '#ff83bd', '#d42476')); rr(c, 4, 30, 17, 3.5, 1.7, '#4df3ff'); });
-  tex(s, 'h-arm', 16, 30, SS, (c) => { rr(c, 3, 1, 9, 21, 4.5, lin(c, 3, 0, 12, 0, '#51408c', '#1a1138')); rr(c, 2.5, 15, 10, 4, 2, '#4df3ff'); circle(c, 7.5, 23, 5, '#ff62a8'); });
-  tex(s, 'h-blade', 96, 44, SS, (c) => {
+  tex(s, 'jett-leg', 22, 36, SS, (c) => { rr(c, 5, 1, 11, 26, 5, lin(c, 5, 0, 16, 0, '#48377f', '#1a1138')); rr(c, 4, 22, 17, 11, 5, lin(c, 0, 22, 0, 33, '#ff83bd', '#d42476')); rr(c, 4, 30, 17, 3.5, 1.7, '#4df3ff'); });
+  tex(s, 'jett-arm', 16, 30, SS, (c) => { rr(c, 3, 1, 9, 21, 4.5, lin(c, 3, 0, 12, 0, '#51408c', '#1a1138')); rr(c, 2.5, 15, 10, 4, 2, '#4df3ff'); circle(c, 7.5, 23, 5, '#ff62a8'); });
+  tex(s, 'jett-weapon', 96, 44, SS, (c) => {
     rr(c, 2, 19, 48, 6, 3, lin(c, 0, 19, 0, 25, '#fff', '#c9b8ee')); rr(c, 6, 18, 15, 8, 3, '#ff3f86');
     c.shadowColor = '#4df3ff'; c.shadowBlur = 9;
     poly(c, [44, 4, 70, 0, 94, 22, 70, 44, 44, 40, 58, 22], lin(c, 44, 0, 94, 44, '#fff', '#6ff0ff', '#8a5cff')); c.shadowBlur = 0;
@@ -336,7 +337,7 @@ function props(s: Phaser.Scene): void {
     c.font = `900 38px ${FONT}`; c.lineWidth = 12; c.strokeStyle = '#2a0a4e'; c.strokeText('AND THE SHATTERED WORLDS', 450, 198); c.fillStyle = lin(c, 0, 180, 0, 216, '#ffe9a0', '#ff9a3d'); c.fillText('AND THE SHATTERED WORLDS', 450, 198);
   });
 }
-export function paintAll(s: Phaser.Scene): void { backgrounds(s); heroArt(s); bossArt(s); props(s); void TILE; }
+export function paintAll(s: Phaser.Scene): void { backgrounds(s); heroArt(s); moreHeroes(s); bossArt(s); props(s); void TILE; }
 
 /** The parallax sky: each layer slides at its own speed to give depth. */
 export class Backdrop {

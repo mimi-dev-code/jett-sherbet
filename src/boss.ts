@@ -11,6 +11,8 @@ interface Shot { img: Phaser.GameObjects.Image; vx: number; vy: number; wave: bo
 
 /** Lord Gingerdread. Every attack has a warning first, so careful players can always dodge. */
 export class Boss {
+  /** Seconds left of moving slowly after an ice attack. */
+  chill = 0;
   hp = BOSS_HP; state: State = 'drop';
   x = RIGHT - 170; y = -200;
   private t = 0; private vx = 0; private vy = 0; private face = -1; private flash = 0; private last = ''; private shots: Shot[] = []; private hitDone = false;
@@ -42,6 +44,7 @@ export class Boss {
   }
   update(dt: number): void {
     const g = this.g, hx = g.hx, speedUp = this.angry ? 1.3 : 1;
+    if (this.chill > 0) { this.chill -= dt; if (this.state !== 'drop') dt *= 0.72; }
     this.t += dt; this.flash -= dt;
     let arm = 0.25 + Math.sin(this.t * 2) * 0.05, lean = 0, crouch = 0, walk = 0;
     const look = () => { this.face = hx < this.x ? -1 : 1; };
@@ -99,7 +102,7 @@ export class Boss {
       case 'dead': return;
     }
     this.x = Phaser.Math.Clamp(this.x, LEFT, RIGHT);
-    this.rig.update(dt, this.x, this.y, { walk, arm, lean, crouch, stunned: this.stunned, face: this.face, flash: this.flash > 0 });
+    this.rig.update(dt, this.x, this.y, { walk, arm, lean, crouch, stunned: this.stunned, face: this.face, flash: this.flash > 0, chilled: this.chill > 0 });
     this.moveShots(dt);
   }
   private strike(x: number, y: number, w: number, h: number): void { if (this.g.touches(x, y, w, h)) this.g.hurt(this.x); }
