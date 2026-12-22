@@ -3,6 +3,7 @@ import { Backdrop, groundTex } from './art';
 import { FONT } from './config';
 import { BossRig, HeroRig } from './rigs';
 import * as audio from './audio';
+import { showButton } from './install';
 
 export interface Save { stars: number; time: number }
 export function loadSave(): Save | null { try { return JSON.parse(localStorage.getItem('jett-world1') ?? 'null'); } catch { return null; } }
@@ -12,6 +13,8 @@ export class TitleScene extends Phaser.Scene {
   constructor() { super('title'); }
   create(): void {
     this.t = 0;
+    showButton(true);
+    this.events.once('shutdown', () => showButton(false));
     this.bg = new Backdrop(this);
     groundTex(this, 'title-l', 420, 170, 3); groundTex(this, 'title-r', 440, 170, 9);
     this.add.image(-40, 568, 'title-l').setOrigin(0).setDepth(5); this.add.image(880, 568, 'title-r').setOrigin(0).setDepth(5);
@@ -28,7 +31,7 @@ export class TitleScene extends Phaser.Scene {
     const go = text(640, 530, 'PRESS SPACE OR TAP TO PLAY', 30, '#ffffff');
     this.tweens.add({ targets: go, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
     text(640, 606, 'Move: A D or arrows     Jump: Space     Attack: J     Pop Dash: K', 18, '#ffe3f4');
-    text(640, 634, 'Pause: P     Mute: M', 18, '#ffe3f4');
+    text(640, 634, 'Pause: P     Mute: M     Full screen: F', 18, '#ffe3f4');
     const s = loadSave();
     if (s) text(640, 684, `Best time ${s.time.toFixed(1)}s     Most stars ${s.stars}`, 20, '#ffe04d');
     const start = () => { audio.unlock(); audio.sfx.check(); this.scene.start('game', {}); };

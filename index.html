@@ -2,5 +2,13 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b0b3a"><title>Jett Sherbet and the Shattered Worlds</title>
-<style>html,body{margin:0;height:100%;background:#1b0b3a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}#game{width:100vw;height:100dvh}</style>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jett Sherbet"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>html,body{margin:0;height:100%;background:#1b0b3a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}#game{width:100vw;height:100dvh}
+button{font:700 16px "Arial Rounded MT Bold","Nunito","Trebuchet MS",sans-serif;color:#fff;background:#d92d86;border:2px solid #ffd0ea;border-radius:999px;padding:11px 18px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #7df3ff;outline-offset:2px}
+.full{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+.guide{box-sizing:border-box;width:min(520px,94vw);max-height:94dvh;overflow:auto;touch-action:pan-y;color:#fff;background:#2a1058;border:3px solid #ff8fd0;border-radius:22px;padding:18px 24px;font:17px/1.4 "Arial Rounded MT Bold","Nunito","Trebuchet MS",sans-serif}
+.guide::backdrop{background:#14052ecc}.guide h2{margin:0 0 8px;color:#ffe9a0}.guide ol{margin:0 0 14px;padding-left:24px}.guide li{margin:6px 0}.guide b{color:#7df3ff}.row{display:flex;flex-wrap:wrap;gap:10px}
+</style>
 </head><body><div id="game"></div><script type="module" src="/src/main.ts"></script></body></html>

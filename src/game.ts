@@ -12,7 +12,7 @@ const { sfx } = audio;
 interface Foe { img: Phaser.GameObjects.Image; wings: Phaser.GameObjects.Image[]; kind: L.Foe['kind']; x: number; y: number; x0: number; range: number; dir: number; hp: number; t: number; stun: number }
 interface Pickup { img: Phaser.GameObjects.Image; x: number; y: number; heart: boolean }
 interface Pads { left: boolean; right: boolean; jump: boolean; hit: boolean; pow: boolean }
-const BUTTONS = { left: [105, 610, 'glow', '<'], right: [255, 610, 'glow', '>'], jump: [1175, 590, 'glow', 'JUMP'], hit: [1030, 635, 'glow', 'HIT'], pow: [1080, 485, 'glow', 'POP'] } as const;
+const BUTTONS = { left: [105, 610, 'pad', '<'], right: [255, 610, 'pad', '>'], jump: [1175, 590, 'pad', 'JUMP'], hit: [1030, 635, 'pad', 'HIT'], pow: [1080, 485, 'pad', 'POP'] } as const;
 
 export class GameScene extends Phaser.Scene {
   private bg!: Backdrop; private rig!: HeroRig; private zone!: Phaser.GameObjects.Rectangle; private body!: Phaser.Physics.Arcade.Body;
@@ -95,8 +95,8 @@ export class GameScene extends Phaser.Scene {
     this.pauseUi = this.add.container(0, 0, [shade, t]).setScrollFactor(0, 0, true).setDepth(200).setVisible(false);
     if (this.sys.game.device.input.touch) for (const k of Object.keys(BUTTONS) as (keyof Pads)[]) {
       const [x, y, key, label] = BUTTONS[k];
-      this.touchUi[k] = top(this.add.image(x, y, key), 110).setTint(k === 'pow' ? 0x7df3ff : 0xff8fd0).setAlpha(0.5);
-      top(this.add.text(x, y, label, { fontFamily: FONT, fontSize: '24px', color: '#fff', stroke: '#2a0a4e', strokeThickness: 5 }), 111).setOrigin(0.5);
+      this.touchUi[k] = top(this.add.image(x, y, key), 110).setScale(1 / SS).setTint(k === 'pow' ? 0x7df3ff : 0xffb0dc).setAlpha(0.9);
+      top(this.add.text(x, y, label, { fontFamily: FONT, fontSize: label.length > 1 ? '26px' : '46px', color: '#fff', stroke: '#2a0a4e', strokeThickness: 5 }), 111).setOrigin(0.5);
     }
   }
   private setPaused(p: boolean): void {
@@ -270,7 +270,7 @@ export class GameScene extends Phaser.Scene {
     g.fillStyle(0x1f0b45, 0.72).fillRoundedRect(16, 14, 176, 112, 20).fillRoundedRect(1104, 14, 160, 60, 20);
     g.fillStyle(0x12042c).fillRoundedRect(28, 76, 152, 16, 8).fillStyle(flat ? 0x8a7a9a : full ? 0x7df3ff : 0xff5fb4).fillRoundedRect(28, 76, Math.max(16, 152 * (flat ? this.flatT / HERO.flatTime : this.fizz / HERO.fizzMax)), 16, 8).fillStyle(0xffffff, 0.45).fillRoundedRect(34, 79, 140, 4, 2);
     this.popText.setText(flat ? 'FLAT...' : full ? 'POP DASH READY!' : 'FIZZ').setColor(full ? '#7df3ff' : '#ffc2ea');
-    this.touchUi.pow?.setAlpha(full ? 0.95 : 0.3);
+    this.touchUi.pow?.setAlpha(full ? 1 : 0.5);
     const boss = this.boss?.alive ? this.boss : null; this.bossText.setVisible(!!boss);
     if (boss) g.fillStyle(0x12042c, 0.85).fillRoundedRect(336, 658, 608, 26, 13).fillStyle(boss.angry ? 0xff3a2e : 0xff9a3d).fillRoundedRect(340, 662, Math.max(18, (600 * boss.hp) / BOSS_HP), 18, 9).fillStyle(0xffffff, 0.35).fillRoundedRect(350, 665, 580, 4, 2);
   }

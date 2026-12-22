@@ -326,6 +326,7 @@ function props(s: Phaser.Scene): void {
   tex(s, 'gumdrop', 40, 40, SS, (c) => { gloss(c, 20, 20, 17, '#e0b8ff', '#9a3fe8', '#3d0f78'); const r = rng(8); for (let i = 0; i < 30; i++) circle(c, 8 + r() * 24, 8 + r() * 24, 1, 'rgba(255,255,255,.7)'); });
   tex(s, 'wave', 70, 70, SS, (c) => { c.fillStyle = lin(c, 0, 0, 0, 70, '#fff', '#ffa8d8', '#e0489f'); c.beginPath(); c.moveTo(0, 70); c.quadraticCurveTo(20, 60, 30, 18); c.quadraticCurveTo(44, -4, 66, 12); c.quadraticCurveTo(46, 14, 50, 34); c.quadraticCurveTo(54, 60, 70, 70); c.fill(); });
   tex(s, 'glow', 128, 128, 1, (c) => circle(c, 64, 64, 64, rad(c, 64, 64, 64, 'rgba(255,255,255,.9)', 'rgba(255,255,255,.22)', 'rgba(255,255,255,0)')));
+  tex(s, 'pad', 124, 124, SS, (c) => { circle(c, 62, 62, 57, 'rgba(42,10,78,.72)'); c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(62, 62, 57, 0, TAU); c.stroke(); });
   tex(s, 'dot', 12, 12, 1, (c) => circle(c, 6, 6, 5, '#fff'));
   tex(s, 'crumb', 18, 16, 1, (c) => poly(c, [2, 5, 9, 1, 16, 6, 14, 14, 5, 15], lin(c, 0, 0, 18, 16, '#f0a35c', '#7a3a2c')));
   tex(s, 'logo', 900, 250, 1, (c) => {

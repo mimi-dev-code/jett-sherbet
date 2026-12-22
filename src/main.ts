@@ -3,6 +3,7 @@ import { VIEW_H, VIEW_W } from './config';
 import { paintAll } from './art';
 import { GameScene } from './game';
 import { TitleScene } from './title';
+import { setupInstall } from './install';
 
 class Boot extends Phaser.Scene {
   constructor() { super('boot'); }
@@ -11,6 +12,7 @@ class Boot extends Phaser.Scene {
     this.scene.start(new URLSearchParams(location.search).has('play') ? 'game' : 'title', {});
   }
 }
+setupInstall();
 const game = new Phaser.Game({
   type: Phaser.AUTO, parent: 'game', width: VIEW_W, height: VIEW_H, backgroundColor: '#1b0b3a',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },

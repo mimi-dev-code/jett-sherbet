@@ -83,6 +83,24 @@ At half health he gets **furious** and faster, but a heart appears too.
 | Pop Dash | `K` or `C` | POP |
 | Pause | `P` or `Esc` | |
 | Mute | `M` | |
+| Full screen | `F` | Full screen button on the title screen |
+
+## 📱 Put it on your home screen
+
+Add the game to your home screen and it opens **full screen**, just like an app. It's free, with no app store needed.
+First, open **[the game](https://mimi-dev-code.github.io/jett-sherbet/)** on your phone or tablet.
+
+| 🍎 iPhone and iPad | 🤖 Android |
+|---|---|
+| 1. Open the game in **Safari** | 1. Open the game in **Chrome** |
+| 2. Tap **Share** (the square with an arrow pointing up). Can't see it? Tap **•••** first | 2. Tap the **⋮** menu at the top right |
+| 3. Scroll down and tap **Add to Home Screen**, then **Add** | 3. Tap **Add to Home screen**, then **Install** or **Add** |
+| 4. Tap the **Jett Sherbet** icon | 4. Tap the **Jett Sherbet** icon |
+
+Then **turn your device sideways** and play! 🍭
+
+**Opened the link inside another app**, like Instagram or TikTok? Open it in Safari or Chrome first.
+**On a computer?** Just press `F` for full screen.
 
 ## 🚀 Run the code on your computer
 
