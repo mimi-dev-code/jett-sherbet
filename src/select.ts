@@ -7,6 +7,8 @@ import { HeroRig } from './rigs';
 import { toLevel } from './film/library';
 import { view } from './view';
 import { loadRun, storeRun } from './save';
+import { clockText } from './levels';
+import { records } from './records';
 import { wallet } from './wallet';
 import { weakness } from './weak';
 import * as audio from './audio';
@@ -21,10 +23,10 @@ const N = HEROES.length, GAP = 12, W = (1240 - GAP * (N - 1)) / N, X0 = 20, TOP 
 export class SelectScene extends Phaser.Scene {
   private bg!: Backdrop; private rigs: HeroRig[] = []; private g!: Phaser.GameObjects.Graphics; private pick = 0; private info!: Record<'name' | 'pros' | 'cons' | 'move' | 'boss', Phaser.GameObjects.Text>; private lv!: Level; private t = 0; private swing = -1;
   constructor() { super('select'); }
-  private level!: string; private swap = false;
+  private level!: string; private swap = false; private practice = false;
   /** swap means changing hero half way through a level, and carrying on from your checkpoint. */
-  create(data: { level?: string; swap?: boolean }): void {
-    this.swap = !!data.swap;
+  create(data: { level?: string; swap?: boolean; practice?: boolean }): void {
+    this.swap = !!data.swap; this.practice = !!data.practice;
     const lv = levelById(data.level ?? new URLSearchParams(location.search).get('level')); this.level = lv.id; this.lv = lv;
     this.t = 0; this.swing = -1;
     // the menu is 1280x720, centred, with scenery filling the rest
@@ -37,9 +39,9 @@ export class SelectScene extends Phaser.Scene {
     this.g = this.add.graphics().setDepth(61);
     const text = (x: number, y: number, s: string, size: number, color: string) => this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#1a0636', strokeThickness: 5, lineSpacing: 3 }).setOrigin(0.5).setDepth(75);
     text(640 + view.w / 2 - view.right - 16, view.h - view.top - 20, VERSION, 18, '#ffe3f4').setOrigin(1, 0.5);
-    text(640, 58, this.swap ? 'CHANGE YOUR HERO' : 'CHOOSE YOUR HERO', 44, '#ffe9a0');
+    text(640, 58, this.practice ? 'BOSS PRACTICE' : this.swap ? 'CHANGE YOUR HERO' : 'CHOOSE YOUR HERO', 44, '#ffe9a0');
     const l0 = 640 - view.w / 2 + view.left, r0 = 640 + view.w / 2 - view.right, button = (x: number, s: string, color: string, f: () => void) => text(x, 52, s, 22, '#ffffff').setPadding(18, 14, 18, 14).setBackgroundColor(color).setInteractive({ useHandCursor: true }).on('pointerup', f);
-    const back = () => { audio.sfx.star(); this.scene.start('levels', { pick: LEVELS.indexOf(lv) }); }, shop = () => { audio.unlock(); audio.sfx.check(); this.scene.start('shop', { back: 'select', data: { level: lv.id, swap: this.swap } }); };
+    const back = () => { audio.sfx.star(); this.scene.start('levels', { pick: LEVELS.indexOf(lv) }); }, shop = () => { audio.unlock(); audio.sfx.check(); this.scene.start('shop', { back: 'select', data: { level: lv.id, swap: this.swap, practice: this.practice } }); };
     button(l0 + 20, '< BACK', '#d92d86', back).setOrigin(0, 0.5); button(r0 - 20, `★ SHOP ${wallet().stars}`, '#b8720f', shop).setOrigin(1, 0.5);
     this.rigs = HEROES.map((h, i) => {
       const x = this.cx(i), rig = new HeroRig(this, h, 1.3, 74), [first, last] = h.name.split(' ');
@@ -64,7 +66,7 @@ export class SelectScene extends Phaser.Scene {
   /** Everything about the hero you are looking at, big enough to read on a phone. */
   private tell(): void {
     const h = HEROES[this.pick], q = this.info, why = weakness(this.lv.boss, h.id);
-    q.name.setText(h.title.toUpperCase()).setColor(h.css); q.pros.setText(h.pros.map((p) => '+ ' + p).join('\n')); q.cons.setText(h.cons.map((p) => '- ' + p).join('\n')); q.move.setText('Special move:\n' + h.special);
+    const best = records()[this.lv.id]?.[h.id]; q.name.setText(h.title.toUpperCase() + (best === undefined ? '' : best ? `   ★ Best here ${clockText(best, true)}` : '   ★ Beaten!')).setColor(h.css); q.pros.setText(h.pros.map((p) => '+ ' + p).join('\n')); q.cons.setText(h.cons.map((p) => '- ' + p).join('\n')); q.move.setText('Special move:\n' + h.special);
     q.boss.setText(why ? `★ ${this.lv.bossName} is weak to ${h.name.split(' ')[0]}! ${why} ★` : `${this.lv.bossName} is not weak to ${h.name.split(' ')[0]}, but you can still win!`).setColor(why ? '#ffe04d' : '#cbb8e8');
   }
   private choose(i: number): void {
@@ -74,6 +76,7 @@ export class SelectScene extends Phaser.Scene {
   private play(): void {
     try { localStorage.setItem('jett-hero', HEROES[this.pick].id); } catch { /* private browsing */ }
     audio.unlock(); audio.sfx.check();
+    if (this.practice) { this.scene.start('game', { hero: HEROES[this.pick].id, level: this.level, practice: true }); return; }
     const run = this.swap ? loadRun(this.lv) : null, hero = HEROES[this.pick].id;
     if (run) { storeRun(this.lv, { ...run, hero }); this.scene.start('game', { hero, level: this.level, resume: true }); } else toLevel(this, hero, this.level);
   }

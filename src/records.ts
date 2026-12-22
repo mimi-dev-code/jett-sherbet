@@ -35,3 +35,7 @@ export function addWin(level: string, hero: HeroId, time: number): boolean { con
 export const found = (level: string): number => ((clues ??= readFound(get('jett-clues')))[level] ?? []).length;
 /** Gives back how many you have now, or 0 if you had already found this one. */
 export function addClue(level: string, i: number): number { const was = found(level); clues = withClue(clues!, level, i); const now = found(level); if (now === was) return 0; put('jett-clues', clues); return now; }
+
+/** Boss practice: your fastest win against each boss. Nothing you do there changes your real scores. */
+export function practiceBest(level: string): number { try { const n = (JSON.parse(get('jett-practice') ?? '{}') as Record<string, number>)[level]; return typeof n === 'number' && n > 0 ? n : 0; } catch { return 0; } }
+export function addPractice(level: string, time: number): boolean { const old = practiceBest(level); if (old && old <= time) return false; let all: object = {}; try { all = JSON.parse(get('jett-practice') ?? '{}') as object; } catch { /* start again */ } put('jett-practice', { ...all, [level]: time }); return true; }

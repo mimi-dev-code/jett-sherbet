@@ -5,16 +5,18 @@ import { CARD, cardX, clampSlide, fits, slideTo } from './cards';
 import { LEVELS, type Level } from './level';
 import { Menu } from './menu';
 import { anyLevel, isOpen, loadRun, loadSave, medal, setAnyLevel, storeRun } from './save';
+import { HEROES } from './heroes';
+import { practiceBest, records, winners } from './records';
 import { showButton } from './install';
 import { view } from './view';
 import { wallet } from './wallet';
 import * as audio from './audio';
 
-const W = CARD.w, H = 480, TOP = 130;
+const W = CARD.w, H = 520, TOP = 116, FIGHT = 52;
 const LOOK = { gingerdread: ['b-body', '#ff9fe4', 0xff8fe0], mallowmaw: ['m-body', '#ffc56a', 0xffab3d], ramen: ['r-body', '#ffb4d4', 0xff6aa8], frostbite: ['q-idle', '#a8dcff', 0x6ab8ff] } as const;
 /** While building, ?cards=7 shows what the page will look like with more levels. */
 const shown = (): Level[] => { const n = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('cards')) : 0; return n ? Array.from({ length: n }, (_, i) => LEVELS[i % LEVELS.length]) : LEVELS; };
-export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+export const clockText = (s: number, exact = false): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}${exact ? '.' + Math.floor((s * 10) % 10) : ''}`;
 
 /** The map: choose which level to play. */
 export class LevelScene extends Phaser.Scene {
@@ -43,16 +45,16 @@ export class LevelScene extends Phaser.Scene {
     this.row = this.add.container(640, 0).setDepth(70); this.all.forEach((l, i) => this.card(l, i));
     this.slide = this.goal = slideTo(this.pick, this.all.length, this.room);
     this.side = fits(this.all.length, this.room) ? [] : [-1, 1].map((d) => { const b = text(d < 0 ? l0 + 48 : r0 - 48, TOP + H / 2, d < 0 ? '<' : '>', 54, '#ffffff').setPadding(24, 26, 24, 26).setBackgroundColor('#d92d86').setDepth(80).setInteractive({ useHandCursor: true }); b.on('pointerup', () => { if (!this.menu && !this.drag?.moved) this.step(d, false); }); return b; });
-    this.hint = text(640, 652, this.side.length ? 'Swipe or use the arrows to see more levels' : 'Tap a level, or use the arrow keys and Space', 22, '#ffffff');
+    this.hint = text(640, 668, this.side.length ? 'Swipe or use the arrows to see more levels' : touch ? 'Tap a level to play' : 'Pick a level and press Space, or B to practise the boss', 22, '#ffffff');
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { this.drag = { x: p.x, from: this.goal, moved: false }; });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => { const d = this.drag; if (!d || !p.isDown || this.menu) return; if (Math.abs(p.x - d.x) > 14) d.moved = true; if (d.moved) this.goal = this.slide = clampSlide(d.from + p.x - d.x, this.all.length, this.room); });
     this.input.on('pointerup', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (this.menu || !this.drag || this.drag.moved || over.length) return;
       const x = p.x - view.w / 2 - this.slide, y = p.y - view.top, i = this.all.findIndex((_, k) => Math.abs(x - cardX(k, this.all.length)) < W / 2);
-      if (i >= 0 && y > TOP && y < TOP + H) { this.pick = i; this.go(); }
+      if (i >= 0 && y > TOP && y < TOP + H) { this.pick = i; if (y > TOP + H - FIGHT - 6 && loadSave(this.all[i].id)) this.practice(); else this.go(); }
     });
     const kb = this.input.keyboard!, on = (keys: string[], f: () => void) => { for (const k of keys) kb.on('keydown-' + k, () => { if (!this.menu) f(); }); };
-    on(['LEFT', 'A'], () => this.step(-1, true)); on(['RIGHT', 'D'], () => this.step(1, true)); on(['SPACE', 'ENTER'], () => this.go()); on(['L'], flip); on(['S'], shop); on(['ESC'], home);
+    on(['LEFT', 'A'], () => this.step(-1, true)); on(['RIGHT', 'D'], () => this.step(1, true)); on(['SPACE', 'ENTER'], () => this.go()); on(['L'], flip); on(['B'], () => this.practice()); on(['S'], shop); on(['ESC'], home);
     this.events.once('shutdown', () => { this.menu?.close(); kb.removeAllListeners(); this.input.removeAllListeners(); this.game.events.off('view', refit); });
     audio.music('menu'); if (asked >= 0) this.go();
   }
@@ -66,11 +68,18 @@ export class LevelScene extends Phaser.Scene {
       parts.push(this.add.rectangle(x, TOP + 12 + 93, W - 24, 186, 0x14052e, 0.55)); const g = this.add.graphics(); parts.push(g);
       g.lineStyle(9, 0xffe9a0).beginPath().arc(x, TOP + 88, 20, Math.PI, 0).strokePath().lineBetween(x - 20, TOP + 88, x - 20, TOP + 102).lineBetween(x + 20, TOP + 88, x + 20, TOP + 102).fillStyle(0xffc24a).fillRoundedRect(x - 32, TOP + 98, 64, 50, 10).fillStyle(0x3a1450).fillCircle(x, TOP + 118, 7).fillRect(x - 3, TOP + 118, 6, 16);
     }
-    text(240, l.training ? `LEVEL ${i + 1}: TRAINING` : `LEVEL ${i + 1}`, 22, l.training ? '#a8ffd8' : '#ffe04d'); text(278, l.name, 29, css); text(320, open ? l.about : `Beat Level ${i} to open this`, 21, '#ffffff'); text(354, 'Boss: ' + (open ? l.bossName : '???'), 21, '#a8ffd8');
-    const s = loadSave(l.id), md = s && medal(l, s.stars), run = open && loadRun(l);
-    text(run ? 410 : 420, !open ? 'LOCKED' : s ? `Best time ${s.time.toFixed(1)}s   Stars ${s.stars}${md ? '\n' + md.name + ' medal' : ''}` : 'Not beaten yet!', 21, !open ? '#b49ad0' : md ? md.css : '#ffb0c8');
-    if (run) text(456, 'SAVED! Tap to continue', 21, '#7df3ff');
+    text(240, l.training ? `LEVEL ${i + 1}: TRAINING` : `LEVEL ${i + 1}`, 22, l.training ? '#a8ffd8' : '#ffe04d'); text(278, l.name, 29, css); const run = open && loadRun(l); text(316, run ? 'SAVED! Tap to continue' : open ? l.about : `Beat Level ${i} to open this`, 21, run ? '#7df3ff' : '#ffffff'); text(348, 'Boss: ' + (open ? l.bossName : '???'), 21, '#a8ffd8');
+    const s = loadSave(l.id), md = s && medal(l, s.stars), won = winners(records(), l.id);
+    // one little face for every hero who has beaten it
+    if (open) HEROES.forEach((h, k) => { const im = this.add.image(x + (k - 2.5) * 44, TOP + 386, h.id + '-head').setDisplaySize(44, 44); if (!won.includes(h.id)) im.setTintFill(0x4a2a86); parts.push(im); });
+    text(430, !open ? 'LOCKED' : s ? `Best ${clockText(s.time, true)}   Stars ${s.stars}\n${md ? md.name + ' medal' : 'No medal yet'}` : 'Not beaten yet!', 21, !open ? '#b49ad0' : md ? md.css : '#ffb0c8');
+    if (s) { const g = this.add.graphics().fillStyle(0xb02a5e).fillRoundedRect(x - W / 2 + 14, TOP + H - FIGHT - 6, W - 28, FIGHT - 6, 18).lineStyle(2, 0xffc4dc).strokeRoundedRect(x - W / 2 + 14, TOP + H - FIGHT - 6, W - 28, FIGHT - 6, 18), best = practiceBest(l.id); parts.push(g); text(H - FIGHT / 2 - 9, best ? `BOSS PRACTICE  ${clockText(best, true)}` : 'BOSS PRACTICE', 21, '#ffffff'); }
     this.row.add(parts);
+  }
+  /** Straight to a boss you have already beaten. */
+  private practice(): void {
+    const l = this.all[this.pick]; audio.unlock(); if (!loadSave(l.id)) { audio.sfx.warn(); this.hint.setText('Beat this boss once to practise the fight').setColor('#ffe04d'); return; }
+    audio.sfx.check(); this.scene.start('select', { level: l.id, practice: true });
   }
   private go(): void {
     const l = this.all[this.pick]; audio.unlock(); this.goal = slideTo(this.pick, this.all.length, this.room);

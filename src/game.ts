@@ -9,10 +9,12 @@ import { Ramen } from './ramen';
 import { Frostbite } from './frostbite';
 import { SnowCone } from './snowcone';
 import { Entrance } from './film/entrance';
+import { clockText } from './levels';
 import { AFTER, filmsOn, remember, toLevel } from './film/library';
 import { Clues, Companion } from './glint';
 import { Pals } from './pals';
-import { addClue, addWin } from './records';
+import { addClue, addPractice, addWin, hasWon, practiceBest, records } from './records';
+import { WinScreen } from './win';
 import { HeroRig } from './rigs';
 import { type HeroDef, heartsFor, heroById } from './heroes';
 import { type Disc, flyOut, pickTarget, steer, throwAt } from './aim';
@@ -63,7 +65,7 @@ export class GameScene extends Phaser.Scene {
   private hero!: HeroDef; private boost = { might: 1, fizz: 1, pull: 0, hearts: 0 }; private trail!: Trail; private balls: Ball[] = []; private disc: { img: Phaser.GameObjects.Image; fly: Disc; back: boolean; target: Foe | 'boss' | null; /** counts down once it has hit something */ turn: number } | null = null; private woke = false; private superT = 0; private reticle!: Phaser.GameObjects.Image; private maxHearts: number = HERO.hearts;
   private lives: number = HERO.hearts; private fizz = 0; private starCount = 0; private clock = 0; private dead = 0; private won = false; private paused = false;
   private hearts: Phaser.GameObjects.Image[] = []; private starIcon!: Phaser.GameObjects.Image; private hud!: Phaser.GameObjects.Graphics; private starText!: Phaser.GameObjects.Text; private popText!: Phaser.GameObjects.Text;
-  private bossText!: Phaser.GameObjects.Text; private menu: Menu | null = null; private pauseBtn: Phaser.GameObjects.Graphics | null = null; private flag = -1; private taken: number[] = []; private run: Run | null = null; private touchText: Partial<Record<keyof Pads, Phaser.GameObjects.Text>> = {}; private touchUi: Partial<Record<keyof Pads, Phaser.GameObjects.Image>> = {};
+  private bossText!: Phaser.GameObjects.Text; private menu: Menu | WinScreen | null = null; private practice = false; private pauseBtn: Phaser.GameObjects.Graphics | null = null; private flag = -1; private taken: number[] = []; private run: Run | null = null; private touchText: Partial<Record<keyof Pads, Phaser.GameObjects.Text>> = {}; private touchUi: Partial<Record<keyof Pads, Phaser.GameObjects.Image>> = {};
   private combo = new Combo(); private comboText!: Phaser.GameObjects.Text; /** everything stops for this long */ private stopT = 0; /** slow motion for this long */ private slowT = 0; private ahead = 0; private big = false;
   private note: Phaser.GameObjects.Text | null = null;
   /** How hard something is pulling Jett sideways, in pixels a second. */
@@ -78,16 +80,16 @@ export class GameScene extends Phaser.Scene {
   get hy(): number { return this.zone.y + 39; }
   get arena(): number { return this.lv.arena; }
 
-  create(data: { hero?: string; level?: string; /** carry on from the last checkpoint */ resume?: boolean; /** just show the boss arriving */ movie?: boolean; /** films already shown before Restart Level */ met?: boolean; woke?: boolean }): void {
+  create(data: { hero?: string; level?: string; /** carry on from the last checkpoint */ resume?: boolean; /** just show the boss arriving */ movie?: boolean; /** films already shown before Restart Level */ met?: boolean; woke?: boolean; /** just the boss, and nothing is saved */ practice?: boolean }): void {
     this.lv = L.levelById(data.level ?? new URLSearchParams(location.search).get('level'));
     const base = heroById(data.hero ?? savedHero()); this.boost = boosts(wallet(), base.id); this.hero = { ...base, extra: base.extra + this.boost.hearts }; this.run = data.resume ? loadRun(this.lv) : null;
-    Object.assign(this, { combo: new Combo(), stopT: 0, slowT: 0, ahead: 0, big: false, menu: null, pauseBtn: null, flag: -1, taken: [], icicles: [], igloos: [], cone: null, cocoa: 0, frozenFloor: false, sheet: null, slid: false, intro: null, met: !!data.met, woke: !!data.woke, movie: !!data.movie, hidden: [], wasStuck: false, note: null, wind: 0, darts: [], petals: 0, petalIcons: [], seal: null, lost: 0, told: 0, sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], disc: null, superT: 0, maxHearts: heartsFor(this.hero, this.lv.lives), foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: heartsFor(this.hero, this.lv.lives), fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
+    Object.assign(this, { combo: new Combo(), stopT: 0, slowT: 0, ahead: 0, big: false, menu: null, pauseBtn: null, flag: -1, taken: [], icicles: [], igloos: [], cone: null, cocoa: 0, frozenFloor: false, sheet: null, slid: false, intro: null, met: !!data.met, woke: !!data.woke, movie: !!data.movie, practice: !!data.practice, hidden: [], wasStuck: false, note: null, wind: 0, darts: [], petals: 0, petalIcons: [], seal: null, lost: 0, told: 0, sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], disc: null, superT: 0, maxHearts: heartsFor(this.hero, this.lv.lives), foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: heartsFor(this.hero, this.lv.lives), fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
     this.prev = { left: false, right: false, jump: false, hit: false, pow: false };
     this.jumper = new Jumper();
     this.bg = new Backdrop(this, this.lv.theme);
     this.physics.world.resume(); this.speed(1);
     this.buildLevel();
-    const q = new URLSearchParams(location.search), at = this.movie ? this.lv.arena + 5 : q.has('boss') ? this.lv.arena - 7 : Number(q.get('at') ?? 3);
+    const q = new URLSearchParams(location.search), at = this.movie || this.practice ? this.lv.arena + 5 : q.has('boss') ? this.lv.arena - 7 : Number(q.get('at') ?? 3);
     this.spawn = { x: at * T, y: this.lv.ground.find((g) => at >= g.x && at < g.x + g.w)!.y * T };
     this.zone = this.add.rectangle(this.spawn.x, this.spawn.y - 40, 34, 78).setVisible(false);
     this.physics.add.existing(this.zone);
@@ -97,7 +99,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.zone, this.sliders.map((s) => s.r));
     this.bubble = this.add.image(0, 0, 'bubble').setScale(1 / SS).setDepth(24).setVisible(false);
     this.rig = new HeroRig(this, this.hero); this.rig.place(this.spawn.x, this.spawn.y);
-    if (q.has('boss') || this.movie) { this.petals = this.lv.petals.length; this.pickups = this.pickups.filter((p) => p.kind !== 'petal' || (p.img.destroy(), false)); }
+    if (q.has('boss') || this.movie || this.practice) { this.petals = this.lv.petals.length; this.pickups = this.pickups.filter((p) => p.kind !== 'petal' || (p.img.destroy(), false)); }
     if (this.run) this.carryOn(this.run);
     this.reticle = this.add.image(0, 0, 'aim').setScale(1 / SS).setTint(this.hero.color).setDepth(28).setVisible(false);
     const cam = this.cameras.main.setZoom(1);
@@ -128,7 +130,7 @@ export class GameScene extends Phaser.Scene {
     // closing the game, or switching to another app, keeps your place
     const keep = () => { if (document.visibilityState !== 'visible') this.keepRun(); }, leave = () => this.keepRun();
     document.addEventListener('visibilitychange', keep); window.addEventListener('pagehide', leave); this.events.once('shutdown', () => { document.removeEventListener('visibilitychange', keep); window.removeEventListener('pagehide', leave); });
-    if (this.movie) return;
+    if (this.movie || this.practice) return;
     this.time.delayedCall(3200, () => this.glint.say('start'));
     this.banner((this.lv.training ? 'TRAINING: ' : '') + this.lv.name, '#ffe9a0');
     if (this.lv.petals.length && !this.petals) this.time.delayedCall(2300, () => this.petals < this.lv.petals.length && this.banner(this.folky ? `FREE ${this.lv.petals.length} FROZEN VILLAGERS!` : `FIND ${this.lv.petals.length} CHERRY BLOSSOM PETALS!`, this.folky ? '#a8f4ff' : '#ffc4dc'));
@@ -145,6 +147,7 @@ export class GameScene extends Phaser.Scene {
   }
   /** Saves your place. There is nothing worth saving until you reach a checkpoint or finish a bit of the goal. */
   private keepRun(): void {
+    if (this.practice) return;
     if (this.movie || this.won || (this.flag < 0 && !this.petals)) return;
     storeRun(this.lv, { hero: this.hero.id, at: this.flag, taken: this.taken, stars: this.starCount, petals: this.petals, time: this.clock, cone: !!this.lv.mini && !this.cone, met: this.met });
   }
@@ -243,8 +246,8 @@ export class GameScene extends Phaser.Scene {
     const n = this.lv.petals.length, about = `Stars ${this.starCount}/${L.stars(this.lv).length}` + (n ? `   ${this.folky ? 'Villagers' : 'Petals'} ${this.petals}/${n}` : '') + (this.sys.game.device.input.touch ? '' : '\nArrow keys to choose, Space to pick');
     this.menu = new Menu(this, 'PAUSED', about, [
       { text: 'Keep Playing', go: () => this.setPaused(false) },
-      { text: 'Change Hero', go: () => this.leaveFor('select', { level: this.lv.id, swap: true }) },
-      { text: 'Restart Level', go: () => { storeRun(this.lv, null); this.leaveFor('game', { hero: this.hero.id, level: this.lv.id, met: this.met, woke: this.woke }); } },
+      { text: 'Change Hero', go: () => this.leaveFor('select', { level: this.lv.id, swap: !this.practice, practice: this.practice }) },
+      { text: this.practice ? 'Restart Fight' : 'Restart Level', go: () => { if (!this.practice) storeRun(this.lv, null); this.leaveFor('game', { hero: this.hero.id, level: this.lv.id, met: this.met, woke: this.woke, practice: this.practice }); } },
       { text: 'Settings', go: () => { this.menu?.close(); this.menu = openSettings(this, () => { this.paused = false; this.setPaused(true); }); } },
       { text: 'Back to Levels', go: () => this.leaveFor('levels', { pick: L.LEVELS.indexOf(this.lv) }) },
     ], () => this.setPaused(false));
@@ -728,24 +731,27 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < 6; i++) this.time.delayedCall(i * 230, () => { this.burst('crumb', b.x + Phaser.Math.Between(-60, 60), b.y - Phaser.Math.Between(20, 200), 24); sfx.slam(); this.cameras.main.shake(200, 0.01); });
     this.tweens.add({ targets: b.rig.c, angle: 80, alpha: 0, y: b.y + 30, duration: 1500, ease: 'Quad.in' });
     this.glint.say('hit', { now: true, mood: 'cheer' }); const after = AFTER[this.lv.id];
-    if (!filmsOn()) { this.time.delayedCall(1900, () => this.showWin()); return; }
+    if (!filmsOn() || this.practice) { this.time.delayedCall(1900, () => this.showWin()); return; }
     this.time.delayedCall(1250, () => { audio.hush(); this.cameras.main.fadeOut(500, 5, 1, 12); });
     this.time.delayedCall(1850, () => this.film(after, () => { this.cameras.main.fadeIn(400, 5, 1, 12); this.showWin(); }));
   }
   private showWin(): void {
-    audio.music('menu'); sfx.win();
-    const old = loadSave(this.lv.id), time = this.clock; storeRun(this.lv, null);
-    storeSave(this.lv.id, { stars: Math.max(old?.stars ?? 0, this.starCount), time: Math.min(old?.time ?? Infinity, time) });
-    addWin(this.lv.id, this.hero.id, time);
-    earn(BOSS_BONUS); this.pauseBtn?.setVisible(false);
-    const total = L.stars(this.lv).length, next = L.LEVELS[L.LEVELS.indexOf(this.lv) + 1], md = medal(this.lv, this.starCount), to = next ?? this.lv;
-    const on = () => (loadRun(to) ? this.scene.start('levels', { ask: to.id }) : toLevel(this, this.hero.id, to.id)), levels = () => { this.scene.start('levels', next ? { pick: L.LEVELS.indexOf(next) } : { pick: L.LEVELS.indexOf(this.lv) }); };
-    this.menu = new Menu(this, this.lv.won, `You won the ${this.lv.piece} piece of the Shattered Star\nStars ${this.starCount} / ${total}   Time ${time.toFixed(1)}s\n${md ? md.name.toUpperCase() + ' MEDAL!' : 'Find more stars to win a medal'}\nBoss bonus +${BOSS_BONUS}   Star jar: ${wallet().stars}`, [
-      { text: next ? 'Next Level' : 'Play Again', go: on },
-      { text: 'Change Hero', go: () => this.scene.start('select', { level: to.id, swap: true }) },
-      { text: 'Star Shop', go: () => this.scene.start('shop', { back: 'select', data: { level: to.id, swap: true } }) },
-      { text: 'All Levels', go: levels },
-    ], levels, 800);
+    audio.music('menu'); sfx.win(); this.pauseBtn?.setVisible(false); this.menu?.close();
+    const lv = this.lv, me = this.hero, time = this.clock, here = L.LEVELS.indexOf(lv), levels = () => this.scene.start('levels', { pick: here });
+    if (this.practice) {
+      const best = addPractice(lv.id, time);
+      this.menu = new WinScreen(this, { title: lv.won, about: 'Boss practice', hero: me, stars: 0, total: 0, time: 'Time ' + clockText(time, true), medal: null, best: { stars: false, time: best }, notes: ['Your best is ' + clockText(practiceBest(lv.id), true)], practice: true }, [
+        { text: 'Fight Again', go: () => this.scene.start('game', { hero: me.id, level: lv.id, practice: true, met: true }) }, { text: 'Change Hero', go: () => this.scene.start('select', { level: lv.id, practice: true }) }, { text: 'Back to Levels', go: levels }]);
+      return;
+    }
+    const old = loadSave(lv.id), first = !hasWon(records(), me.id); storeRun(lv, null);
+    storeSave(lv.id, { stars: Math.max(old?.stars ?? 0, this.starCount), time: Math.min(old?.time ?? Infinity, time) });
+    const mine = addWin(lv.id, me.id, time), name = me.name.split(' ')[0], next = L.LEVELS[here + 1], to = next ?? lv; earn(BOSS_BONUS);
+    const notes = [`Boss bonus +${BOSS_BONUS}   Star jar: ${wallet().stars}`, first ? `SECRET SCENE UNLOCKED! Find ${name} in Movies` : mine ? `${name}'s fastest time here!` : `${name}'s best here is ${clockText(records()[lv.id]?.[me.id] ?? time, true)}`];
+    const start = (l: L.Level) => () => (loadRun(l) ? this.scene.start('levels', { ask: l.id }) : toLevel(this, me.id, l.id));
+    this.menu = new WinScreen(this, { title: lv.won, about: `You won the ${lv.piece} piece of the Shattered Star`, hero: me, stars: this.starCount, total: L.stars(lv).length, time: 'Time ' + clockText(time, true), medal: medal(lv, this.starCount), best: { stars: !!old && this.starCount > old.stars, time: !old || time < old.time }, notes, practice: false }, [
+      ...(next ? [{ text: 'Next Level', go: start(next) }] : []), { text: 'Play Again', go: start(lv) }, { text: 'Back to Levels', go: () => this.scene.start('levels', { pick: L.LEVELS.indexOf(to) }) }, ...(next ? [] : [{ text: 'Movies', go: () => this.scene.start('movies') }]),
+      { text: 'Change Hero', go: () => this.scene.start('select', { level: to.id, swap: true }) }, { text: 'Star Shop', go: () => this.scene.start('shop', { back: 'select', data: { level: to.id, swap: true } }) }]);
   }
 
   private draw(dt: number): void {
