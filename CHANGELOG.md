@@ -1,5 +1,30 @@
 # What's new
 
+## v2.3.0: Free the villagers
+**Play your way**
+- **A proper pause menu**: Keep Playing, Restart Level or Back to Levels. It works with keys, a mouse or your finger
+- **A pause button** on phones and tablets
+- **Your place is saved** at every checkpoint, with your stars, petals, villagers and time. Close the game, come back, and choose Continue or Start again
+- **Levels open one at a time.** Anything you've already beaten stays open, and the new "Play any level" switch opens them all
+- **The level page slides**, so there's room for lots more levels on every screen
+- **The opening film plays first** when somebody opens the game for the very first time
+
+**The Frozen Sundae is now the hardest level**
+- **Free five frozen villagers** to melt the ice gate. If you miss one, an arrow points the way, and new stepping stones let you climb back for them
+- New dangers are taught one at a time, then mixed together more and more
+- More stars (196), but fewer checkpoints (9, was 12), four spare hearts and only one pink igloo
+- Five hearts for Queen Frostbite, not six
+
+**Better boss fights**
+- **The Abominable Snow Cone blocks** every hit unless an attack has just tired him out. Look for the golden glow, spinning stars and bouncing arrow
+- **Queen Frostbite has a new move** at half health: the Royal Ice Storm, with wind and crystals together. There's always a warning first
+- She has more health, rolls snowballs at heroes who hide far away, and hardly notices Pip's cold. Her dizzy spells last longer
+
+**Fixed**
+- Queen Frostbite's ice crystals really grow now. Before, her Crystal Garden showed the warning circles but nothing came up!
+- The Bubble Shield goes away when you lose all your hearts
+- Going back to an old checkpoint makes it your restart place again
+
 ## v2.2.0: Igloos in the sky
 - **The Frozen Sundae is bigger, with much more climbing and dropping**: ride a lift to an igloo village in the sky, float up a giant beam into the northern lights, then take the big drop
 - **Pastel igloos** with bouncy roofs. The first time you visit one, a tiny ice cream villager pops out and fills up your fizz. Pink igloos can mend a heart too

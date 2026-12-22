@@ -1,55 +1,94 @@
 import Phaser from 'phaser';
 import { Backdrop, PREFIX } from './art';
 import { FONT, VERSION } from './config';
+import { CARD, cardX, clampSlide, fits, slideTo } from './cards';
 import { LEVELS, type Level } from './level';
-import { loadSave, medal } from './save';
+import { Menu } from './menu';
+import { anyLevel, isOpen, loadRun, loadSave, medal, setAnyLevel, storeRun } from './save';
 import { showButton } from './install';
 import { view } from './view';
 import * as audio from './audio';
 
-const W = 298, H = 480, TOP = 130, GAP = 14;
+const W = CARD.w, H = 480, TOP = 130;
 const LOOK = { gingerdread: ['b-body', '#ff9fe4', 0xff8fe0], mallowmaw: ['m-body', '#ffc56a', 0xffab3d], ramen: ['r-body', '#ffb4d4', 0xff6aa8], frostbite: ['q-idle', '#a8dcff', 0x6ab8ff] } as const;
+/** While building, ?cards=7 shows what the page will look like with more levels. */
+const shown = (): Level[] => { const n = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('cards')) : 0; return n ? Array.from({ length: n }, (_, i) => LEVELS[i % LEVELS.length]) : LEVELS; };
+export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
 /** The map: choose which level to play. */
 export class LevelScene extends Phaser.Scene {
-  private bg!: Backdrop; private g!: Phaser.GameObjects.Graphics; private pick = 0; private t = 0;
+  private bg!: Backdrop; private g!: Phaser.GameObjects.Graphics; private pick = 0; private t = 0; private all: Level[] = []; private open: boolean[] = [];
+  private row!: Phaser.GameObjects.Container; private slide = 0; private goal = 0; private drag: { x: number; from: number; moved: boolean } | null = null; private menu: Menu | null = null; private side: Phaser.GameObjects.Text[] = []; private hint!: Phaser.GameObjects.Text;
   constructor() { super('levels'); }
-  create(): void {
-    this.t = 0; this.pick = 0; showButton(false);
+  private get room(): number { return view.w - view.left - view.right - 32; }
+  create(data: { pick?: number; ask?: string }): void {
+    this.t = 0; this.drag = null; this.menu = null; showButton(false); this.all = shown();
+    const beaten = this.all.map((l) => !!loadSave(l.id)), any = anyLevel(); this.open = this.all.map((_, i) => isOpen(i, beaten, any));
+    // start on a level you are in the middle of, or else the newest one you can play
+    const asked = this.all.findIndex((l) => l.id === data.ask), half = this.all.findIndex((l) => loadRun(l)), fresh = beaten.lastIndexOf(true) + 1;
+    this.pick = asked >= 0 ? asked : data.pick ?? (half >= 0 ? half : Math.min(this.all.length - 1, fresh));
     this.cameras.main.setScroll(-(view.w - 1280) / 2, -view.top);
-    const refit = () => this.scene.restart();
-    this.game.events.once('view', refit);
-    this.bg = new Backdrop(this);
-    this.g = this.add.graphics().setDepth(61);
+    const refit = () => this.scene.restart({ pick: this.pick }); this.game.events.once('view', refit);
+    this.bg = new Backdrop(this); this.g = this.add.graphics().setDepth(61);
     const text = (x: number, y: number, s: string, size: number, color: string) => this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#1a0636', strokeThickness: 5 }).setOrigin(0.5).setDepth(75);
-    text(640, 70, 'CHOOSE YOUR LEVEL', 46, '#ffe9a0');
-    text(640 + view.w / 2 - view.right - 16, view.h - view.top - 20, VERSION, 18, '#ffe3f4').setOrigin(1, 0.5);
-    LEVELS.forEach((l, i) => {
-      const x = this.x(i), k = 0.29, p = PREFIX[l.theme], [boss, css] = LOOK[l.boss];
-      for (const key of ['sky', 'far', 'mid']) this.add.image(x - W / 2 + 12, TOP + 12, p + key).setOrigin(0).setScale(k).setCrop(0, 0, (W - 24) / k, 640).setDepth(70);
-      this.add.image(x + 74, TOP + 206, boss).setOrigin(0.5, 1).setScale(0.27).setDepth(72);
-      const fit = (q: Phaser.GameObjects.Text) => q.setScale(Math.min(1, (W - 22) / q.width));
-      text(x, TOP + 240, l.training ? `LEVEL ${i + 1}: TRAINING` : `LEVEL ${i + 1}`, 21, l.training ? '#a8ffd8' : '#ffe04d'); fit(text(x, TOP + 278, l.name, 29, css)); fit(text(x, TOP + 320, l.about, 19, '#ffffff')); fit(text(x, TOP + 354, 'Boss: ' + l.bossName, 20, '#a8ffd8'));
-      const s = loadSave(l.id), md = s && medal(l, s.stars);
-      text(x, TOP + 420, s ? `Best time ${s.time.toFixed(1)}s   Stars ${s.stars}${md ? '\n' + md.name + ' medal' : ''}` : 'Not beaten yet!', 20, md ? md.css : '#ffb0c8');
-      this.add.zone(x, TOP + H / 2, W, H).setInteractive({ useHandCursor: true }).on('pointerup', () => { this.pick = i; this.go(l); });
+    const l0 = 640 - view.w / 2 + view.left, r0 = 640 + view.w / 2 - view.right;
+    text(640, 70, 'CHOOSE YOUR LEVEL', 44, '#ffe9a0'); text(r0 - 16, view.h - view.top - 20, VERSION, 18, '#ffe3f4').setOrigin(1, 0.5);
+    const button = (x: number, s: string, color: string, f: () => void) => { const b = text(x, 70, s, 22, '#ffffff').setPadding(18, 16, 18, 16).setBackgroundColor(color).setInteractive({ useHandCursor: true }); b.on('pointerup', () => { if (!this.menu && !this.drag?.moved) f(); }); return b; };
+    const home = () => { audio.sfx.star(); this.scene.start('title'); }, touch = this.sys.game.device.input.touch;
+    button(l0 + 20, '< BACK', '#d92d86', home).setOrigin(0, 0.5);
+    const flip = () => { setAnyLevel(!any); audio.sfx.power(); this.scene.restart({ pick: this.pick }); };
+    button(r0 - 20, `Play any level: ${any ? 'ON' : 'OFF'}${touch ? '' : '  (L)'}`, any ? '#1f8a5a' : '#4a2a86', flip).setOrigin(1, 0.5);
+    this.row = this.add.container(640, 0).setDepth(70); this.all.forEach((l, i) => this.card(l, i));
+    this.slide = this.goal = slideTo(this.pick, this.all.length, this.room);
+    this.side = fits(this.all.length, this.room) ? [] : [-1, 1].map((d) => { const b = text(d < 0 ? l0 + 48 : r0 - 48, TOP + H / 2, d < 0 ? '<' : '>', 54, '#ffffff').setPadding(24, 26, 24, 26).setBackgroundColor('#d92d86').setDepth(80).setInteractive({ useHandCursor: true }); b.on('pointerup', () => { if (!this.menu && !this.drag?.moved) this.step(d, false); }); return b; });
+    this.hint = text(640, 652, this.side.length ? 'Swipe or use the arrows to see more levels' : 'Tap a level, or use the arrow keys and Space', 22, '#ffffff');
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { this.drag = { x: p.x, from: this.goal, moved: false }; });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => { const d = this.drag; if (!d || !p.isDown || this.menu) return; if (Math.abs(p.x - d.x) > 14) d.moved = true; if (d.moved) this.goal = this.slide = clampSlide(d.from + p.x - d.x, this.all.length, this.room); });
+    this.input.on('pointerup', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (this.menu || !this.drag || this.drag.moved || over.length) return;
+      const x = p.x - view.w / 2 - this.slide, y = p.y - view.top, i = this.all.findIndex((_, k) => Math.abs(x - cardX(k, this.all.length)) < W / 2);
+      if (i >= 0 && y > TOP && y < TOP + H) { this.pick = i; this.go(); }
     });
-    text(640, 652, 'Tap a level, or use the arrow keys and Space', 22, '#ffffff');
-    const kb = this.input.keyboard!, move = (d: number) => () => { this.pick = (this.pick + d + LEVELS.length) % LEVELS.length; audio.sfx.star(); };
-    for (const k of ['LEFT', 'A']) kb.on('keydown-' + k, move(-1));
-    for (const k of ['RIGHT', 'D']) kb.on('keydown-' + k, move(1));
-    for (const k of ['SPACE', 'ENTER']) kb.on('keydown-' + k, () => this.go(LEVELS[this.pick]));
-    this.events.once('shutdown', () => { kb.removeAllListeners(); this.game.events.off('view', refit); });
-    audio.music('menu');
+    const kb = this.input.keyboard!, on = (keys: string[], f: () => void) => { for (const k of keys) kb.on('keydown-' + k, () => { if (!this.menu) f(); }); };
+    on(['LEFT', 'A'], () => this.step(-1, true)); on(['RIGHT', 'D'], () => this.step(1, true)); on(['SPACE', 'ENTER'], () => this.go()); on(['L'], flip); on(['ESC'], home);
+    this.events.once('shutdown', () => { this.menu?.close(); kb.removeAllListeners(); this.input.removeAllListeners(); this.game.events.off('view', refit); });
+    audio.music('menu'); if (asked >= 0) this.go();
   }
-  private x(i: number): number { return 640 + (i - (LEVELS.length - 1) / 2) * (W + GAP); }
-  private go(l: Level): void { audio.unlock(); audio.sfx.check(); this.scene.start('select', { level: l.id }); }
+  private step(d: number, wrap: boolean): void { const n = this.all.length; this.pick = wrap ? (this.pick + d + n) % n : Phaser.Math.Clamp(this.pick + d, 0, n - 1); this.goal = slideTo(this.pick, n, this.room); audio.sfx.star(); }
+  private card(l: Level, i: number): void {
+    const x = cardX(i, this.all.length), k = 0.29, p = PREFIX[l.theme], [boss, css] = LOOK[l.boss], open = this.open[i], parts: Phaser.GameObjects.GameObject[] = [];
+    const text = (y: number, s: string, size: number, color: string) => { const q = this.add.text(x, TOP + y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#1a0636', strokeThickness: 5 }).setOrigin(0.5); q.setScale(Math.min(1, (W - 22) / q.width)); parts.push(q); return q; };
+    for (const key of ['sky', 'far', 'mid']) parts.push(this.add.image(x - W / 2 + 12, TOP + 12, p + key).setOrigin(0).setScale(k).setCrop(0, 0, (W - 24) / k, 640));
+    const who = this.add.image(x + 74, TOP + 206, boss).setOrigin(0.5, 1).setScale(0.27); parts.push(who); if (!open) who.setTintFill(0x1a083a);
+    if (!open) {
+      parts.push(this.add.rectangle(x, TOP + 12 + 93, W - 24, 186, 0x14052e, 0.55)); const g = this.add.graphics(); parts.push(g);
+      g.lineStyle(9, 0xffe9a0).beginPath().arc(x, TOP + 88, 20, Math.PI, 0).strokePath().lineBetween(x - 20, TOP + 88, x - 20, TOP + 102).lineBetween(x + 20, TOP + 88, x + 20, TOP + 102).fillStyle(0xffc24a).fillRoundedRect(x - 32, TOP + 98, 64, 50, 10).fillStyle(0x3a1450).fillCircle(x, TOP + 118, 7).fillRect(x - 3, TOP + 118, 6, 16);
+    }
+    text(240, l.training ? `LEVEL ${i + 1}: TRAINING` : `LEVEL ${i + 1}`, 22, l.training ? '#a8ffd8' : '#ffe04d'); text(278, l.name, 29, css); text(320, open ? l.about : `Beat Level ${i} to open this`, 21, '#ffffff'); text(354, 'Boss: ' + (open ? l.bossName : '???'), 21, '#a8ffd8');
+    const s = loadSave(l.id), md = s && medal(l, s.stars), run = open && loadRun(l);
+    text(run ? 410 : 420, !open ? 'LOCKED' : s ? `Best time ${s.time.toFixed(1)}s   Stars ${s.stars}${md ? '\n' + md.name + ' medal' : ''}` : 'Not beaten yet!', 21, !open ? '#b49ad0' : md ? md.css : '#ffb0c8');
+    if (run) text(456, 'SAVED! Tap to continue', 21, '#7df3ff');
+    this.row.add(parts);
+  }
+  private go(): void {
+    const l = this.all[this.pick]; audio.unlock(); this.goal = slideTo(this.pick, this.all.length, this.room);
+    if (!this.open[this.pick]) { audio.sfx.warn(); this.hint.setText(`Beat Level ${this.pick} first, or turn on "Play any level"`).setColor('#ffe04d'); return; }
+    audio.sfx.check(); const run = loadRun(l), fresh = () => this.scene.start('select', { level: l.id }); if (!run) { fresh(); return; }
+    const got = l.petals.length ? `   ${l.goal === 'folk' ? 'Villagers' : 'Petals'} ${run.petals}/${l.petals.length}` : '', shut = () => { this.menu?.close(); this.menu = null; };
+    this.menu = new Menu(this, 'WELCOME BACK!', `${l.name}\nStars ${run.stars}${got}   Time ${clockText(run.time)}`, [
+      { text: 'Continue', go: () => this.scene.start('game', { hero: run.hero, level: l.id, resume: true }) },
+      { text: 'Start again', go: () => { storeRun(l, null); fresh(); } },
+    ], shut);
+  }
   update(time: number, ms: number): void {
-    this.t += Math.min(ms / 1000, 0.033); this.bg.update(this.t * 40, time / 1000);
+    const dt = Math.min(ms / 1000, 0.033), n = this.all.length; this.t += dt; this.bg.update(this.t * 40, time / 1000);
+    this.slide += (this.goal - this.slide) * Math.min(1, dt * 11); this.row.x = 640 + this.slide;
+    if (this.side.length) { const most = Math.abs(clampSlide(1e6, n, this.room)); this.side[0].setVisible(this.goal < most - 4); this.side[1].setVisible(this.goal > 4 - most); }
     const g = this.g.clear();
-    LEVELS.forEach((l, i) => {
-      const x = this.x(i) - W / 2, on = i === this.pick, c = LOOK[l.boss][2];
+    this.all.forEach((l, i) => {
+      const x = this.row.x + cardX(i, n) - W / 2, on = i === this.pick, c = this.open[i] ? LOOK[l.boss][2] : 0x8a62b8;
       if (on) g.fillStyle(c, 0.25 + Math.sin(this.t * 5) * 0.06).fillRoundedRect(x - 10, TOP - 10, W + 20, H + 20, 32);
-      g.fillStyle(0x1f0b45, 0.94).fillRoundedRect(x, TOP, W, H, 24).lineStyle(on ? 6 : 2, on ? c : 0x8a62b8).strokeRoundedRect(x, TOP, W, H, 24);
+      g.fillStyle(this.open[i] ? 0x1f0b45 : 0x14062e, 0.94).fillRoundedRect(x, TOP, W, H, 24).lineStyle(on ? 6 : 2, on ? c : 0x8a62b8).strokeRoundedRect(x, TOP, W, H, 24);
     });
   }
 }

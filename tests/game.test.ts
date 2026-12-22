@@ -67,7 +67,7 @@ it('starts with two training levels, then a much longer one with five petals', (
   expect(L.LEVELS[2].len).toBeGreaterThan(L.LEVELS[0].len * 2);
 });
 it('gives you five hearts in the big levels, and never fewer for a boss', () => {
-  expect(L.LEVELS.map((l) => [l.lives, l.bossLives])).toEqual([[3, 4], [3, 4], [5, 5], [5, 6]]);
+  expect(L.LEVELS.map((l) => [l.lives, l.bossLives])).toEqual([[3, 4], [3, 4], [5, 5], [5, 5]]);
 });
 it('gives medals for collecting stars', () => {
   const l = L.LEVELS[1], n = L.stars(l).length;
@@ -126,6 +126,19 @@ describe('The Frozen Sundae', () => {
       expect(plat || arch, `icicle ${q.x},${q.y}`).toBe(true); expect(L.landing(l, q.x, q.y) - q.y, `icicle ${q.x}`).toBeGreaterThan(1.6);
       for (const c of l.checkpoints) expect(Math.abs(c.x - q.x) > 1.6 || Math.abs(c.y - q.y) > 9, `icicle ${q.x} over checkpoint ${c.x}`).toBe(true);
     }
+  });
+  it('hides five frozen villagers all along the way', () => {
+    expect(l.goal).toBe('folk'); expect(l.petals).toHaveLength(5); const parts = l.petals.map((p) => Math.floor((p.x / l.arena) * 6)); expect(new Set(parts).size).toBeGreaterThanOrEqual(4);
+    for (const p of l.petals) expect(l.icicles!.every((q) => Math.abs(q.x - p.x) > 1 || Math.abs(q.y - p.y) > 9)).toBe(true);
+  });
+  it('is the hardest level: fewer checkpoints and spare hearts, but more stars than Sakura Valley', () => {
+    expect(l.checkpoints.length).toBeGreaterThanOrEqual(8); expect(l.checkpoints.length).toBeLessThanOrEqual(9); expect(l.hearts.length + 1, 'and one from the Snow Cone').toBe(4);
+    expect(l.igloos!.filter((q) => q.c === 0)).toHaveLength(1); expect(L.stars(l).length).toBeGreaterThan(L.stars(L.levelById('sakura')).length); expect(l.checkpoints.some((c) => l.arena - c.x > 3 && l.arena - c.x < 10)).toBe(true);
+  });
+  it('teaches each danger on its own before mixing them', () => {
+    const on = (x: number, y: number) => l.ground.find((g) => g.y === y && x > g.x && x < g.x + g.w)!, first = <Q extends { x: number }>(q: Q[]) => Math.min(...q.map((o) => o.x)), icyFoe = l.foes.filter((f) => f.kind === 'scoop' && on(f.x, f.y)?.ice);
+    expect(on(first(l.foes.filter((f) => f.kind === 'scoop')), 12).ice).toBeFalsy(); expect(on(first(l.icicles!), 11).ice).toBeFalsy();
+    const ice = l.ground.find((g) => g.ice)!; expect([...l.foes, ...l.icicles!].some((o) => o.x > ice.x && o.x < ice.x + ice.w)).toBe(false); expect(first(icyFoe)).toBeGreaterThan(126);
   });
   it('goes up and down a lot, with a big climb and a big drop', () => {
     const ys = l.ground.filter((g) => g.x < l.arena - 20).map((g) => g.y); let turns = 0; for (let i = 2; i < ys.length; i++) if (Math.max(...ys.slice(i - 2, i + 1)) - Math.min(...ys.slice(i - 2, i + 1)) >= 8) turns++;

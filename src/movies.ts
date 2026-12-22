@@ -65,12 +65,12 @@ export class MoviesScene extends Phaser.Scene {
 /** Opens when somebody follows a link straight to a movie. Browsers need one tap before they allow sound. */
 export class PosterScene extends Phaser.Scene {
   constructor() { super('poster'); }
-  create(data: { id: string }): void {
+  create(data: { id: string; /** opening the game for the first time */ first?: boolean }): void {
     new Backdrop(this).update(0, 0); this.cameras.main.setScroll(-(view.w - 1280) / 2, -view.top);
     const refit = () => this.scene.restart(data); this.game.events.once('view', refit); this.events.once('shutdown', () => this.game.events.off('view', refit));
     const text = (y: number, s: string, size: number, color: string) => this.add.text(640, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#1a0636', strokeThickness: 9 }).setOrigin(0.5).setDepth(80);
-    this.add.rectangle(640, 360, 2000, 1200, 0x14052e, 0.5).setDepth(70); text(290, movieName(data.id), 60, '#ffe9a0');
-    this.tweens.add({ targets: text(420, 'TAP OR PRESS SPACE TO WATCH', 32, '#ffffff'), alpha: 0.4, duration: 700, yoyo: true, repeat: -1 });
-    const go = () => { audio.unlock(); playMovie(this, data.id); }; this.input.once('pointerup', go); for (const k of ['SPACE', 'ENTER']) this.input.keyboard!.once('keydown-' + k, go);
+    this.add.rectangle(640, 360, 2000, 1200, 0x14052e, 0.5).setDepth(70); if (data.first) this.add.image(640, 250, 'logo').setDepth(80).setScale(1.1); else text(290, movieName(data.id), 60, '#ffe9a0');
+    this.tweens.add({ targets: text(data.first ? 480 : 420, data.first ? 'TAP TO START' : 'TAP OR PRESS SPACE TO WATCH', data.first ? 48 : 32, '#ffffff'), alpha: 0.4, duration: 700, yoyo: true, repeat: -1 });
+    const go = () => { audio.unlock(); if (data.first) this.scene.start('film', { ids: ['opening'], hero: savedHero(), next: { scene: 'title' } }); else playMovie(this, data.id); }; this.input.once('pointerup', go); for (const k of ['SPACE', 'ENTER']) this.input.keyboard!.once('keydown-' + k, go);
   }
 }

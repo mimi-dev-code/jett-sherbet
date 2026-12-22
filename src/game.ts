@@ -19,7 +19,8 @@ import { view } from './view';
 import * as audio from './audio';
 import { PULSE, pulseOn } from './beam';
 import { clearBonus } from './bonus';
-import { loadSave, medal, storeSave } from './save';
+import { type Run, loadRun, loadSave, medal, storeRun, storeSave } from './save';
+import { Menu } from './menu';
 
 const { sfx } = audio;
 export interface Foe { img: Phaser.GameObjects.Image; wings: Phaser.GameObjects.Image[]; kind: L.Foe['kind']; x: number; y: number; x0: number; range: number; dir: number; hp: number; t: number; stun: number; mini: boolean; act: number }
@@ -28,7 +29,7 @@ interface Icicle { img: Phaser.GameObjects.Image; x: number; y: number; land: nu
 interface Target { x: number; y: number; foe: Foe | null }
 interface Ball { img: Phaser.GameObjects.Image; vx: number; vy: number; life: number; target: Foe | 'boss' | null }
 type Prize = 'petal' | 'star' | 'heart' | 'shield' | 'magnet' | 'cocoa';
-interface Pickup { img: Phaser.GameObjects.Image; x: number; y: number; kind: Prize; bonus?: boolean; /** Set while it is flying out of a boss. */ fly?: { vx: number; vy: number; t: number } }
+interface Pickup { img: Phaser.GameObjects.Image; x: number; y: number; kind: Prize; bonus?: boolean; /** its place in the level's own list, so a saved game remembers it */ id?: number; /** which villager is inside the ice */ who?: number; /** Set while it is flying out of a boss. */ fly?: { vx: number; vy: number; t: number } }
 interface Slider { r: Phaser.GameObjects.Rectangle; img: Phaser.GameObjects.Image; lo: number; hi: number; up: boolean }
 interface FizzBeam { img: Phaser.GameObjects.Image; arrows: Phaser.GameObjects.Image[]; l: number; r: number; top: number; bottom: number; pulse: boolean; boss: boolean; t: number; power: number; riding: boolean }
 interface Geyser { img: Phaser.GameObjects.Image; x: number; y: number; t: number; hot: boolean }
@@ -50,7 +51,7 @@ export class GameScene extends Phaser.Scene {
   private hero!: HeroDef; private balls: Ball[] = []; private reticle!: Phaser.GameObjects.Image; private maxHearts: number = HERO.hearts;
   private lives: number = HERO.hearts; private fizz = 0; private starCount = 0; private clock = 0; private dead = 0; private won = false; private paused = false;
   private hearts: Phaser.GameObjects.Image[] = []; private starIcon!: Phaser.GameObjects.Image; private hud!: Phaser.GameObjects.Graphics; private starText!: Phaser.GameObjects.Text; private popText!: Phaser.GameObjects.Text;
-  private bossText!: Phaser.GameObjects.Text; private pauseUi!: Phaser.GameObjects.Container; private touchText: Partial<Record<keyof Pads, Phaser.GameObjects.Text>> = {}; private winUi: Phaser.GameObjects.Container | null = null; private touchUi: Partial<Record<keyof Pads, Phaser.GameObjects.Image>> = {};
+  private bossText!: Phaser.GameObjects.Text; private menu: Menu | null = null; private pauseBtn: Phaser.GameObjects.Graphics | null = null; private flag = -1; private taken: number[] = []; private run: Run | null = null; private touchText: Partial<Record<keyof Pads, Phaser.GameObjects.Text>> = {}; private winUi: Phaser.GameObjects.Container | null = null; private touchUi: Partial<Record<keyof Pads, Phaser.GameObjects.Image>> = {};
   private note: Phaser.GameObjects.Text | null = null;
   /** How hard something is pulling Jett sideways, in pixels a second. */
   wind = 0; private darts: Dart[] = []; private petals = 0; private petalIcons: Phaser.GameObjects.Image[] = []; private seal: Phaser.GameObjects.Image | null = null; private arrow!: Phaser.GameObjects.Image; private lost = 0; private told = 0;
@@ -58,14 +59,16 @@ export class GameScene extends Phaser.Scene {
   private intro: Entrance | null = null; private met = false; private movie = false; private hidden: { setVisible(v: boolean): unknown }[] = []; private glint!: Companion; private clues!: Clues; private wasStuck = false;
   constructor() { super('game'); }
   get hx(): number { return this.zone.x; }
+  /** How fast you are running, and which way. */
+  get running(): number { return this.body.velocity.x; }
   /** Where Jett's feet are. */
   get hy(): number { return this.zone.y + 39; }
   get arena(): number { return this.lv.arena; }
 
-  create(data: { hero?: string; level?: string; /** just show the boss arriving */ movie?: boolean }): void {
+  create(data: { hero?: string; level?: string; /** carry on from the last checkpoint */ resume?: boolean; /** just show the boss arriving */ movie?: boolean }): void {
     this.lv = L.levelById(data.level ?? new URLSearchParams(location.search).get('level'));
-    this.hero = heroById(data.hero ?? savedHero());
-    Object.assign(this, { icicles: [], igloos: [], cone: null, cocoa: 0, frozenFloor: false, sheet: null, slid: false, intro: null, met: false, movie: !!data.movie, hidden: [], wasStuck: false, note: null, wind: 0, darts: [], petals: 0, petalIcons: [], seal: null, lost: 0, told: 0, sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], maxHearts: this.lv.lives, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: this.lv.lives, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
+    this.hero = heroById(data.hero ?? savedHero()); this.run = data.resume ? loadRun(this.lv) : null;
+    Object.assign(this, { menu: null, pauseBtn: null, flag: -1, taken: [], icicles: [], igloos: [], cone: null, cocoa: 0, frozenFloor: false, sheet: null, slid: false, intro: null, met: false, movie: !!data.movie, hidden: [], wasStuck: false, note: null, wind: 0, darts: [], petals: 0, petalIcons: [], seal: null, lost: 0, told: 0, sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], maxHearts: this.lv.lives, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: this.lv.lives, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
     this.prev = { left: false, right: false, jump: false, hit: false, pow: false };
     this.jumper = new Jumper();
     this.bg = new Backdrop(this, this.lv.theme);
@@ -82,6 +85,7 @@ export class GameScene extends Phaser.Scene {
     this.bubble = this.add.image(0, 0, 'bubble').setScale(1 / SS).setDepth(24).setVisible(false);
     this.rig = new HeroRig(this, this.hero); this.rig.place(this.spawn.x, this.spawn.y);
     if (q.has('boss') || this.movie) { this.petals = this.lv.petals.length; this.pickups = this.pickups.filter((p) => p.kind !== 'petal' || (p.img.destroy(), false)); }
+    if (this.run) this.carryOn(this.run);
     this.reticle = this.add.image(0, 0, 'aim').setScale(1 / SS).setTint(this.hero.color).setDepth(28).setVisible(false);
     const cam = this.cameras.main.setZoom(1);
     this.setBounds();
@@ -92,7 +96,7 @@ export class GameScene extends Phaser.Scene {
       ice: this.add.particles(0, 0, 'icechunk', { speed: { min: 80, max: 330 }, angle: { min: 200, max: 340 }, gravityY: 1000, rotate: { min: 0, max: 360 }, lifespan: 650, scale: { start: 0.5, end: 0.15 }, emitting: false }).setDepth(30),
       gold: this.add.particles(0, 0, 'dot', { speed: { min: 5, max: 40 }, lifespan: 600, scale: { start: 0.5, end: 0 }, tint: [0xffe66b, 0xfff6c8], blendMode: 'ADD', emitting: false }).setDepth(22),
     };
-    this.glint = new Companion(this, this.spawn.x, this.spawn.y, (x, y) => this.emitters.gold.explode(1, x, y)); this.glint.asleep = this.petals < this.lv.petals.length;
+    this.glint = new Companion(this, this.spawn.x, this.spawn.y, (x, y) => this.emitters.gold.explode(1, x, y)); this.glint.asleep = !this.folky && this.petals < this.lv.petals.length;
     this.clues = new Clues(this, this.lv.id, this.lv.theme, T);
     this.buildHud();
     const refit = () => this.layout();
@@ -100,18 +104,35 @@ export class GameScene extends Phaser.Scene {
     this.layout();
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('A,D,W,J,K,X,C,LEFT,RIGHT,UP,SPACE') as Record<string, Phaser.Input.Keyboard.Key>;
-    const pause = () => this.setPaused(!this.paused), mute = () => { audio.toggleMute(); };
+    const pause = () => this.setPaused(true), mute = () => { audio.toggleMute(); };
     kb.on('keydown-P', pause); kb.on('keydown-ESC', pause); kb.on('keydown-M', mute);
     kb.on('keydown', () => { audio.unlock(); }); this.input.on('pointerdown', () => audio.unlock());
     this.events.once('shutdown', () => { kb.removeAllListeners(); kb.removeAllKeys(true); });
     audio.unlock(); audio.music(this.lv.theme);
     this.events.once('shutdown', () => { this.intro?.finish(); this.intro = null; });
+    // closing the game, or switching to another app, keeps your place
+    const keep = () => { if (document.visibilityState !== 'visible') this.keepRun(); }, leave = () => this.keepRun();
+    document.addEventListener('visibilitychange', keep); window.addEventListener('pagehide', leave); this.events.once('shutdown', () => { document.removeEventListener('visibilitychange', keep); window.removeEventListener('pagehide', leave); });
     if (this.movie) return;
     this.time.delayedCall(3200, () => this.glint.say('start'));
     this.banner((this.lv.training ? 'TRAINING: ' : '') + this.lv.name, '#ffe9a0');
-    if (this.lv.petals.length && !this.petals) this.time.delayedCall(2300, () => this.petals < this.lv.petals.length && this.banner(`FIND ${this.lv.petals.length} CHERRY BLOSSOM PETALS!`, '#ffc4dc'));
+    if (this.lv.petals.length && !this.petals) this.time.delayedCall(2300, () => this.petals < this.lv.petals.length && this.banner(this.folky ? `FREE ${this.lv.petals.length} FROZEN VILLAGERS!` : `FIND ${this.lv.petals.length} CHERRY BLOSSOM PETALS!`, this.folky ? '#a8f4ff' : '#ffc4dc'));
   }
 
+  /** This level's goal is freeing villagers, not finding petals. */
+  private get folky(): boolean { return this.lv.goal === 'folk'; }
+  /** Puts everything back the way it was when you left. */
+  private carryOn(r: Run): void {
+    const gone = new Set(r.taken); this.pickups = this.pickups.filter((p) => !gone.has(p.id!) || (p.img.destroy(), false));
+    this.taken = [...r.taken]; this.starCount = r.stars; this.petals = r.petals; this.clock = r.time; this.met = r.met; this.flag = r.at;
+    const f = this.flags[r.at]; if (f) { f.on = true; f.img.setTexture('check-on'); this.spawn = { x: f.x, y: f.y }; this.zone.setPosition(f.x, f.y - 40); this.body.reset(f.x, f.y - 40); this.rig.place(f.x, f.y); }
+    if (this.seal && this.petals >= this.lv.petals.length) this.seal.alpha = 0;
+  }
+  /** Saves your place. There is nothing worth saving until you reach a checkpoint or finish a bit of the goal. */
+  private keepRun(): void {
+    if (this.movie || this.won || (this.flag < 0 && !this.petals)) return;
+    storeRun(this.lv, { hero: this.hero.id, at: this.flag, taken: this.taken, stars: this.starCount, petals: this.petals, time: this.clock, cone: !!this.lv.mini && !this.cone, met: this.met });
+  }
   private solids!: Phaser.Physics.Arcade.StaticGroup;
   private buildLevel(): void {
     this.solids = this.physics.add.staticGroup();
@@ -130,7 +151,7 @@ export class GameScene extends Phaser.Scene {
       return { r, img: this.add.image(r.x, m.y * T - 8, k).setOrigin(0.5, 0).setDepth(2), lo, hi, up };
     });
     for (const d of this.lv.decor) this.add.image(d.x * T, d.y * T + 3, 'd-' + d.kind).setOrigin(0.5, 1).setDepth(-2).setScale(d.kind === 'lantern' ? 1 / SS : 1);
-    if (this.lv.petals.length) { const x = (this.lv.arena - 1) * T; this.add.image(x, L.ARENA.floor * T + 3, 'd-torii').setOrigin(0.5, 1).setScale(1.7).setDepth(-1); this.seal = this.add.image(x, L.ARENA.floor * T, 'seal').setOrigin(0.5, 1).setDepth(25).setBlendMode('ADD'); }
+    if (this.folky) this.seal = this.add.image((this.lv.arena + 0.6) * T, L.ARENA.floor * T + 4, 'icegate').setOrigin(0.5, 1).setDepth(25); else if (this.lv.petals.length) { const x = (this.lv.arena - 1) * T; this.add.image(x, L.ARENA.floor * T + 3, 'd-torii').setOrigin(0.5, 1).setScale(1.7).setDepth(-1); this.seal = this.add.image(x, L.ARENA.floor * T, 'seal').setOrigin(0.5, 1).setDepth(25).setBlendMode('ADD'); }
     this.arrow = this.add.image(0, 0, 'chevron').setDepth(28).setTint(0xff8cc8).setScale(0.9 / SS).setVisible(false);
     this.beams = this.lv.beams.map((m, i) => {
       const x = (m.x + m.w / 2) * T, top = m.y1 * T, bottom = m.y0 * T, h = bottom - top;
@@ -145,11 +166,11 @@ export class GameScene extends Phaser.Scene {
     this.lv.spikes.forEach((s) => { for (let i = 0; i < s.w; i++) this.add.image((s.x + i + 0.5) * T, s.y * T - 4, 'spike').setOrigin(0.5, 1).setScale(1 / SS).setDepth(4); });
     this.jellies = this.lv.jellies.map((j) => this.add.image(j.x * T, j.y * T, 'jelly').setOrigin(0.5, 1).setScale(1 / SS).setDepth(4));
     this.flags = this.lv.checkpoints.map((c) => ({ img: this.add.image(c.x * T, c.y * T, 'check').setOrigin(0.5, 1).setScale(1 / SS).setDepth(3), x: c.x * T, y: c.y * T, on: false }));
-    const pick = (p: L.Spot, kind: Prize) => { this.pickups.push({ img: this.add.image(p.x * T, p.y * T, kind).setScale(1 / SS).setDepth(6), x: p.x * T, y: p.y * T, kind }); };
+    const pick = (p: L.Spot, kind: Prize, who?: number) => { this.pickups.push({ img: this.add.image(p.x * T, p.y * T, who === undefined ? kind : 'frozen' + (who % 4)).setScale(1 / SS).setDepth(6), x: p.x * T, y: p.y * T, kind, id: this.pickups.length, who }); };
     L.stars(this.lv).forEach((p) => pick(p, 'star')); this.lv.hearts.forEach((p) => pick(p, 'heart')); this.lv.powerups.forEach((p) => pick(p, p.kind));
-    this.lv.petals.forEach((p) => pick(p, 'petal'));
+    this.lv.petals.forEach((p, i) => pick(p, 'petal', this.folky ? i : undefined));
     this.lv.foes.forEach((f) => this.addFoe(f, false));
-    if (this.lv.mini) { const m = this.lv.mini; this.addFoe({ kind: 'cone', x: m.x, y: m.y, range: 0 }, false); this.cone = new SnowCone(this, this.foes[this.foes.length - 1], m); }
+    if (this.lv.mini && !this.run?.cone) { const m = this.lv.mini; this.addFoe({ kind: 'cone', x: m.x, y: m.y, range: 0 }, false); this.cone = new SnowCone(this, this.foes[this.foes.length - 1], m); }
   }
   /** Bosses can call for help too: those foes are marked mini, and leave when the fight restarts. */
   addFoe(f: L.Foe, mini: boolean): void {
@@ -167,11 +188,9 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < Math.max(this.lv.lives, this.lv.bossLives); i++) this.hearts.push(top(this.add.image(50 + i * 48, 44, 'heart')).setScale(1 / SS));
     this.popText = text(28, 98, 'POP', 15);
     this.starIcon = top(this.add.image(1130, 44, 'star')).setScale(0.6); this.starText = text(1156, 29, '0', 27);
-    for (let i = 0; i < this.lv.petals.length; i++) this.petalIcons.push(top(this.add.image(0, 0, 'petalbit0')).setScale(1 / SS).setAngle(-20));
+    for (let i = 0; i < this.lv.petals.length; i++) this.petalIcons.push(top(this.add.image(0, 0, this.folky ? 'folk' + (i % 4) : 'petalbit0')).setScale((this.folky ? 0.42 : 1) / SS).setAngle(this.folky ? 0 : -20));
     this.bossText = text(640, 640, '', 20).setOrigin(0.5).setVisible(false);
-    const shade = this.add.rectangle(640, 360, 2000, 1200, 0x14052e, 0.7);
-    const t = this.add.text(640, 340, 'PAUSED\n\nPress P to keep playing', { fontFamily: FONT, fontSize: '40px', color: '#ffe3f4', align: 'center' }).setOrigin(0.5);
-    this.pauseUi = this.add.container(0, 0, [shade, t]).setScrollFactor(0, 0, true).setDepth(200).setVisible(false);
+    if (this.sys.game.device.input.touch) { this.pauseBtn = top(this.add.graphics(), 112); this.pauseBtn.fillStyle(0x1f0b45, 0.8).fillCircle(0, 0, 33).lineStyle(4, 0xffb0dc).strokeCircle(0, 0, 33).fillStyle(0xffffff).fillRoundedRect(-13, -15, 9, 30, 3).fillRoundedRect(4, -15, 9, 30, 3); this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { if (this.onPause(p)) this.setPaused(true); }); }
     if (this.sys.game.device.input.touch) for (const k of Object.keys(BUTTONS) as (keyof Pads)[]) {
       const label = BUTTONS[k][2], { x, y } = spot(k);
       this.touchUi[k] = top(this.add.image(x, y, 'pad'), 110).setScale(1 / SS).setTint(k === 'pow' ? 0x7df3ff : 0xffb0dc).setAlpha(0.9);
@@ -193,14 +212,24 @@ export class GameScene extends Phaser.Scene {
     this.popText.setPosition(l + 28, 98); this.starIcon.setPosition(r - 150, 44); this.starText.setPosition(r - 124, 29);
     this.petalIcons.forEach((p, i) => p.setPosition(r - 154 + i * 29, 102));
     this.bossText.setPosition(view.w / 2, view.h - 80);
-    for (const c of [this.pauseUi, this.winUi]) c?.setPosition((view.w - VIEW_W) / 2, (view.h - VIEW_H) / 2);
+    this.menu?.place(); this.pauseBtn?.setPosition(r - 226, 47); this.winUi?.setPosition((view.w - VIEW_W) / 2, (view.h - VIEW_H) / 2);
     for (const k of Object.keys(this.touchUi) as (keyof Pads)[]) { const p = spot(k); this.touchUi[k]!.setPosition(p.x, p.y); this.touchText[k]!.setPosition(p.x, p.y); }
   }
+  /** Is this finger on the pause button? The button is a bit bigger than it looks. */
+  private onPause(p: Phaser.Input.Pointer): boolean { return !!this.pauseBtn?.visible && Math.abs(p.x - this.pauseBtn.x) < 50 && Math.abs(p.y - this.pauseBtn.y) < 50; }
   private setPaused(p: boolean): void {
-    if (this.won || this.intro) return;
-    this.paused = p; this.pauseUi.setVisible(p);
-    if (p) this.physics.world.pause(); else this.physics.world.resume();
+    if (this.won || this.intro || this.movie || p === this.paused) return;
+    this.paused = p; this.menu?.close(); this.menu = null; this.time.paused = p; p ? this.tweens.pauseAll() : this.tweens.resumeAll();
+    if (!p) { this.physics.world.resume(); this.freshKeys(); return; }
+    this.physics.world.pause(); this.keepRun(); audio.sfx.star();
+    const n = this.lv.petals.length, about = `Stars ${this.starCount}/${L.stars(this.lv).length}` + (n ? `   ${this.folky ? 'Villagers' : 'Petals'} ${this.petals}/${n}` : '') + (this.sys.game.device.input.touch ? '' : '\nArrow keys to choose, Space to pick');
+    this.menu = new Menu(this, 'PAUSED', about, [
+      { text: 'Keep Playing', go: () => this.setPaused(false) },
+      { text: 'Restart Level', go: () => { storeRun(this.lv, null); this.leaveFor('game', { hero: this.hero.id, level: this.lv.id }); } },
+      { text: 'Back to Levels', go: () => this.leaveFor('levels', { pick: L.LEVELS.indexOf(this.lv) }) },
+    ], () => this.setPaused(false));
   }
+  private leaveFor(scene: string, data: object): void { this.time.paused = false; this.scene.start(scene, data); }
   banner(s: string, color: string): void {
     if (this.note?.active) { this.tweens.killTweensOf(this.note); this.note.destroy(); } // one message at a time
     const t = this.note = this.add.text(view.w / 2, view.top * 0.6 + 190, s, { fontFamily: FONT, fontSize: '42px', color, stroke: '#2a0a4e', strokeThickness: 9 }).setOrigin(0.5).setScrollFactor(0).setDepth(120).setScale(0.6).setAlpha(0);
@@ -222,7 +251,7 @@ export class GameScene extends Phaser.Scene {
   private read(): Pads {
     const k = this.keys, d = (...n: string[]) => n.some((i) => k[i].isDown);
     const p: Pads = { left: d('A', 'LEFT'), right: d('D', 'RIGHT'), jump: d('SPACE', 'W', 'UP'), hit: d('J', 'X'), pow: d('K', 'C') };
-    for (const t of this.input.manager.pointers) if (t.isDown && t.wasTouch) {
+    for (const t of this.input.manager.pointers) if (t.isDown && t.wasTouch && !this.onPause(t)) {
       if (t.x < view.w / 2) p[t.x < view.left + 180 ? 'left' : 'right'] = true;
       else p[(['jump', 'hit', 'pow'] as const).reduce((a, b) => { const m = spot(a), n = spot(b); return Math.hypot(t.x - m.x, t.y - m.y) < Math.hypot(t.x - n.x, t.y - n.y) ? a : b; })] = true;
     }
@@ -342,7 +371,12 @@ export class GameScene extends Phaser.Scene {
     this.lost = 1;
     if (this.clock < this.told) return;
     const n = this.lv.petals.length - this.petals; this.told = this.clock + 5; sfx.warn();
-    this.banner(n === 1 ? '1 PETAL LEFT! FOLLOW THE ARROW' : n + ' PETALS LEFT! FOLLOW THE ARROW', '#ffc4dc');
+    if (this.folky) { this.banner(`THE GATE IS FROZEN! ${n} VILLAGER${n === 1 ? '' : 'S'} LEFT TO FREE`, '#a8f4ff'); this.glint.say('gate', { now: true, mood: 'look' }); } else this.banner(n === 1 ? '1 PETAL LEFT! FOLLOW THE ARROW' : n + ' PETALS LEFT! FOLLOW THE ARROW', '#ffc4dc');
+  }
+  /** The ice cracks open, and out hops somebody very grateful. */
+  private setFree(p: Pickup): void {
+    this.shatter(p.x, p.y + 20); this.burst('ice', p.x, p.y, 16); this.fizz = Math.min(HERO.fizzMax, this.fizz + 25);
+    const f = this.add.image(p.x, p.y + 44, 'folk' + (p.who! % 4)).setOrigin(0.5, 1).setScale(1 / SS).setDepth(6); this.tweens.add({ targets: f, y: f.y - 20, duration: 200, yoyo: true, repeat: -1, repeatDelay: 260, ease: 'Quad.out' });
   }
   private swoosh(): void {
     sfx.swing();
@@ -382,7 +416,7 @@ export class GameScene extends Phaser.Scene {
       let gone = b.life <= 0 || L.insideGround(this.lv, b.img.x / T, (b.img.y - 4) / T);
       let landed = false;
       const foe = gone ? undefined : this.foes.find((f) => hit(r, this.foeRect(f)));
-      if (foe) { gone = landed = true; foe.stun = Math.max(foe.stun, w.freeze); this.hitFoe(foe, this.hero.damage); }
+      if (foe) { gone = true; foe.stun = Math.max(foe.stun, w.freeze); landed = this.hitFoe(foe, this.hero.damage); }
       else if (!gone && this.boss?.alive && hit(r, this.boss.rect())) { gone = landed = true; this.boss.hurt(this.hero.damage); if (w.freeze) this.boss.chill = 1.2; }
       if (gone) { if (landed) this.fizz = Math.min(HERO.fizzMax, this.fizz + 9); this.burst('dot', b.img.x, b.img.y, 10); b.img.destroy(); }
       return !gone;
@@ -450,15 +484,16 @@ export class GameScene extends Phaser.Scene {
     this.darts = this.darts.filter((d) => { if (d.wave || !r.contains(d.img.x, d.img.y)) return true; sfx.hit(); this.burst('dot', d.img.x, d.img.y, 8); d.img.destroy(); return false; });
     const dmg = dash ? HERO.dashDamage : this.hero.damage, hit = Phaser.Geom.Intersects.RectangleToRectangle;
     const gain = () => { if (!dash) this.fizz = Math.min(HERO.fizzMax, this.fizz + HERO.fizzPerHit); };
-    for (const f of [...this.foes]) if (!this.struck.has(f) && hit(r, this.foeRect(f))) { this.struck.add(f); this.hitFoe(f, dmg); gain(); }
+    for (const f of [...this.foes]) if (!this.struck.has(f) && hit(r, this.foeRect(f))) { this.struck.add(f); if (this.hitFoe(f, dmg)) gain(); }
     if (this.boss?.alive && !this.struck.has(this.boss) && hit(r, this.boss.rect())) { this.struck.add(this.boss); this.boss.hurt(dmg); gain(); }
   }
   private foeRect(f: Foe): Phaser.Geom.Rectangle { if (f.kind === 'cone' && this.cone) return this.cone.rect(); if (f.kind === 'samurai') return new Phaser.Geom.Rectangle(f.img.x - 28, f.img.y - 40, 56, 82); return L.walks(f.kind) ? new Phaser.Geom.Rectangle(f.x - 25, f.img.y - 58, 50, 58) : new Phaser.Geom.Rectangle(f.img.x - 24, f.img.y - 22, 48, 44); }
-  private hitFoe(f: Foe, n: number): void {
-    if (f.kind === 'cone' && this.cone) { if (!this.cone.hit()) return; if (this.cone.hits > 0) return; this.coneDown(f); return; }
+  private hitFoe(f: Foe, n: number): boolean {
+    if (f.kind === 'cone' && this.cone) { if (!this.cone.hit()) return false; if (this.cone.hits <= 0) this.coneDown(f); return true; }
     f.hp -= n; f.stun = Math.max(f.stun, 0.35); sfx.hit(); this.burst('dot', f.img.x, f.img.y - 20, 12);
     f.img.setTintFill(0xffffff); this.time.delayedCall(70, () => f.img.active && (f.stun > 0.4 ? f.img.setTint(0x8fdcff) : f.img.clearTint()));
     if (f.hp <= 0) { this.burst('dot', f.img.x, f.img.y - 20, 26); if (Math.random() < 0.35) this.glint.say('hit', { mood: 'cheer' }); f.img.destroy(); f.wings.forEach((w) => w.destroy()); this.foes = this.foes.filter((o) => o !== f); this.cameras.main.shake(80, 0.003); }
+    return true;
   }
   private coneDown(f: Foe): void {
     const y = f.img.y - 90; this.cone!.destroy(); this.cone = null; f.img.destroy(); this.foes = this.foes.filter((o) => o !== f); this.darts.forEach((d) => d.img.destroy()); this.darts = [];
@@ -540,13 +575,14 @@ export class GameScene extends Phaser.Scene {
         p.img.setPosition(p.x, p.y);
         if (f.t < 0.4) return true;
       } else p.img.y = p.y + Math.sin(time / 300 + p.x) * 4;
-      if (p.kind === 'petal') p.img.setRotation(Math.sin(time / 700 + p.x) * 0.4).setScale((1.02 + Math.cos(time / 520 + p.x) * 0.26) / SS, 1.3 / SS);
+      if (p.who !== undefined) p.img.setY(p.y).setRotation(Math.sin(time / 90) * 0.05 * Math.max(0, Math.sin(time / 600 + p.x))); else if (p.kind === 'petal') p.img.setRotation(Math.sin(time / 700 + p.x) * 0.4).setScale((1.02 + Math.cos(time / 520 + p.x) * 0.26) / SS, 1.3 / SS);
       if (p.kind === 'star') p.img.scaleX = Math.cos(time / 380 + p.x * 0.01) / SS;
       if (p.kind === 'star' && this.magnet > 0) { const d = Math.hypot(z.x - p.x, z.y - p.y); if (d < 300) { const k = Math.min(1, (900 * dt) / (d || 1)); p.x += (z.x - p.x) * k; p.y += (z.y - p.y) * k; p.img.x = p.x; } }
       if (Math.abs(z.x - p.x) > 36 || Math.abs(z.y - p.y) > 56 || (p.kind === 'heart' && this.lives >= this.maxHearts)) return true;
       if (p.kind === 'petal') {
-        const all = this.lv.petals.length; this.petals++; this.lost = 0; sfx.petal(); this.burst('dot', p.x, p.y, 40);
-        if (this.petals < all) { this.banner(`PETAL ${this.petals} OF ${all}!`, '#ffc4dc'); this.glint.dream(); }
+        const all = this.lv.petals.length; this.petals++; this.lost = 0; sfx.petal(); this.burst('dot', p.x, p.y, 40); if (p.who !== undefined) this.setFree(p);
+        if (this.folky) { if (this.petals < all) this.banner(`VILLAGER ${this.petals} OF ${all} IS FREE!`, '#a8f4ff'); else { this.banner('ALL FREE! THE ICE GATE IS MELTING!', '#ffe04d'); sfx.win(); } this.glint.say('free', { now: true, mood: 'cheer' }); }
+        else if (this.petals < all) { this.banner(`PETAL ${this.petals} OF ${all}!`, '#ffc4dc'); this.glint.dream(); }
         else { const woken = () => { this.glint.asleep = false; this.invuln = 1.5; audio.music(this.lv.theme); this.banner('ALL PETALS FOUND! THE GATE IS OPEN!', '#ffc4dc'); this.glint.say('awake', { now: true, mood: 'cheer' }); }; if (filmsOn() && !seen('wake', this.hero.id)) this.time.delayedCall(250, () => this.film('wake', woken)); else woken(); }
       }
       else if (p.kind === 'heart') { this.lives++; sfx.check(); }
@@ -554,16 +590,17 @@ export class GameScene extends Phaser.Scene {
       else if (p.kind === 'magnet') { this.magnet = 12; sfx.power(); this.banner('STAR MAGNET!', '#ffe04d'); this.glint.say('power'); }
       else if (p.kind === 'cocoa') { this.cocoa = 14; sfx.power(); this.banner('HOT COCOA! NO MORE SLIPPING!', '#ffd0a0'); this.glint.say('power'); }
       else { this.starCount++; this.fizz = Math.min(HERO.fizzMax, this.fizz + HERO.fizzPerStar); sfx.star(); }
-      this.burst('dot', p.x, p.y, 8); p.img.destroy();
+      this.burst('dot', p.x, p.y, 8); p.img.destroy(); if (p.id !== undefined) this.taken.push(p.id); if (p.kind === 'petal') this.keepRun();
       return false;
     });
-    for (const f of this.flags) if (!f.on && Math.abs(z.x - f.x) < 40 && Math.abs(z.y - f.y) < 160) { f.on = true; f.img.setTexture('check-on'); this.spawn = { x: f.x, y: f.y }; sfx.check(); this.burst('dot', f.x, f.y - 100, 30); this.banner('CHECKPOINT!', '#a8ffd8'); this.glint.say('check', { mood: 'cheer' }); }
+    this.flags.forEach((f, i) => { if (Math.abs(z.x - f.x) > 40 || Math.abs(z.y - f.y) > 160 || i === this.flag || this.dead > 0) return; const lit = f.on; this.flag = i; this.spawn = { x: f.x, y: f.y }; this.keepRun(); if (lit) return; /* going back for something still counts */ f.on = true; f.img.setTexture('check-on'); sfx.check(); this.burst('dot', f.x, f.y - 100, 30); this.banner('CHECKPOINT!  SAVED', '#a8ffd8'); this.glint.say('check', { mood: 'cheer' }); });
     for (const j of this.jellies) if (Math.abs(z.x - j.x) < 50 && z.y + 39 > j.y - 38 && z.y < j.y && this.body.velocity.y >= 0) {
       this.body.setVelocityY(-1180); this.jumper.refresh(); sfx.boing(); j.setScale(1.25 / SS, 0.5 / SS); this.tweens.add({ targets: j, scaleX: 1 / SS, scaleY: 1 / SS, duration: 600, ease: 'Elastic.out' });
     }
     this.visitIgloos();
     for (const s of this.lv.spikes) if (this.touches(s.x * T + 8, s.y * T - 26, s.w * T - 16, 26)) this.hurt(z.x + this.face * 10);
-    if (this.seal) { this.seal.alpha = this.petals < this.lv.petals.length ? 0.72 + Math.sin(time / 260) * 0.15 : Math.max(0, this.seal.alpha - dt); }
+    if (this.seal && this.folky) { if (this.petals >= this.lv.petals.length && this.seal.alpha > 0 && Math.abs(this.seal.x - z.x) < 900) { this.seal.alpha = Math.max(0, this.seal.alpha - dt * 0.6); this.seal.scaleY = 0.35 + this.seal.alpha * 0.65; this.burst('ice', this.seal.x, this.seal.y - 40, 1); } }
+    else if (this.seal) { this.seal.alpha = this.petals < this.lv.petals.length ? 0.72 + Math.sin(time / 260) * 0.15 : Math.max(0, this.seal.alpha - dt); }
     const next = this.lost ? this.pickups.filter((p) => p.kind === 'petal').sort((a, b) => Math.abs(a.x - z.x) - Math.abs(b.x - z.x))[0] : undefined;
     this.arrow.setVisible(!!next); if (next) this.arrow.setPosition(z.x, z.y - 84 + Math.sin(time / 120) * 5).setRotation(Math.atan2(next.y - z.y, next.x - z.x) + Math.PI / 2);
     this.magnet -= dt; this.cocoa -= dt; if (this.cocoa > 0 && Math.random() < 0.25) this.burst('gold', z.x + Phaser.Math.Between(-16, 16), z.y + 30, 1);
@@ -585,7 +622,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(180, 0.009); this.cameras.main.flash(120, 255, 90, 140);
     if (this.lives <= 0) this.die(); else this.glint.say(this.lives === 1 ? 'low' : 'hurt', { mood: 'scared' });
   }
-  private die(): void { this.lives = 0; this.dead = 1.1; this.rig.c.setVisible(false); this.body.setVelocity(0, 0); this.body.enable = false; this.burst('dot', this.hx, Math.min(this.zone.y, 690), 60); sfx.pop(); }
+  private die(): void { this.lives = 0; this.shield = false; this.dead = 1.1; this.rig.c.setVisible(false); this.body.setVelocity(0, 0); this.body.enable = false; this.burst('dot', this.hx, Math.min(this.zone.y, 690), 60); sfx.pop(); }
   private respawn(full: boolean): void {
     this.wind = 0; this.frozenFloor = false; this.cone?.reset(); this.darts.forEach((d) => d.img.destroy()); this.darts = [];
     const again = full && !!this.boss;
@@ -614,7 +651,7 @@ export class GameScene extends Phaser.Scene {
   }
   private showWin(): void {
     audio.music('menu'); sfx.win();
-    const old = loadSave(this.lv.id), time = this.clock;
+    const old = loadSave(this.lv.id), time = this.clock; storeRun(this.lv, null);
     storeSave(this.lv.id, { stars: Math.max(old?.stars ?? 0, this.starCount), time: Math.min(old?.time ?? Infinity, time) });
     const shade = this.add.rectangle(640, 360, 2000, 1200, 0x14052e, 0.65);
     const t = (y: number, s: string, size: number, color: string) => this.add.text(640, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#2a0a4e', strokeThickness: 8 }).setOrigin(0.5);
@@ -622,7 +659,7 @@ export class GameScene extends Phaser.Scene {
     const ui = this.winUi = this.add.container(0, 0, [shade, t(210, this.lv.won, 66, '#ffe04d'), t(310, `You won the ${this.lv.piece} piece of the Shattered Star`, 28, '#ffc2ea'), t(395, `Stars ${this.starCount} / ${total}      Time ${time.toFixed(1)}s`, 34, '#ffffff'), t(450, md ? md.name.toUpperCase() + ' MEDAL!' : 'Find more stars to win a medal', 32, md ? md.css : '#ffb0c8'), t(540, next ? 'Press SPACE or tap for the next level' : 'Press SPACE or tap', 28, '#a8ffd8')]).setScrollFactor(0, 0, true).setDepth(150).setAlpha(0);
     this.layout();
     this.tweens.add({ targets: ui, alpha: 1, duration: 500 });
-    this.time.delayedCall(700, () => { const go = () => (next ? toLevel(this, this.hero.id, next.id) : this.scene.start('levels')); this.input.keyboard!.once('keydown-SPACE', go); this.input.once('pointerup', go); });
+    this.time.delayedCall(700, () => { const go = () => (!next ? this.scene.start('levels') : loadRun(next) ? this.scene.start('levels', { ask: next.id }) : toLevel(this, this.hero.id, next.id)); this.input.keyboard!.once('keydown-SPACE', go); this.input.once('pointerup', go); });
   }
 
   private draw(dt: number): void {

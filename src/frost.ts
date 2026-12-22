@@ -82,6 +82,13 @@ export function frostArt(s: Phaser.Scene): void {
     c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(42, 56); c.quadraticCurveTo(96, -8, 150, 56); for (const [x, y] of [[134, 48], [118, 60], [98, 48], [80, 62], [60, 50]]) c.quadraticCurveTo(x + 9, y + 14, x, y); c.closePath(); c.fill();
     for (const [w, h, col] of [[37, 66, p[2]], [33, 61, p[0]], [24, 52, '#3a2a6a']] as const) { c.fillStyle = col; c.beginPath(); c.moveTo(130 - w, 128); c.lineTo(130 - w, 128 - h + w); c.arc(130, 128 - h + w, w, Math.PI, TAU); c.lineTo(130 + w, 128); c.fill(); } oval(c, 130, 118, 20, 24, 0, 'rgba(255,200,120,.75)'); for (let k = 0; k < 7; k++) gloss(c, 97 + k * 11, 66 - Math.sin((k / 6) * Math.PI) * 12, 4.4, '#fff', ['#ff7ab0', '#ffd23f', '#5fc8f8'][k % 3], '#7a3a9a'); });
     tex(s, 'folk' + i, 70, 84, SS, (c) => folk(c, 35, 80, 0.5, 0.5, i, 0, 0.7)); });
+  for (let i = 0; i < 4; i++) tex(s, 'frozen' + i, 76, 92, SS, (c) => folk(c, 38, 88, 0.5, 0.5, i, 1));
+  // the palace gate: a wall of ice, far too tall to jump
+  tex(s, 'icegate', 170, 720, 1, (c) => {
+    const r = rng(14); for (const [x, w, h] of [[30, 30, 610], [140, 30, 640], [58, 34, 700], [112, 34, 680], [85, 40, 715]]) { poly(c, [x - w, 720, x - w * 0.8, 720 - h * 0.9, x, 720 - h, x + w * 0.8, 720 - h * 0.88, x + w, 720], lin(c, x - w, 0, x + w, 0, 'rgba(244,255,255,.96)', 'rgba(143,212,255,.93)', 'rgba(58,110,216,.95)')); poly(c, [x - w * 0.6, 720, x - w * 0.5, 720 - h * 0.86, x - w * 0.15, 720 - h * 0.95, x - w * 0.25, 720], 'rgba(255,255,255,.42)'); }
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2.5; for (let i = 0; i < 16; i++) { const x = 20 + r() * 130, y = 120 + r() * 560; c.beginPath(); c.moveTo(x, y); c.lineTo(x + r() * 30 - 15, y + 18 + r() * 22); c.lineTo(x + r() * 44 - 22, y + 40 + r() * 30); c.stroke(); }
+    c.save(); c.translate(85, 520); flakeShape(c, 44, 9, '#ffffff'); c.restore(); for (let i = 0; i < 9; i++) oval(c, 8 + i * 19, 714, 18, 11, 0, '#ffffff');
+  });
   tex(s, 'icicle', 40, 64, SS, (c) => { for (const [x, w, h] of [[9, 7, 34], [31, 7, 28], [20, 12, 62]]) { poly(c, [x - w, 0, x + w, 0, x, h], lin(c, x - w, 0, x + w, 0, '#ffffff', '#8fdcff', '#3a86dc')); poly(c, [x - w * 0.6, 0, x - w * 0.1, 0, x - 1, h * 0.8], 'rgba(255,255,255,.75)'); } });
   tex(s, 'icechunk', 26, 26, SS, (c) => poly(c, [4, 6, 18, 2, 24, 14, 14, 24, 3, 18], lin(c, 0, 0, 26, 26, '#ffffff', '#6fc4f8')));
   // Scoop Troopers: angry scoops marching about in a cone

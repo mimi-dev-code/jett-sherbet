@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-2.2.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.3.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,11 +18,22 @@
 
 </div>
 
-## 🆕 What's new in v2.2: igloos in the sky
+## 🆕 What's new in v2.3: free the villagers
+
+- 🧊 **Free five frozen villagers** in The Frozen Sundae to melt the ice gate. It's now the hardest level in the game!
+- 💾 **Your place is saved** at every checkpoint, so you can close the game and carry on later
+- ⏸️ **A proper pause menu**, with a pause button on phones and tablets
+- 🔓 **Levels open one at a time**, or switch on **Play any level**
+- 🍧 **The Snow Cone blocks your hits** until he's worn out
+- 🌪️ **Queen Frostbite's new move**: the Royal Ice Storm
+
+<div align="center"><img src="docs/screenshots/villagers.jpg" alt="Jett finding an ice cream villager frozen in a block of ice" width="85%"></div>
+
+### Also new in v2.2: igloos in the sky
 
 - 🏠 **Pastel igloos** with bouncy roofs, and tiny ice cream villagers who pop out to help
 - ⬆️ **Much more up and down in Level 4**: a lift to a village in the sky, a giant beam into the northern lights, and a big drop
-- ❤️ **Six hearts** against Queen Frostbite, and more burst out of her as you fight
+- ❤️ **Hearts burst out of Queen Frostbite** as you fight
 
 <div align="center"><img src="docs/screenshots/igloos.jpg" alt="Pastel igloos on a floating island in The Frozen Sundae" width="85%"></div>
 
@@ -92,7 +103,7 @@ has their own things to say, so try them all!
 
 **Aim assist:** a spinning ring shows who a wand is locked on to, and the balls curve towards them.
 
-**Hearts:** everyone has 3, and gets **4 for the boss fight**. In Sakura Valley and The Frozen Sundae you have **5**, and **6** against Queen Frostbite.
+**Hearts:** everyone has 3, and gets **4 for the boss fight**. In Sakura Valley and The Frozen Sundae you have **5** all the way through.
 
 <div align="center"><img src="docs/screenshots/wand.jpg" alt="Luna Floss firing homing sugar balls" width="85%"></div>
 
@@ -114,6 +125,15 @@ every hero, and everyone goes flat for a moment afterwards.
 ## 🍬 World 1: Candy World
 
 <div align="center"><img src="docs/screenshots/levels.jpg" alt="Choose a level: The Sugar Peaks, The Cocoa Volcano, Sakura Valley or The Frozen Sundae" width="100%"></div>
+
+Beat a level to open the next one. In a hurry? Turn on **Play any level** at the top of the page.
+
+### 💾 Pause, save and carry on
+
+Every checkpoint saves your place, stars, petals, villagers and time. Close the game whenever you like. When you come back,
+pick the level and choose **Continue** or **Start again**.
+
+<div align="center"><img src="docs/screenshots/pause.jpg" alt="The pause menu: Keep Playing, Restart Level and Back to Levels" width="85%"></div>
 
 ### Level 1 (Training): The Sugar Peaks
 
@@ -153,21 +173,22 @@ sneak through the bamboo grove to the ramen festival.
 
 <div align="center"><img src="docs/screenshots/sakura.jpg" alt="Jett finding a petal in a cherry blossom tree, with Mount Fuji behind" width="85%"></div>
 
-### Level 4: The Frozen Sundae
+### Level 4: The Frozen Sundae (the hardest!)
 
 Ride up to the igloo village, drop down, climb the ice cream mountain and slide back to the bottom. Then float up into
 the northern lights and take the big drop to the palace.
 
-- 🏠 **Igloos**: bounce on the roof to reach secrets. Visit one and somebody pops out to fill up your fizz. Pink ones mend a heart too
-- 🧊 **Slippery ice**: if it's shiny and blue, you'll slide! Snow is safe
+- 🧊 **Five frozen villagers**: free them all to melt the ice gate. They're well hidden! Missed one? An arrow points the way back
+- 🏠 **Igloos**: bounce on the roof to reach secrets. Visit one and somebody pops out to fill up your fizz. The pink one mends a heart too
+- ⛸️ **Slippery ice**: if it's shiny and blue, you'll slide! Snow is safe
 - 🔻 **Icicles**: they shake before they fall, so run through or wait
 - 🪖 **Scoop Troopers**: angry ice cream scoops in a cone. When they shake, they're about to charge
 - ❄️ **Snowflakes**: pretty, pointy and in the way
 - ☕ **Hot Cocoa**: warm feet, no slipping
-- ❤️ **Five hearts**, and **six** for the boss
+- ❤️ **Five hearts**, but not many spares, so look after them
 
 **Mini-boss: the Abominable Snow Cone.** He lobs snowballs, then jumps and stomps, sending ice rolling both ways. Jump
-over it, then hit him while he's tired. He only takes **three hits**, but he gets angrier after each one.
+over it. He **blocks every hit** until an attack wears him out, so wait for the golden glow and the bouncing arrow. He only takes **three hits**, but he gets angrier after each one.
 
 <div align="center"><img src="docs/screenshots/snowcone.jpg" alt="Bruno facing the Abominable Snow Cone at the top of the mountain" width="85%"></div>
 
@@ -266,9 +287,10 @@ An ice cream queen with a swirly frozen gown, a snowflake sceptre and a very col
 | **Boomerang Snowflake** | She raises her sceptre | Jump it on the way out, and stay low when it comes back |
 | **Crystal Garden** | Glowing circles under your feet | Keep moving |
 | **Blizzard** | The wind blows | Run against it and jump the low snowballs. Afterwards she's **out of breath** |
+| **Royal Ice Storm** (only when furious) | The screen shakes and she raises her sceptre | Wind and crystals together! Run against the wind and never stand still. Afterwards she's worn out |
 
 When she's dizzy or out of breath, your hits do **double damage**. At half health she gets furious and calls two Scoop
-Troopers. Hearts burst out of her three times during the fight.
+Troopers. Hearts burst out of her three times during the fight. Hiding at the back won't help: she rolls snowballs at anybody far away!
 
 </details>
 
@@ -280,7 +302,8 @@ Troopers. Hearts burst out of her three times during the fight.
 | Jump (press again in the air to double jump) | `Space`, `W` or `↑` | JUMP |
 | Attack | `J` or `X` | HIT |
 | Special move | `K` or `C` | POP |
-| Pause | `P` or `Esc` | |
+| Pause menu | `P` or `Esc`, then the arrow keys and `Space` | The pause button at the top |
+| Play any level (on the level page) | `L` | Tap the switch |
 | Mute | `M` | |
 | Full screen | `F` | Full screen button on the title screen |
 
@@ -339,6 +362,7 @@ Add `&nofilm` to skip the films while you're testing.
 - [x] Power-ups, medals and level select
 - [x] Four heroes, with wands and aim assist
 - [x] Checkpoints, best times and touch controls
+- [x] Saved games, a pause menu and levels that open one at a time
 - [ ] World 2: **???**
 - [ ] Even more heroes, more villains, more pieces of the star
 
@@ -352,6 +376,9 @@ the music and sound effects are made live while you play.
 | `src/config.ts` | Speeds, jump heights, hearts and boss health. Great for experimenting! |
 | `src/heroes.ts` | Every hero's speed, jump, power, pros and cons |
 | `src/aim.ts` | Aim assist |
+| `src/save.ts` | Best scores, saved games and which levels are open |
+| `src/menu.ts` | The pause menu, and "Continue?" |
+| `src/levels.ts`, `src/cards.ts` | The level page |
 | `src/view.ts` | Makes the game fit any screen |
 | `src/level.ts` | The level maps |
 | `src/art.ts` | Paints all the pictures |

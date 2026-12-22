@@ -5,7 +5,7 @@ import { GameScene } from './game';
 import { LevelScene } from './levels';
 import { SelectScene } from './select';
 import { FilmScene } from './film/scene';
-import { MOVIES } from './film/library';
+import { MOVIES, filmsOn, seen } from './film/library';
 import { MoviesScene, PosterScene } from './movies';
 import { TitleScene } from './title';
 import { setupInstall } from './install';
@@ -15,7 +15,9 @@ class Boot extends Phaser.Scene {
   create(): void {
     paintAll(this);
     const q = new URLSearchParams(location.search), id = q.get('movie');
-    if (id && (MOVIES as readonly string[]).includes(id)) this.scene.start('poster', { id }); else this.scene.start(q.has('play') ? 'game' : 'title', {});
+    if (id && (MOVIES as readonly string[]).includes(id)) this.scene.start('poster', { id });
+    // the very first time anybody opens the game, the story starts straight away
+    else if (!q.has('play') && filmsOn() && !seen('opening')) this.scene.start('poster', { id: 'opening', first: true }); else this.scene.start(q.has('play') ? 'game' : 'title', {});
   }
 }
 setupInstall();
