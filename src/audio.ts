@@ -1,11 +1,14 @@
+import { change, onChange, settings } from './settings';
+
 /** All sound is made live with Web Audio: no sound files. */
 let ctx: AudioContext | null = null;
 let master: GainNode;
 /** Where new sounds go: straight out, or through the film's own volume so a skipped film falls silent. */
 let out: AudioNode;
 let film: GainNode | null = null;
+/** Music and sounds each have their own volume. */
+let tunes: GainNode, sounds: GainNode, filmTunes: GainNode | null = null;
 let quiet = false;
-let muted = false;
 let timer = 0;
 let step = 0;
 let nextAt = 0;
@@ -16,24 +19,22 @@ export function unlock(): void {
   if (!ctx) {
     try { ctx = new AudioContext(); } catch { return; }
     master = ctx.createGain();
-    master.gain.value = 0.5;
-    master.connect(ctx.destination);
-    out = film ?? master;
+    master.connect(ctx.destination); tunes = ctx.createGain(); sounds = ctx.createGain(); tunes.connect(master); sounds.connect(master); volumes(); onChange(volumes);
+    out = film ?? sounds;
   }
   void ctx.resume();
 }
-export function toggleMute(): boolean {
-  muted = !muted;
-  if (ctx) master.gain.value = muted ? 0 : 0.5;
-  return muted;
-}
+function volumes(): void { if (!ctx) return; const s = settings(); master.gain.value = s.mute ? 0 : 0.5; tunes.gain.value = (s.music / 10) ** 1.5; sounds.gain.value = (s.sound / 10) ** 1.5; }
+export function toggleMute(): boolean { change({ mute: !settings().mute }); return settings().mute; }
+/** Anything played inside this counts as music, so the music volume changes it. */
+export function asMusic(f: () => void): void { if (!ctx) { f(); return; } const was = out; out = film ? filmTunes! : tunes; try { f(); } finally { out = was; } }
 export const now = (): number => ctx?.currentTime ?? 0;
 export const running = (): boolean => ctx?.state === 'running';
 /** Stops the background music until music() is called again. */
 export function hush(): void { quiet = true; }
 /** Films get their own volume, so everything still ringing can fade away when they end. */
-export function openFilm(): void { hush(); if (!ctx) return; film = ctx.createGain(); film.connect(master); out = film; }
-export function closeFilm(): void { const f = film; film = null; out = master; if (!f || !ctx) return; f.gain.setTargetAtTime(0, ctx.currentTime, 0.07); setTimeout(() => f.disconnect(), 500); }
+export function openFilm(): void { hush(); if (!ctx) return; film = ctx.createGain(); film.connect(sounds); filmTunes = ctx.createGain(); filmTunes.connect(tunes); out = film; }
+export function closeFilm(): void { const all = [film, filmTunes]; film = filmTunes = null; out = sounds; if (!ctx) return; for (const f of all) if (f) { f.gain.setTargetAtTime(0, ctx.currentTime, 0.07); setTimeout(() => f.disconnect(), 500); } }
 export function tone(f: number, dur: number, type: OscillatorType, vol: number, slide = 1, at = 0): void {
   if (!ctx) return;
   const t = at || ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
@@ -136,8 +137,9 @@ const SONGS: Record<Tune, Song> = {
     lead: ['12 . 12 14 15 . 14 . 12 . 8 . 7 . . .', '12 . 12 14 15 . 19 . 20 . 19 . 15 . . .', '24 . 20 . 19 . 20 19 15 . 14 . 15 . 12 .', '19 . 20 . 19 15 14 . 12 . 14 . 8 7 . .'] },
 };
 const hz = (root: number, semis: number) => root * 2 ** (semis / 12);
-function schedule(): void {
-  if (!ctx || quiet) return;
+function schedule(): void { if (ctx && !quiet) asMusic(play); }
+function play(): void {
+  if (!ctx) return;
   if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05;
   while (nextAt < ctx.currentTime + 0.25) {
     const t = SONGS[tune], bar = Math.floor(step / 16), s = step % 16, chord = t.chords[bar % 4], at = nextAt, L = t.step;

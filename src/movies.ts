@@ -65,7 +65,7 @@ export class MoviesScene extends Phaser.Scene {
 /** Opens when somebody follows a link straight to a movie. Browsers need one tap before they allow sound. */
 export class PosterScene extends Phaser.Scene {
   constructor() { super('poster'); }
-  create(data: { id: string; /** opening the game for the first time */ first?: boolean }): void {
+  create(data: { id: string; /** opening the game */ first?: boolean }): void {
     new Backdrop(this).update(0, 0); this.cameras.main.setScroll(-(view.w - 1280) / 2, -view.top);
     const refit = () => this.scene.restart(data); this.game.events.once('view', refit); this.events.once('shutdown', () => this.game.events.off('view', refit));
     const text = (y: number, s: string, size: number, color: string) => this.add.text(640, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#1a0636', strokeThickness: 9 }).setOrigin(0.5).setDepth(80);

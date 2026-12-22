@@ -1,4 +1,4 @@
-import { noise, now, pad, sfx, sweep, syllable, tone } from '../audio';
+import { asMusic, noise, now, pad, sfx, sweep, syllable, tone } from '../audio';
 import type { Who } from './player';
 
 const ROOT = 523.25, hz = (n: number, root = ROOT) => root * 2 ** (n / 12);
@@ -9,7 +9,8 @@ export const BITTER: [number, number][] = [...GLINT].reverse();
 const CHORDS = [[0, 4, 7], [0, 4, 9], [-3, 0, 5], [-5, 2, 7]];
 
 /** stage 0 is a tiny music box; stage 3 is the whole orchestra. */
-export function glintTune(stage: number, beat = 0.34, vol = 1, from = 0): void {
+export const glintTune = (stage: number, beat = 0.34, vol = 1, from = 0): void => asMusic(() => playGlint(stage, beat, vol, from));
+function playGlint(stage: number, beat: number, vol: number, from: number): void {
   let t = now() + 0.03 + from, b = 0;
   for (const [n, d] of GLINT) {
     tone(hz(n + 12), beat * d * 2.4, 'sine', 0.13 * vol, 1, t); tone(hz(n + 24), beat * d * 1.2, 'sine', 0.035 * vol, 1, t);
@@ -21,13 +22,14 @@ export function glintTune(stage: number, beat = 0.34, vol = 1, from = 0): void {
   if (stage > 0) CHORDS.forEach((c, i) => pad(c.map((n) => hz(n - 12)), beat * 5, (0.022 + stage * 0.009) * vol, stage > 2 ? 'sawtooth' : 'triangle', now() + from + i * beat * 4));
 }
 /** The same notes, backwards, low, and cold. */
-export function bitterTune(beat = 0.36, vol = 1): void {
+export const bitterTune = (beat = 0.36, vol = 1): void => asMusic(() => playBitter(beat, vol));
+function playBitter(beat: number, vol: number): void {
   let t = now() + 0.03;
   for (const [n, d] of BITTER) { tone(hz(n - 24), beat * d * 1.9, 'triangle', 0.17 * vol, 0.985, t); tone(hz(n - 12) * 1.01, beat * d * 1.7, 'sine', 0.05 * vol, 0.97, t); t += beat * d; }
   pad([hz(-36), hz(-33), hz(-29)], beat * 17, 0.07 * vol, 'sawtooth', 0, 420);
 }
-export const warm = (notes: number[], dur: number, vol = 0.035): void => pad(notes.map((n) => hz(n - 12)), dur, vol);
-export const cold = (dur: number, vol = 0.06): void => pad([65.4, 77.8, 98], dur, vol, 'sawtooth', 0, 380);
+export const warm = (notes: number[], dur: number, vol = 0.035): void => asMusic(() => pad(notes.map((n) => hz(n - 12)), dur, vol));
+export const cold = (dur: number, vol = 0.06): void => asMusic(() => pad([65.4, 77.8, 98], dur, vol, 'sawtooth', 0, 380));
 /** Noises that go with things happening on screen. */
 export const fx = {
   boom: () => { tone(74, 1.6, 'sine', 0.95, 0.3); tone(118, 0.5, 'triangle', 0.5, 0.3); noise(0.9, 0.8, 220); noise(0.25, 0.6, 1800); },

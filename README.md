@@ -118,7 +118,7 @@ has their own things to say, so try them all!
 | 🧙 **Luna Floss** | Star wand | **Floss Storm**: seven homing balls at once | Aim assist, long range | Slower attacks |
 | 🧊 **Pip Popsicle** | Ice wand | **Blizzard**: freeze everything nearby | Aim assist, freezes enemies | Weak up close, slightly slower snowballs |
 | 🔨 **Bruno Brittle** | Rock-candy hammer | **Toffee Quake**: a giant shockwave | Double damage | Slowest runner, lowest jump |
-| 🍋 **Ziggy Zest** | Lemon boomerang | **Lemon Lightning**: zaps everybody nearby | Hits twice, highest jump | No aim assist, has to wait for it to come back |
+| 🍋 **Ziggy Zest** | Lemon boomerang | **Lemon Lightning**: zaps everybody nearby | Aim assist, hits twice, highest jump | Can't reach as far as a wand, has to wait for it to come back |
 | 🍫 **Coco Truffle** | Golden cocoa spoon | **Cocoa Shield**: a splash and a bubble shield | One extra heart | Gentle hits, not very quick |
 
 ### 💥 Who is super against who?

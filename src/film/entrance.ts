@@ -9,6 +9,7 @@ import { bitter, chop, frostbite, ginger, mallow, ramen } from './cast';
 import { type C, E, alpha, at, clamp, debris, dot, fog, glow, keys, lerp, lin, motes, oval, poly, ring, rnd, seg, sin, vignette, wash, wob } from './draw';
 import { PICTURE, bars, barSize, screen } from './player';
 import { cold, fx, mumble } from './score';
+import { shaking } from '../settings';
 const { sfx } = audio;
 import { flame } from './sets';
 
@@ -43,7 +44,7 @@ export class Entrance {
   /** The real camera: from the hero, to the arrival, to the boss. */
   private shoot(): void {
     const { cam, heroX, floor, middle } = this.s, t = this.t, u = this.after;
-    const x = keys(t, [0, this.from], [0.7, heroX + 40], [1.7, this.bx - 60], [BEAT.boom, this.bx - 90], [BEAT.eyes, this.bx - 60], [BEAT.face, this.bx], [BEAT.name, middle], [BEAT.end, middle]), z = t > BEAT.face ? 1 : keys(t, [0, 1], [0.7, 1.22], [1.7, 1.12], [BEAT.boom, 1.2], [BEAT.eyes, 1.16], [BEAT.face, 1.5]), sh = (u >= 0 ? 30 * Math.exp(-u * 3.2) : t > 0.4 ? 2 + t : 0) + (t > BEAT.name + 0.2 ? 14 * Math.exp(-(t - BEAT.name - 0.2) * 6) : 0);
+    const x = keys(t, [0, this.from], [0.7, heroX + 40], [1.7, this.bx - 60], [BEAT.boom, this.bx - 90], [BEAT.eyes, this.bx - 60], [BEAT.face, this.bx], [BEAT.name, middle], [BEAT.end, middle]), z = t > BEAT.face ? 1 : keys(t, [0, 1], [0.7, 1.22], [1.7, 1.12], [BEAT.boom, 1.2], [BEAT.eyes, 1.16], [BEAT.face, 1.5]), sh = ((u >= 0 ? 30 * Math.exp(-u * 3.2) : t > 0.4 ? 2 + t : 0) + (t > BEAT.name + 0.2 ? 14 * Math.exp(-(t - BEAT.name - 0.2) * 6) : 0)) * shaking();
     const hw = view.w / 2 / z, hh = view.h / 2 / z, ease = seg(t, 0, 0.7), right = Math.min(x, middle + view.w / 2 - hw), y = clamp(floor - 190, -view.top + hh, view.h - view.top - hh);
     this.mid = [lerp(this.from, right, ease) + wob(t * 33) * sh * (z > 1.01 ? 1 : 0.6), y + wob(t * 37, 3) * sh * 0.5]; cam.setZoom(z); cam.setScroll(this.mid[0] - view.w / 2, this.mid[1] - view.h / 2);
   }
@@ -79,7 +80,7 @@ export class Entrance {
   }
   /** A dramatic close up while he shouts, one slammed word at a time. */
   private face(c: C, css: [string, string]): void {
-    const t = this.t - BEAT.face, k = this.kind, words = SHOUT[k], [top] = barSize(), n = Math.floor((t - 0.35) / this.gap()), since = t < 0.35 ? 9 : (t - 0.35) - Math.min(n, words.length - 1) * this.gap(), talk = since < this.gap() ? 0.35 + Math.abs(Math.sin(since * 15)) * 0.65 : 0.4, kick = Math.exp(-since * 12) * (t > 0.35 ? 1 : 0);
+    const t = this.t - BEAT.face, k = this.kind, words = SHOUT[k], [top] = barSize(), n = Math.floor((t - 0.35) / this.gap()), since = t < 0.35 ? 9 : (t - 0.35) - Math.min(n, words.length - 1) * this.gap(), talk = since < this.gap() ? 0.35 + Math.abs(Math.sin(since * 15)) * 0.65 : 0.4, kick = Math.exp(-since * 12) * (t > 0.35 ? 1 : 0) * shaking();
     c.save(); c.beginPath(); c.rect(0, top, view.w, PICTURE); c.clip(); c.translate(view.w / 2, top + PICTURE / 2);
     wash(c, lin(c, 0, -280, 0, 280, ...({ gingerdread: ['#2a0a3a', '#8a1a5a', '#ff7a5a'], mallowmaw: ['#2a0614', '#a82a14', '#ffb03a'], ramen: ['#0e0a3a', '#7a1440', '#ff6a4a'], frostbite: ['#0a0c3a', '#2f4ab8', '#8fe0ff'] }[k]))); for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.283 + t * 0.12; alpha(c, 0.12, () => poly(c, [250, 0, 250 + Math.cos(a) * 1500, Math.sin(a) * 1500, 250 + Math.cos(a + 0.17) * 1500, Math.sin(a + 0.17) * 1500], '#ffe0a0')); }
     alpha(c, 0.3, () => bitter(c, 560, -90, 1.5, { t, eyes: t > 1.4 ? 0.5 : 0, body: 0.7 })); // a clue: who is that behind him?

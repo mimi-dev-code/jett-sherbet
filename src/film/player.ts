@@ -26,7 +26,7 @@ class Screen {
   readonly el = document.createElement('canvas'); readonly c = this.el.getContext('2d')!; readonly skip = document.createElement('button');
   private detail = Math.min(2, window.devicePixelRatio || 1); private slow = 0; onSkip: (() => void) | null = null; onTap: (() => void) | null = null;
   constructor() {
-    this.el.className = 'film'; this.el.hidden = true; this.skip.className = 'skip'; this.skip.textContent = 'Skip ▶▶'; this.skip.hidden = true; this.skip.tabIndex = -1;
+    this.el.className = 'film'; this.el.hidden = true; this.skip.className = 'skip'; this.skip.innerHTML = matchMedia('(pointer: coarse)').matches ? 'SKIP ▶▶' : 'SKIP ▶▶ <small>Esc</small>'; this.skip.hidden = true; this.skip.tabIndex = -1;
     document.body.append(this.el, this.skip);
     this.el.addEventListener('pointerup', () => { audio.unlock(); this.onTap?.(); });
     this.skip.addEventListener('click', () => this.onSkip?.());

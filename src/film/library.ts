@@ -17,8 +17,8 @@ export const seen = (id: string, hero?: HeroId): boolean => seenList().includes(
 export function remember(id: string, hero: HeroId): void { const l = seenList(); for (const k of [id, `${id}:${hero}`]) if (!l.includes(k)) l.push(k); try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { /* private browsing */ } }
 /** Robots test the levels with ?nofilm. */
 export const filmsOn = (): boolean => !new URLSearchParams(location.search).has('nofilm');
-/** Shows the opening the very first time, then the level's film if this hero has not seen it, then plays. */
+/** Shows the level's film, then plays. */
 export function toLevel(s: Phaser.Scene, hero: HeroId, level: string): void {
-  const ids = filmsOn() ? [...(seen('opening') ? [] : ['opening']), ...(seen(BEFORE[level], hero) ? [] : [BEFORE[level]])] : [];
-  if (ids.length) s.scene.start('film', { ids, hero, next: { scene: 'game', data: { hero, level } } }); else s.scene.start('game', { hero, level });
+  const ids = [BEFORE[level]];
+  if (filmsOn()) s.scene.start('film', { ids, hero, next: { scene: 'game', data: { hero, level } } }); else s.scene.start('game', { hero, level });
 }

@@ -1,4 +1,6 @@
 /** Paintbrushes and timing for the films. Everything is drawn fresh each frame, so close ups are always sharp. */
+import { shaking } from '../settings';
+
 export type C = CanvasRenderingContext2D;
 export const TAU = Math.PI * 2;
 export const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v));
@@ -61,7 +63,7 @@ export function wash(c: C, f: Fill, a = 1): void { alpha(c, a, () => { c.fillSty
 export function vignette(c: C, a = 0.6): void { const v = paint('vig', 256, 128, 1, (q) => { const g = q.createRadialGradient(128, 64, 30, 128, 64, 145); g.addColorStop(0, 'rgba(12,0,34,0)'); g.addColorStop(0.55, 'rgba(12,0,34,.12)'); g.addColorStop(1, 'rgba(12,0,34,1)'); q.fillStyle = g; q.fillRect(0, 0, 256, 128); }); alpha(c, a, () => c.drawImage(v, -870, -300, 1740, 600)); }
 /** The camera: look at x, y, z times closer. */
 export function cam(c: C, x: number, y: number, z: number, f: () => void, r = 0, shake = 0, t = 0): void {
-  c.save(); if (shake > 0) c.translate(wob(t * 34) * shake, wob(t * 39, 4) * shake);
+  shake *= shaking(); c.save(); if (shake > 0) c.translate(wob(t * 34) * shake, wob(t * 39, 4) * shake);
   c.rotate(r + (shake ? wob(t * 28, 9) * shake * 0.0009 : 0)); c.scale(z, z); c.translate(-x, -y); f(); c.restore();
 }
 /** Bits flying out from a point: n of them, flung at time 0. */
