@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { HERO, MOVE, TILE } from '../src/config';
 import { Jumper, stepVx } from '../src/movement';
 import * as L from '../src/level';
+import { medal } from '../src/save';
 
-const under = (x: number, y: number) => L.ground.some((g) => g.y === y && x >= g.x && x <= g.x + g.w);
+const under = (l: L.Level, x: number, y: number) => l.ground.some((g) => g.y === y && x >= g.x && x <= g.x + g.w);
 
-describe('level', () => {
+describe.each(L.LEVELS)('level $name', (l) => {
   it('can be finished, and every platform can be reached', () => {
-    expect(L.reachable().size).toBe(L.ground.length + L.platforms.length);
+    expect(L.reachable(l).size).toBe(L.surfaces(l).length);
   });
   it('assumes less jumping power than the physics gives', () => {
     const h = (MOVE.jump ** 2 + MOVE.doubleJump ** 2) / (2 * MOVE.gravity) / TILE;
@@ -15,25 +16,33 @@ describe('level', () => {
     expect((MOVE.speed * (2 * MOVE.jump)) / MOVE.gravity / TILE).toBeGreaterThan(7);
   });
   it('can cross every main gap without double jump, so being flat never traps you', () => {
-    const main = [...L.ground, ...L.platforms].sort((a, b) => a.x - b.x);
-    for (let i = 1; i < L.ground.length; i++) {
-      const g = L.ground[i];
+    const main = L.surfaces(l).sort((a, b) => a.x - b.x);
+    for (let i = 1; i < l.ground.length; i++) {
+      const g = l.ground[i];
       expect(main.some((s) => s.x < g.x && s.y - g.y <= 3 && g.x - (s.x + s.w) <= 5)).toBe(true);
     }
   });
   it('puts foes, spikes, jellies and checkpoints on solid ground', () => {
-    for (const f of L.foes.filter((f) => f.kind === 'gummy')) {
-      expect(under(f.x - f.range, f.y) && under(f.x + f.range, f.y), `gummy ${f.x}`).toBe(true);
+    for (const f of l.foes.filter((f) => L.walks(f.kind))) {
+      expect(under(l, f.x - f.range, f.y) && under(l, f.x + f.range, f.y), `gummy ${f.x}`).toBe(true);
     }
-    for (const s of L.spikes) expect(under(s.x, s.y) && under(s.x + s.w, s.y)).toBe(true);
-    for (const c of [...L.checkpoints, ...L.jellies]) expect(under(c.x, c.y)).toBe(true);
+    for (const s of l.spikes) expect(under(l, s.x, s.y) && under(l, s.x + s.w, s.y)).toBe(true);
+    for (const c of [...l.checkpoints, ...l.jellies, ...l.geysers]) expect(under(l, c.x, c.y)).toBe(true);
   });
   it('never puts a checkpoint on spikes or next to a foe', () => {
-    for (const c of L.checkpoints) {
-      for (const s of L.spikes) expect(c.x < s.x - 1 || c.x > s.x + s.w + 1).toBe(true);
-      for (const f of L.foes.filter((f) => f.kind === 'gummy')) expect(Math.abs(f.x - c.x) - f.range).toBeGreaterThan(1);
+    for (const c of l.checkpoints) {
+      for (const s of l.spikes) expect(c.x < s.x - 1 || c.x > s.x + s.w + 1).toBe(true);
+      for (const f of l.foes.filter((f) => L.walks(f.kind))) expect(Math.abs(f.x - c.x) - f.range).toBeGreaterThan(1);
     }
   });
+});
+
+it('gives every level its own boss, look and story', () => {
+  for (const k of ['id', 'name', 'boss', 'theme', 'piece'] as const) expect(new Set(L.LEVELS.map((l) => l[k])).size).toBe(L.LEVELS.length);
+});
+it('gives medals for collecting stars', () => {
+  const l = L.LEVELS[1], n = L.stars(l).length;
+  expect([medal(l, n)?.name, medal(l, Math.ceil(n * 0.7))?.name, medal(l, Math.ceil(n * 0.4))?.name, medal(l, 0)]).toEqual(['Gold', 'Silver', 'Bronze', null]);
 });
 
 describe('movement', () => {

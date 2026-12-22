@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Backdrop } from './art';
 import { FONT, VERSION } from './config';
 import { HEROES, type HeroId, heroById } from './heroes';
+import { levelById } from './level';
 import { HeroRig } from './rigs';
 import { view } from './view';
 import * as audio from './audio';
@@ -16,7 +17,9 @@ const W = 285, GAP = 18, X0 = (1280 - W * 4 - GAP * 3) / 2, TOP = 112, H = 494;
 export class SelectScene extends Phaser.Scene {
   private bg!: Backdrop; private rigs: HeroRig[] = []; private g!: Phaser.GameObjects.Graphics; private pick = 0; private t = 0; private swing = -1;
   constructor() { super('select'); }
-  create(): void {
+  private level!: string;
+  create(data: { level?: string }): void {
+    const lv = levelById(data.level ?? new URLSearchParams(location.search).get('level')); this.level = lv.id;
     this.t = 0; this.swing = -1;
     // the menu is 1280x720, centred, with scenery filling the rest
     this.cameras.main.setScroll(-(view.w - 1280) / 2, -view.top);
@@ -24,7 +27,7 @@ export class SelectScene extends Phaser.Scene {
     this.game.events.once('view', refit);
     this.events.once('shutdown', () => this.game.events.off('view', refit));
     this.pick = HEROES.findIndex((h) => h.id === savedHero());
-    this.bg = new Backdrop(this);
+    this.bg = new Backdrop(this, lv.theme);
     this.g = this.add.graphics().setDepth(61);
     const text = (x: number, y: number, s: string, size: number, color: string) => this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#1a0636', strokeThickness: 5, lineSpacing: 3 }).setOrigin(0.5).setDepth(75);
     text(640 + view.w / 2 - view.right - 16, view.h - view.top - 20, VERSION, 18, '#ffe3f4').setOrigin(1, 0.5);
@@ -55,7 +58,7 @@ export class SelectScene extends Phaser.Scene {
   private play(): void {
     try { localStorage.setItem('jett-hero', HEROES[this.pick].id); } catch { /* private browsing */ }
     audio.unlock(); audio.sfx.check();
-    this.scene.start('game', { hero: HEROES[this.pick].id });
+    this.scene.start('game', { hero: HEROES[this.pick].id, level: this.level });
   }
   update(time: number, ms: number): void {
     const dt = Math.min(ms / 1000, 0.033); this.t += dt;

@@ -9,8 +9,16 @@ type State = 'drop' | 'idle' | 'slashWind' | 'slash' | 'lungeWind' | 'lunge' | '
 const FLOOR = ARENA.floor * TILE, LEFT = ARENA.x * TILE + 90, RIGHT = (ARENA.x + ARENA.w) * TILE - 90;
 interface Shot { img: Phaser.GameObjects.Image; vx: number; vy: number; wave: boolean }
 
+/** What the game needs to know about any boss. */
+export interface BossLike {
+  readonly name: string; readonly maxHp: number; readonly rig: { c: Phaser.GameObjects.Container };
+  hp: number; chill: number; x: number; y: number; readonly state: string; readonly alive: boolean; readonly angry: boolean;
+  rect(): Phaser.Geom.Rectangle; hurt(n: number): void; update(dt: number): void; destroy(): void;
+}
+
 /** Lord Gingerdread. Every attack has a warning first, so careful players can always dodge. */
-export class Boss {
+export class Boss implements BossLike {
+  readonly name = 'LORD GINGERDREAD'; readonly maxHp = BOSS_HP;
   /** Seconds left of moving slowly after an ice attack. */
   chill = 0;
   hp = BOSS_HP; state: State = 'drop';

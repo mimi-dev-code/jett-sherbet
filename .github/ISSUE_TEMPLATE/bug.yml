@@ -25,6 +25,11 @@ body:
     attributes:
       label: Which hero were you playing?
       options: ["Jett Sherbet", "Luna Floss", "Pip Popsicle", "Bruno Brittle", "Not sure, or it happens with everyone"]
+  - type: dropdown
+    id: level
+    attributes:
+      label: Which level?
+      options: ["Level 1: The Sugar Peaks", "Level 2: The Cocoa Volcano", "The menus, or not sure"]
   - type: input
     id: version
     attributes:

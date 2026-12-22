@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { volcanoArt } from './volcano';
+import type { Theme } from './level';
 import { moreHeroes } from './heroart';
 import { view } from './view';
 import { FONT, TILE, VIEW_H, VIEW_W } from './config';
@@ -83,9 +85,9 @@ function stripes(c: C, x: number, y: number, w: number, h: number, a: string, b:
   c.restore();
 }
 
-const LW = 2048;
+export const LW = 2048;
 /** Repeats a drawing across the edge so the layer loops with no seam. */
-function wrap(c: C, x: number, half: number, f: () => void): void {
+export function wrap(c: C, x: number, half: number, f: () => void): void {
   for (const o of [0, -LW, LW]) if (x + o > -half && x + o < LW + half) { c.save(); c.translate(x + o, 0); f(); c.restore(); }
 }
 function backgrounds(s: Phaser.Scene): void {
@@ -194,15 +196,16 @@ function backgrounds(s: Phaser.Scene): void {
 
 const SPRINKLES = ['#7df3ff', '#ffe66b', '#ffffff', '#a98bff', '#8dffb0', '#ff5f8f'];
 /** A slab of layered cake with dripping icing. Drawn 12px taller than its solid part for the icing. */
-export function groundTex(s: Phaser.Scene, key: string, w: number, h: number, seed: number): void {
+export function groundTex(s: Phaser.Scene, key: string, w: number, h: number, seed: number, theme: Theme = 'peaks'): void {
+  const hot = theme === 'volcano';
   tex(s, key, w + 16, h + 12, 1, (c) => {
     const r = rng(seed);
     c.translate(8, 12);
     c.save(); c.beginPath(); c.roundRect(0, 0, w, h + 40, 16); c.clip();
-    c.fillStyle = lin(c, 0, 0, 0, h, '#8a4a3c', '#5f2b38', '#351534'); c.fillRect(0, 0, w, h);
+    c.fillStyle = lin(c, 0, 0, 0, h, ...(hot ? ['#5a2a3a', '#3a1830', '#1e0c22'] : ['#8a4a3c', '#5f2b38', '#351534'])); c.fillRect(0, 0, w, h);
     for (let i = 0; i < w * h / 500; i++) circle(c, r() * w, r() * h, 1 + r() * 3, r() > 0.5 ? 'rgba(30,8,24,.28)' : 'rgba(255,190,150,.13)');
     for (let y = 74; y < h; y += 78) {
-      c.fillStyle = lin(c, 0, y, 0, y + 17, '#fff0e0', '#f3b9cf', '#b46a9d'); c.beginPath(); c.moveTo(0, y);
+      c.fillStyle = lin(c, 0, y, 0, y + 17, ...(hot ? ['#ffe58a', '#ff9a2e', '#b8401c'] : ['#fff0e0', '#f3b9cf', '#b46a9d'])); c.beginPath(); c.moveTo(0, y);
       for (let x = 0; x <= w; x += 10) c.lineTo(x, y + Math.sin(x * 0.05 + y) * 3);
       for (let x = w; x >= 0; x -= 10) c.lineTo(x, y + 14 + Math.sin(x * 0.07 + y) * 4); c.fill();
     }
@@ -216,18 +219,19 @@ export function groundTex(s: Phaser.Scene, key: string, w: number, h: number, se
       c.closePath();
     };
     c.save(); c.translate(0, 6); drip(); c.fillStyle = 'rgba(40,5,40,.4)'; c.fill(); c.restore();
-    drip(); c.fillStyle = lin(c, 0, -11, 0, 42, '#ffe3f4', '#ff93cf', '#e0489f'); c.fill();
+    drip(); c.fillStyle = lin(c, 0, -11, 0, 42, ...(hot ? ['#fff6c8', '#ffb83a', '#e06a1e'] : ['#ffe3f4', '#ff93cf', '#e0489f'])); c.fill();
     rr(c, 6, -8, w - 12, 4, 2, 'rgba(255,255,255,.85)');
-    for (let i = 0; i < w / 15; i++) { c.save(); c.translate(6 + r() * (w - 12), r() * 13); c.rotate(r() * 3); rr(c, -5, -1.7, 10, 3.4, 1.7, SPRINKLES[Math.floor(r() * 6)]); c.restore(); }
+    for (let i = 0; i < w / 15; i++) { c.save(); c.translate(6 + r() * (w - 12), r() * 13); c.rotate(r() * 3); rr(c, -5, -1.7, 10, 3.4, 1.7, (hot ? ['#7a3a2a', '#ffffff', '#ffe9b0', '#a8503a', '#5a2222', '#fff6d8'] : SPRINKLES)[Math.floor(r() * 6)]); c.restore(); }
   });
 }
-export function waferTex(s: Phaser.Scene, key: string, w: number): void {
+export function waferTex(s: Phaser.Scene, key: string, w: number, theme: Theme = 'peaks'): void {
+  const hot = theme === 'volcano';
   tex(s, key, w + 12, 62, 1, (c) => {
     c.translate(6, 8);
-    rr(c, 0, 4, w, 30, 9, lin(c, 0, 4, 0, 34, '#ffd694', '#d98a4c', '#8d4640'));
+    rr(c, 0, 4, w, 30, 9, lin(c, 0, 4, 0, 34, ...(hot ? ['#a8604a', '#6a3034', '#351428'] : ['#ffd694', '#d98a4c', '#8d4640'])));
     c.save(); c.beginPath(); c.roundRect(0, 4, w, 30, 9); c.clip(); c.strokeStyle = 'rgba(110,45,40,.5)'; c.lineWidth = 2;
     for (let x = -30; x < w + 30; x += 15) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 34, 36); c.moveTo(x + 34, 0); c.lineTo(x, 36); c.stroke(); } c.restore();
-    c.fillStyle = lin(c, 0, -6, 0, 30, '#f2ffff', '#8df0f2', '#38a9d2'); c.beginPath(); c.moveTo(-4, 4); c.quadraticCurveTo(-4, -6, 8, -6); c.lineTo(w - 8, -6); c.quadraticCurveTo(w + 4, -6, w + 4, 4);
+    c.fillStyle = lin(c, 0, -6, 0, 30, ...(hot ? ['#ffffff', '#ffc4de', '#e0689a'] : ['#f2ffff', '#8df0f2', '#38a9d2'])); c.beginPath(); c.moveTo(-4, 4); c.quadraticCurveTo(-4, -6, 8, -6); c.lineTo(w - 8, -6); c.quadraticCurveTo(w + 4, -6, w + 4, 4);
     const r = rng(w + key.length * 7); let x = w + 4; while (x > -4) { const d = Math.min(15 + r() * 16, x + 4), l = 10 + r() * 24; c.lineTo(x, 8); c.bezierCurveTo(x, l, x - d, l, x - d, 8); x -= d; } c.closePath(); c.fill();
     rr(c, 5, -4, w - 10, 3, 1.5, '#fff');
   });
@@ -329,6 +333,9 @@ function props(s: Phaser.Scene): void {
   tex(s, 'wave', 70, 70, SS, (c) => { c.fillStyle = lin(c, 0, 0, 0, 70, '#fff', '#ffa8d8', '#e0489f'); c.beginPath(); c.moveTo(0, 70); c.quadraticCurveTo(20, 60, 30, 18); c.quadraticCurveTo(44, -4, 66, 12); c.quadraticCurveTo(46, 14, 50, 34); c.quadraticCurveTo(54, 60, 70, 70); c.fill(); });
   tex(s, 'glow', 128, 128, 1, (c) => circle(c, 64, 64, 64, rad(c, 64, 64, 64, 'rgba(255,255,255,.9)', 'rgba(255,255,255,.22)', 'rgba(255,255,255,0)')));
   tex(s, 'pad', 124, 124, SS, (c) => { circle(c, 62, 62, 57, 'rgba(42,10,78,.72)'); c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(62, 62, 57, 0, TAU); c.stroke(); });
+  tex(s, 'bubble', 130, 130, SS, (c) => { circle(c, 65, 65, 61, rad(c, 65, 65, 61, 'rgba(140,240,255,0)', 'rgba(140,240,255,.1)', 'rgba(190,250,255,.55)')); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 3; c.beginPath(); c.arc(65, 65, 61, 0, TAU); c.stroke(); oval(c, 42, 32, 14, 6, -0.7, 'rgba(255,255,255,.85)'); });
+  tex(s, 'shield', 52, 52, SS, (c) => { circle(c, 26, 26, 25, rad(c, 26, 26, 25, 'rgba(140,240,255,.9)', 'rgba(140,240,255,0)')); gloss(c, 26, 26, 17, '#ffffff', '#7fe8ff', '#2a7fd0'); c.strokeStyle = '#fff'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(26, 17); c.lineTo(26, 35); c.moveTo(17, 26); c.lineTo(35, 26); c.stroke(); });
+  tex(s, 'magnet', 52, 52, SS, (c) => { circle(c, 26, 26, 25, rad(c, 26, 26, 25, 'rgba(255,225,90,.9)', 'rgba(255,225,90,0)')); c.lineCap = 'butt'; for (const [col, w] of [['#fff', 14], ['#ff3f6e', 10]] as const) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(16, 41); c.lineTo(16, 25); c.arc(26, 25, 10, Math.PI, 0); c.lineTo(36, 41); c.stroke(); } c.fillStyle = '#eef4ff'; c.fillRect(10, 35, 12, 7); c.fillRect(30, 35, 12, 7); });
   tex(s, 'dot', 12, 12, 1, (c) => circle(c, 6, 6, 5, '#fff'));
   tex(s, 'crumb', 18, 16, 1, (c) => poly(c, [2, 5, 9, 1, 16, 6, 14, 14, 5, 15], lin(c, 0, 0, 18, 16, '#f0a35c', '#7a3a2c')));
   tex(s, 'logo', 900, 250, 1, (c) => {
@@ -338,18 +345,19 @@ function props(s: Phaser.Scene): void {
     c.font = `900 38px ${FONT}`; c.lineWidth = 12; c.strokeStyle = '#2a0a4e'; c.strokeText('AND THE SHATTERED WORLDS', 450, 198); c.fillStyle = lin(c, 0, 180, 0, 216, '#ffe9a0', '#ff9a3d'); c.fillText('AND THE SHATTERED WORLDS', 450, 198);
   });
 }
-export function paintAll(s: Phaser.Scene): void { backgrounds(s); heroArt(s); moreHeroes(s); bossArt(s); props(s); void TILE; }
+export function paintAll(s: Phaser.Scene): void { backgrounds(s); heroArt(s); moreHeroes(s); bossArt(s); props(s); volcanoArt(s); void TILE; }
 
 /** The parallax sky: each layer slides at its own speed to give depth. */
 export class Backdrop {
   private layers: { a: Phaser.GameObjects.Image; b: Phaser.GameObjects.Image; k: number; y: () => number }[] = [];
   private sky: Phaser.GameObjects.Image; private shade: Phaser.GameObjects.Image;
-  constructor(s: Phaser.Scene) {
-    this.sky = s.add.image(0, 0, 'sky').setScrollFactor(0).setDepth(-100);
-    const add = (key: string, k: number, y: () => number, d: number) => { const m = () => s.add.image(0, 0, key).setOrigin(0).setScrollFactor(0).setDepth(d); this.layers.push({ a: m(), b: m(), k, y }); };
+  constructor(s: Phaser.Scene, theme: Theme = 'peaks') {
+    const hot = theme === 'volcano', p = hot ? 'v-' : '';
+    this.sky = s.add.image(0, 0, p + 'sky').setScrollFactor(0).setDepth(-100);
+    const add = (key: string, k: number, y: () => number, d: number) => { const m = () => s.add.image(0, 0, key).setOrigin(0).setScrollFactor(0).setDepth(d).setTint(hot && key === 'front' ? 0xb05a3c : 0xffffff); this.layers.push({ a: m(), b: m(), k, y }); };
     const top = () => view.top;
-    add('far', 0.12, top, -90); add('mid', 0.28, top, -80); add('near', 0.5, top, -70); add('syrup', 1.05, () => view.top + 632, -5); add('front', 1.35, () => view.h - 130, 60);
-    s.add.particles(0, 0, 'dot', { x: { min: 0, max: 1690 }, y: { min: 0, max: 960 }, lifespan: 6000, speedY: { min: -22, max: 14 }, speedX: { min: -30, max: -6 }, scale: { start: 0.45, end: 0 }, alpha: { start: 0.75, end: 0 }, tint: [0xffc2ea, 0x9ff6ff, 0xfff0a8], frequency: 110, blendMode: 'ADD' }).setScrollFactor(0).setDepth(-60);
+    add(p + 'far', 0.12, top, -90); add(p + 'mid', 0.28, top, -80); add(p + 'near', 0.5, top, -70); add(p + 'syrup', 1.05, () => view.top + 632, -5); add('front', 1.35, () => view.h - 130, 60);
+    s.add.particles(0, 0, 'dot', { x: { min: 0, max: 1690 }, y: { min: 0, max: 960 }, lifespan: 6000, speedY: hot ? { min: -95, max: -25 } : { min: -22, max: 14 }, speedX: { min: -30, max: -6 }, scale: { start: 0.45, end: 0 }, alpha: { start: 0.75, end: 0 }, tint: hot ? [0xffb52e, 0xff7a3a, 0xfff0a8] : [0xffc2ea, 0x9ff6ff, 0xfff0a8], frequency: hot ? 60 : 110, blendMode: 'ADD' }).setScrollFactor(0).setDepth(-60);
     this.shade = s.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(70);
     this.fit();
   }

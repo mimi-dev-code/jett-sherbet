@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-1.3.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.4.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,13 +18,13 @@
 
 </div>
 
-## 🆕 What's new in v1.3
+## 🆕 What's new in v1.4
 
-- A **Found a bug?** button, and forms for reporting bugs and sharing ideas
-- The game now **fills the whole screen** on phones, tablets and computers
-- Three new heroes, including **two wizards with magic wands** and aim assist
-- **4 hearts** for the boss fight
-- A new app icon, and the version number on the title screen
+- 🌋 **Level 2: The Cocoa Volcano**, with moving platforms and caramel geysers
+- 👑 A new boss: **King Mallowmaw**
+- 🫧 **Power-ups**: Bubble Shield and Star Magnet
+- 🏅 **Medals** for collecting stars, and a level select screen
+- 🎵 **New music**
 
 See the [changelog](CHANGELOG.md) for every update.
 
@@ -72,7 +72,11 @@ every hero, and everyone goes flat for a moment afterwards.
 
 ## 🍬 World 1: Candy World
 
-Race across the **Sugar Peaks**, over cake cliffs, wafer platforms and bouncy jellies.
+<div align="center"><img src="docs/screenshots/levels.jpg" alt="Choose a level: The Sugar Peaks or The Cocoa Volcano" width="100%"></div>
+
+### Level 1: The Sugar Peaks
+
+Race over cake cliffs, wafer platforms and bouncy jellies.
 
 - 🐻 **Gummies**: grumpy bears on patrol. Slash them, or jump on their heads.
 - 🍋 **Sours**: spiky flying sweets with a terrible attitude.
@@ -82,7 +86,26 @@ Race across the **Sugar Peaks**, over cake cliffs, wafer platforms and bouncy je
 
 <div align="center"><img src="docs/screenshots/sugar-peaks.jpg" alt="Jett leaping through the Sugar Peaks" width="85%"></div>
 
-## 🍪 The boss: Lord Gingerdread
+### Level 2: The Cocoa Volcano
+
+Chocolate mountains, rivers of hot caramel, and a cookie moon with a bite taken out of it.
+
+- 🟫 **Moving platforms**: time your jump
+- 🌋 **Caramel geysers**: when the vent bubbles, get out of the way
+- 🍡 **Mallows**: marshmallows that hop. Run underneath, or bop them on the way down
+- 🔥 **Cinders**: flying lumps of burnt cocoa
+
+<div align="center"><img src="docs/screenshots/volcano.jpg" alt="Jett in a bubble shield, dodging a caramel geyser" width="85%"></div>
+
+### Power-ups and medals
+
+| | |
+|---|---|
+| 🫧 **Bubble Shield** | Blocks one hit |
+| 🧲 **Star Magnet** | Pulls stars towards you for 12 seconds |
+| 🥉🥈🥇 **Medals** | Collect 35%, 65% or 90% of the stars in a level |
+
+## 🍪 Boss 1: Lord Gingerdread
 
 > *He was baked to rule. He was left in the oven too long.*
 
@@ -101,6 +124,28 @@ His crown is burnt sugar, and his weapon is a **candy cane sharpened into a spea
 | **Biscuit Slam** (only when furious) | He squashes down low | Move, then jump over the icing waves |
 
 At half health he gets **furious** and faster, but a heart appears too.
+
+</details>
+
+## 👑 Boss 2: King Mallowmaw
+
+> *Too big for the campfire. Too angry for hot chocolate.*
+
+A giant toasted marshmallow, filled with molten caramel and armed with an enormous **toasting fork**.
+
+<div align="center"><img src="docs/screenshots/mallowmaw.jpg" alt="King Mallowmaw on fire, with forks about to fall" width="85%"></div>
+
+<details>
+<summary><b>🤫 Stuck? Open this for his secrets</b></summary>
+
+| Attack | The warning | What to do |
+|---|---|---|
+| **Fork Jab** | He pulls his fork back | Run away from him |
+| **Royal Bounce** | He squashes down | Keep out from under him and jump the waves. After three bounces he goes **splat**, and hits do **double damage** |
+| **Caramel Spit** | He leans back | Stand between the blobs, and don't step in the puddles |
+| **Falling Forks** | Glowing circles on the floor | Get out of the circles |
+
+At half health he catches **fire** and calls two Mallows to help, but a heart appears too.
 
 </details>
 
@@ -155,17 +200,19 @@ npm install
 npm run dev
 ```
 
-Open the link it shows you. Add `?play&boss` to the end to jump straight to Lord Gingerdread.
+Open the link it shows you. Add `?play&boss` to the end to jump straight to Lord Gingerdread, or
+`?play&boss&level=2` for King Mallowmaw.
 
 ## 🗺️ The quest so far
 
 - [x] Jett Sherbet, with the lollipop blade and Pop Dash
 - [x] World 1: Candy World
 - [x] Lord Gingerdread boss fight
+- [x] Level 2: The Cocoa Volcano, and King Mallowmaw
+- [x] Power-ups, medals and level select
 - [x] Four heroes, with wands and aim assist
 - [x] Checkpoints, best times and touch controls
 - [ ] World 2: **???**
-- [ ] A map for choosing worlds
 - [ ] Even more heroes, more villains, more pieces of the star
 
 ## 🛠️ How it's made
@@ -179,10 +226,11 @@ the music and sound effects are made live while you play.
 | `src/heroes.ts` | Every hero's speed, jump, power, pros and cons |
 | `src/aim.ts` | Aim assist |
 | `src/view.ts` | Makes the game fit any screen |
-| `src/level.ts` | The level map |
+| `src/level.ts` | The level maps |
 | `src/art.ts` | Paints all the pictures |
 | `src/rigs.ts` | Makes Jett and Gingerdread move |
-| `src/boss.ts` | The boss's brain |
+| `src/boss.ts`, `src/mallowmaw.ts` | The bosses' brains |
+| `src/volcano.ts` | Paints the Cocoa Volcano |
 | `src/game.ts` | Runs the game |
 | `src/audio.ts` | Music and sound effects |
 | `tests/` | Checks the movement, and that every platform can be reached |

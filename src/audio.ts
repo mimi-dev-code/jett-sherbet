@@ -5,7 +5,8 @@ let muted = false;
 let timer = 0;
 let step = 0;
 let nextAt = 0;
-let mood: 'calm' | 'boss' = 'calm';
+export type Tune = 'menu' | 'peaks' | 'gingerdread' | 'volcano' | 'mallowmaw';
+let tune: Tune = 'menu';
 
 export function unlock(): void {
   if (!ctx) {
@@ -57,28 +58,52 @@ export const sfx = {
   check: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'triangle', 0.18, 1, ctx ? ctx.currentTime + i * 0.08 : 0)),
   slam: () => { tone(90, 0.5, 'sine', 0.7, 0.35); noise(0.35, 0.6, 300); },
   warn: () => tone(880, 0.12, 'square', 0.08, 1.4),
+  geyser: () => { noise(0.7, 0.35, 700); tone(110, 0.6, 'sawtooth', 0.1, 2.4); },
+  power: () => [392, 523, 659, 880, 1047].forEach((f, i) => tone(f, 0.2, 'square', 0.07, 1, ctx ? ctx.currentTime + i * 0.05 : 0)),
   win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.4, 'triangle', 0.22, 1, ctx ? ctx.currentTime + i * 0.13 : 0)),
 };
 
-const CALM = [[261.6, 329.6, 392, 493.9], [220, 261.6, 329.6, 392], [174.6, 220, 261.6, 329.6], [196, 246.9, 293.7, 392]];
-const BOSS = [[146.8, 174.6, 220, 277.2], [146.8, 174.6, 233.1, 293.7], [130.8, 164.8, 196, 233.1], [110, 138.6, 164.8, 220]];
+/**
+ * A tune is four bars of sixteen steps. Notes are semitones above the root; a dot is a rest.
+ * lead is the melody, bass and kick say which steps they play on.
+ */
+interface Song { step: number; root: number; chords: number[][]; lead: string[]; voice: OscillatorType; vol: number; bass: number[]; bassVoice: OscillatorType; arp: number[]; kick: number[]; snare: number[]; hat: number }
+const SONGS: Record<Tune, Song> = {
+  // dreamy and slow
+  menu: { step: 0.2, root: 261.6, chords: [[0, 4, 7, 11], [-3, 0, 4, 7], [-7, -3, 0, 4], [-5, -1, 2, 5]], voice: 'sine', vol: 0.13, bassVoice: 'triangle', bass: [0, 8], arp: [2, 4, 6, 10, 12, 14], kick: [0], snare: [], hat: 0,
+    lead: ['7 . . . 11 . . 12 11 . 7 . 4 . . .', '9 . . . 7 . . 4 7 . . . . . . .', '9 . . . 12 . . 14 16 . 14 . 12 . . .', '11 . . . 14 . . 12 11 . . . 7 . . .'] },
+  // bright and bouncy
+  peaks: { step: 0.17, root: 261.6, chords: [[0, 4, 7, 11], [-3, 0, 4, 7], [-7, -3, 0, 4], [-5, -1, 2, 7]], voice: 'triangle', vol: 0.1, bassVoice: 'triangle', bass: [0, 6, 8, 14], arp: [0, 3, 6, 8, 11, 14], kick: [0, 4, 8, 12], snare: [4, 12], hat: 2,
+    lead: ['12 . . 11 12 . 7 . . . 4 . 7 . . .', '9 . . 7 9 . 12 . . . 9 . 7 . . .', '9 . . 12 16 . 14 . 12 . . . 9 . . .', '11 . 12 . 14 . . . 11 . . . 7 . . .'] },
+  // urgent
+  gingerdread: { step: 0.13, root: 293.7, chords: [[0, 3, 7, 11], [0, 3, 8, 12], [-2, 2, 5, 8], [-5, -1, 2, 7]], voice: 'square', vol: 0.045, bassVoice: 'sawtooth', bass: [0, 2, 4, 6, 8, 10, 12, 14], arp: [0, 3, 6, 11], kick: [0, 4, 8, 12], snare: [4, 12], hat: 2,
+    lead: ['12 . . 11 12 . . . 15 . 14 . 12 . . .', '12 . . 11 12 . . . 20 . 19 . 15 . . .', '14 . . 12 14 . . . 17 . 15 . 14 . . .', '11 . 14 . 19 . 17 . 14 . 11 . 7 . . .'] },
+  // a rolling, mysterious groove for the volcano
+  volcano: { step: 0.15, root: 220, chords: [[0, 3, 7, 10], [-4, 0, 3, 7], [-9, -5, 0, 3], [-2, 2, 5, 8]], voice: 'triangle', vol: 0.13, bassVoice: 'sawtooth', bass: [0, 3, 6, 8, 11, 14], arp: [2, 5, 10, 13], kick: [0, 6, 8, 14], snare: [4, 12], hat: 1,
+    lead: ['12 . 15 . 19 . . 17 15 . . . 12 . 15 .', '20 . . 19 17 . 15 . 17 . . . . . . .', '19 . . . 15 . 17 . 19 . 22 . 24 . . .', '22 . . 20 19 . 17 . 14 . . . 11 . . .'] },
+  // a giant, stomping march that gets silly at the end of each line
+  mallowmaw: { step: 0.125, root: 146.8, chords: [[0, 3, 7, 12], [0, 3, 6, 12], [-4, 0, 3, 8], [-5, -1, 2, 5]], voice: 'sawtooth', vol: 0.06, bassVoice: 'square', bass: [0, 4, 8, 12, 14], arp: [2, 6, 10, 14], kick: [0, 3, 8, 11], snare: [4, 12, 15], hat: 1,
+    lead: ['12 . 12 . 15 . 12 . 18 . 17 . 15 . . .', '12 . 12 . 15 . 12 . 21 . 20 . 18 . 15 .', '20 . 19 . 20 . 24 . 20 . 15 . 12 . . .', '19 . 18 19 . 18 19 . 23 . 19 . 14 11 7 .'] },
+};
+const hz = (root: number, semis: number) => root * 2 ** (semis / 12);
 function schedule(): void {
   if (!ctx) return;
   if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05;
   while (nextAt < ctx.currentTime + 0.25) {
-    const boss = mood === 'boss', len = boss ? 0.13 : 0.17, chord = (boss ? BOSS : CALM)[Math.floor(step / 16) % 4], s = step % 16;
-    if (s % 8 === 0) tone(chord[0] / 2, len * 6, 'triangle', 0.22, 1, nextAt);
-    if (boss && s % 4 === 2) tone(chord[0] / 2, len * 1.5, 'sawtooth', 0.07, 1, nextAt);
-    if ([0, 3, 6, 8, 11, 14].includes(s)) tone(chord[(s * 3 + Math.floor(step / 16)) % 4] * 2, len * 2.4, boss ? 'square' : 'sine', boss ? 0.035 : 0.09, 1, nextAt);
-    if (s % 4 === 0) tone(boss ? 120 : 100, 0.12, 'sine', 0.3, 0.4, nextAt);
-    if (s % 8 === 4) noise(0.1, 0.16, 1800, nextAt);
-    if (s % 2 === 1) noise(0.03, 0.07, 8000, nextAt);
-    nextAt += len;
-    step++;
+    const t = SONGS[tune], bar = Math.floor(step / 16), s = step % 16, chord = t.chords[bar % 4], at = nextAt, L = t.step;
+    if (t.bass.includes(s)) tone(hz(t.root, chord[0]) / (t.root > 200 ? 4 : 2), L * 1.9, t.bassVoice, t.bassVoice === 'triangle' ? 0.24 : 0.08, 1, at);
+    if (t.arp.includes(s)) tone(hz(t.root, chord[(s * 3 + bar) % 4]) * 2, L * 2, 'sine', 0.06, 1, at);
+    const n = t.lead[bar % 4].split(' ')[s];
+    // the melody rests every third time round, so it never gets tiring
+    if (n !== '.' && Math.floor(bar / 4) % 3 !== 2) tone(hz(t.root, Number(n)), L * 2.6, t.voice, t.vol, 1, at);
+    if (t.kick.includes(s)) tone(125, 0.13, 'sine', 0.32, 0.35, at);
+    if (t.snare.includes(s)) noise(0.11, 0.17, 1800, at);
+    if (t.hat && s % t.hat === 0) noise(0.03, s % 4 === 2 ? 0.09 : 0.045, 8000, at);
+    nextAt += L; step++;
   }
 }
-export function music(m: 'calm' | 'boss'): void {
-  if (mood !== m) step = 0;
-  mood = m;
+export function music(m: Tune): void {
+  if (tune !== m) step = 0;
+  tune = m;
   if (!timer) timer = window.setInterval(schedule, 80);
 }

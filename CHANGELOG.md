@@ -1,5 +1,14 @@
 # What's new
 
+## v1.4.0: The Cocoa Volcano
+- **Level 2: The Cocoa Volcano**, with moving platforms and caramel geysers
+- New boss: **King Mallowmaw**, a giant toasted marshmallow with a toasting fork
+- New enemies: hopping **Mallows** and flying **Cinders**
+- Power-ups: **Bubble Shield** and **Star Magnet**
+- Bronze, silver and gold **medals**
+- A **level select** screen that remembers your best scores
+- **New music** for the menus, the volcano and King Mallowmaw, and melodies for Level 1
+
 ## v1.3.0: Tell me about bugs
 - A **Found a bug?** button on the title screen
 - Simple forms for reporting bugs and sharing ideas
