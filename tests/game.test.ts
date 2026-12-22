@@ -8,7 +8,7 @@ const under = (l: L.Level, x: number, y: number) => l.ground.some((g) => g.y ===
 
 describe.each(L.LEVELS)('level $name', (l) => {
   it('can be finished, and every platform can be reached', () => {
-    expect(L.reachable(l).size).toBe(L.surfaces(l).length);
+    expect(L.reachable(l).size).toBe(L.nodes(l).length);
   });
   it('assumes less jumping power than the physics gives', () => {
     const h = (MOVE.jump ** 2 + MOVE.doubleJump ** 2) / (2 * MOVE.gravity) / TILE;
@@ -16,10 +16,10 @@ describe.each(L.LEVELS)('level $name', (l) => {
     expect((MOVE.speed * (2 * MOVE.jump)) / MOVE.gravity / TILE).toBeGreaterThan(7);
   });
   it('can cross every main gap without double jump, so being flat never traps you', () => {
-    const main = L.surfaces(l).sort((a, b) => a.x - b.x);
+    const main = L.nodes(l).sort((a, b) => a.x - b.x);
     for (let i = 1; i < l.ground.length; i++) {
       const g = l.ground[i];
-      expect(main.some((s) => s.x < g.x && s.y - g.y <= 3 && g.x - (s.x + s.w) <= 5)).toBe(true);
+      expect(main.some((s) => s.x < g.x && s.hi - g.y <= 3 && g.x - (s.x + s.w) <= 5)).toBe(true);
     }
   });
   it('puts foes, spikes, jellies and checkpoints on solid ground', () => {

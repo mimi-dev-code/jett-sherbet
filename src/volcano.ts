@@ -63,6 +63,17 @@ export function volcanoArt(s: Phaser.Scene): void {
     // giant chocolate chips
     for (let i = 0; i < 24; i++) { const x = (i / 24) * LW + r() * 60, q = 46 + r() * 60; wrap(c, x, q + 8, () => { c.beginPath(); c.moveTo(-q, 722); c.quadraticCurveTo(-q * 0.9, 722 - q * 0.55, -q * 0.22, 722 - q * 0.95); c.quadraticCurveTo(q * 0.05, 722 - q * 1.3, q * 0.12, 722 - q * 0.95); c.quadraticCurveTo(q * 0.9, 722 - q * 0.55, q, 722); c.closePath(); c.fillStyle = lin(c, -q, 0, q, 0, i % 3 ? '#a5524a' : '#ffe0c0', i % 3 ? '#5c2434' : '#d8967a', i % 3 ? '#2a0e24' : '#7a3a4a'); c.fill(); oval(c, -q * 0.36, 722 - q * 0.5, q * 0.06, q * 0.2, 0.7, 'rgba(255,220,190,.5)'); }); }
   });
+  // a sea of toasty clouds that you climb through
+  tex(s, 'v-cloud', LW, 420, 1, (c) => {
+    const r = rng(52);
+    for (const [col, y0, q0] of [['rgba(150,60,110,.55)', 150, 62], ['rgba(235,120,120,.6)', 215, 56], ['rgba(255,196,160,.8)', 285, 50]] as const) for (let i = 0; i < 46; i++) { const x = (i / 46) * LW + r() * 40, q = q0 * (0.6 + r() * 0.7), y = y0 + r() * 46; wrap(c, x, q, () => { circle(c, 0, y, q, col); }); }
+    c.globalCompositeOperation = 'destination-in'; c.fillStyle = lin(c, 0, 40, 0, 420, 'rgba(0,0,0,.2)', '#000', '#000', 'rgba(0,0,0,0)'); c.fillRect(0, 0, LW, 420);
+  });
+  tex(s, 'beam', 128, 256, 1, (c) => {
+    c.fillStyle = lin(c, 0, 0, 128, 0, 'rgba(255,255,255,.95)', 'rgba(255,120,220,.5)', 'rgba(130,240,255,.28)', 'rgba(255,120,220,.5)', 'rgba(255,255,255,.95)'); c.fillRect(0, 0, 128, 256);
+  });
+  tex(s, 'chevron', 90, 50, SS, (c) => { c.strokeStyle = '#fff'; c.lineWidth = 9; c.beginPath(); c.moveTo(10, 40); c.lineTo(45, 12); c.lineTo(80, 40); c.stroke(); });
+  tex(s, 'flood', 1280, 90, 1, (c) => { c.fillStyle = lin(c, 0, 0, 0, 90, '#fff6b8', '#ffb52e', '#f2701e'); c.beginPath(); c.moveTo(0, 90); for (let x = 0; x <= 1280; x += 8) c.lineTo(x, 13 + Math.sin(x / 38) * 6 + Math.sin(x / 17) * 3); c.lineTo(1280, 90); c.fill(); c.strokeStyle = '#fffde8'; c.lineWidth = 4; c.beginPath(); for (let x = 0; x <= 1280; x += 8) c.lineTo(x, 14 + Math.sin(x / 38) * 6 + Math.sin(x / 17) * 3); c.stroke(); });
   tex(s, 'v-syrup', LW, 270, 1, (c) => {
     const wave = (x: number) => 16 + Math.sin((x / LW) * TAU * 12) * 6 + Math.sin((x / LW) * TAU * 5) * 4;
     c.fillStyle = lin(c, 0, 8, 0, 270, '#fff0a0', '#ffb52e', '#f2701e', '#a82a1a'); c.beginPath(); c.moveTo(0, 270); for (let x = 0; x <= LW; x += 8) c.lineTo(x, wave(x)); c.lineTo(LW, 270); c.fill();

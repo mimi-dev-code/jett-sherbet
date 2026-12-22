@@ -196,12 +196,12 @@ function backgrounds(s: Phaser.Scene): void {
 
 const SPRINKLES = ['#7df3ff', '#ffe66b', '#ffffff', '#a98bff', '#8dffb0', '#ff5f8f'];
 /** A slab of layered cake with dripping icing. Drawn 12px taller than its solid part for the icing. */
-export function groundTex(s: Phaser.Scene, key: string, w: number, h: number, seed: number, theme: Theme = 'peaks'): void {
+export function groundTex(s: Phaser.Scene, key: string, w: number, h: number, seed: number, theme: Theme = 'peaks', island = false): void {
   const hot = theme === 'volcano';
   tex(s, key, w + 16, h + 12, 1, (c) => {
     const r = rng(seed);
     c.translate(8, 12);
-    c.save(); c.beginPath(); c.roundRect(0, 0, w, h + 40, 16); c.clip();
+    c.save(); c.beginPath(); c.roundRect(0, 0, w, island ? h : h + 40, island ? 34 : 16); c.clip();
     c.fillStyle = lin(c, 0, 0, 0, h, ...(hot ? ['#5a2a3a', '#3a1830', '#1e0c22'] : ['#8a4a3c', '#5f2b38', '#351534'])); c.fillRect(0, 0, w, h);
     for (let i = 0; i < w * h / 500; i++) circle(c, r() * w, r() * h, 1 + r() * 3, r() > 0.5 ? 'rgba(30,8,24,.28)' : 'rgba(255,190,150,.13)');
     for (let y = 74; y < h; y += 78) {
@@ -349,14 +349,15 @@ export function paintAll(s: Phaser.Scene): void { backgrounds(s); heroArt(s); mo
 
 /** The parallax sky: each layer slides at its own speed to give depth. */
 export class Backdrop {
-  private layers: { a: Phaser.GameObjects.Image; b: Phaser.GameObjects.Image; k: number; y: () => number }[] = [];
+  private layers: { a: Phaser.GameObjects.Image; b: Phaser.GameObjects.Image; k: number; y: () => number; lift: number }[] = [];
   private sky: Phaser.GameObjects.Image; private shade: Phaser.GameObjects.Image;
   constructor(s: Phaser.Scene, theme: Theme = 'peaks') {
     const hot = theme === 'volcano', p = hot ? 'v-' : '';
     this.sky = s.add.image(0, 0, p + 'sky').setScrollFactor(0).setDepth(-100);
-    const add = (key: string, k: number, y: () => number, d: number) => { const m = () => s.add.image(0, 0, key).setOrigin(0).setScrollFactor(0).setDepth(d).setTint(hot && key === 'front' ? 0xb05a3c : 0xffffff); this.layers.push({ a: m(), b: m(), k, y }); };
+    const add = (key: string, k: number, y: () => number, d: number, lift: number) => { const m = () => s.add.image(0, 0, key).setOrigin(0).setScrollFactor(0).setDepth(d).setTint(hot && key === 'front' ? 0xb05a3c : 0xffffff); this.layers.push({ a: m(), b: m(), k, y, lift }); };
     const top = () => view.top;
-    add(p + 'far', 0.12, top, -90); add(p + 'mid', 0.28, top, -80); add(p + 'near', 0.5, top, -70); add(p + 'syrup', 1.05, () => view.top + 632, -5); add('front', 1.35, () => view.h - 130, 60);
+    add(p + 'far', 0.12, top, -90, 0.06); add(p + 'mid', 0.28, top, -80, 0.12); add(p + 'near', 0.5, top, -70, 0.22); add(p + 'syrup', 1.05, () => view.top + 632, -5, 1); add('front', 1.35, () => view.h - 130, 60, 1.35);
+    if (hot) add('v-cloud', 0.36, () => view.top - 420, -65, 0.36);
     s.add.particles(0, 0, 'dot', { x: { min: 0, max: 1690 }, y: { min: 0, max: 960 }, lifespan: 6000, speedY: hot ? { min: -95, max: -25 } : { min: -22, max: 14 }, speedX: { min: -30, max: -6 }, scale: { start: 0.45, end: 0 }, alpha: { start: 0.75, end: 0 }, tint: hot ? [0xffb52e, 0xff7a3a, 0xfff0a8] : [0xffc2ea, 0x9ff6ff, 0xfff0a8], frequency: hot ? 60 : 110, blendMode: 'ADD' }).setScrollFactor(0).setDepth(-60);
     this.shade = s.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(70);
     this.fit();
@@ -367,7 +368,10 @@ export class Backdrop {
     this.shade.setDisplaySize(view.w, view.h);
     for (const l of this.layers) l.a.y = l.b.y = l.y();
   }
-  update(scroll: number, time: number): void {
+  /** scrollY is how high the camera has climbed: far things drop away slowly, near things quickly. */
+  update(scroll: number, time: number, scrollY = -view.top): void {
+    const rise = -(scrollY + view.top);
+    for (const l of this.layers) l.a.y = l.b.y = l.y() + rise * l.lift;
     this.layers.forEach((l, i) => { const x = -((((scroll * l.k + (i === 3 ? time * 40 : 0)) % LW) + LW) % LW); l.a.x = x; l.b.x = x + LW; });
   }
 }

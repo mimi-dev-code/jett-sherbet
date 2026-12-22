@@ -1,5 +1,12 @@
 # What's new
 
+## v1.5.0: Up, up and away
+- **The Cocoa Volcano is a whole new map**: climb the mountain, cross islands above the clouds, then drop all the way down
+- **Fizz Beams** that float you upwards, including ones that flicker on and off
+- A **lift** that carries you up and down
+- **King Mallowmaw has four new attacks**: Marshmallow Roll, Balloon Bomber, Caramel Flood and Fork Storm
+- Fizz Beams switch on in his arena when you need to get off the floor
+
 ## v1.4.0: The Cocoa Volcano
 - **Level 2: The Cocoa Volcano**, with moving platforms and caramel geysers
 - New boss: **King Mallowmaw**, a giant toasted marshmallow with a toasting fork

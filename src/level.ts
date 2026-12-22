@@ -1,13 +1,16 @@
 /** Every level. All positions are in tiles; y counts down from the top (15 rows). */
-export interface Surface { x: number; w: number; y: number }
-/** A platform that slides sideways: dx is how far it travels. */
-export interface Mover extends Surface { dx: number }
+/** Somewhere solid to stand. With h it is a floating island that many tiles thick; without, it goes all the way down. */
+export interface Surface { x: number; w: number; y: number; h?: number }
+/** A platform that slides: dx tiles sideways, or dy tiles up (negative) and down. */
+export interface Mover extends Surface { dx?: number; dy?: number }
+/** A Fizz Beam floats you from y0 up to y1. Pulsing beams switch off now and then; boss beams wait for the boss. */
+export interface Beam { x: number; w: number; y0: number; y1: number; pulse?: boolean; boss?: boolean }
 export interface Spot { x: number; y: number }
 export interface Foe { kind: 'gummy' | 'mallow' | 'sour' | 'cinder'; x: number; y: number; range: number }
 export type Theme = 'peaks' | 'volcano';
 export interface Level {
   id: string; name: string; about: string; theme: Theme; boss: 'gingerdread' | 'mallowmaw'; bossName: string; won: string; piece: string;
-  ground: Surface[]; platforms: Surface[]; movers: Mover[]; jellies: Spot[]; spikes: Surface[]; geysers: Spot[]; checkpoints: Spot[]; foes: Foe[]; hearts: Spot[]; powerups: ({ kind: 'shield' | 'magnet' } & Spot)[];
+  ground: Surface[]; platforms: Surface[]; movers: Mover[]; beams: Beam[]; /** the highest row the camera may show */ top: number; jellies: Spot[]; spikes: Surface[]; geysers: Spot[]; checkpoints: Spot[]; foes: Foe[]; hearts: Spot[]; powerups: ({ kind: 'shield' | 'magnet' } & Spot)[];
 }
 /** Every level is this long and ends in a boss arena exactly one screen wide. */
 export const LEVEL_W = 181;
@@ -37,32 +40,41 @@ export const LEVELS: Level[] = [
   { kind: 'sour', x: 110, y: 7, range: 3 }, { kind: 'gummy', x: 129, y: 12, range: 1 }, { kind: 'sour', x: 138, y: 8, range: 3 },
 ],
     hearts: [{ x: 76, y: 2 }, { x: 113.5, y: 4 }, { x: 145, y: 10.5 }],
-    movers: [], geysers: [], powerups: [{ kind: 'magnet', x: 59, y: 8.5 }, { kind: 'shield', x: 103, y: 9.5 }],
+    movers: [], beams: [], top: 0, geysers: [], powerups: [{ kind: 'magnet', x: 59, y: 8.5 }, { kind: 'shield', x: 103, y: 9.5 }],
   },
   {
-    id: 'volcano', name: 'THE COCOA VOLCANO', about: 'Hot caramel and moving platforms', theme: 'volcano', boss: 'mallowmaw', bossName: 'KING MALLOWMAW', won: 'MALLOWMAW MELTED!', piece: 'second',
+    id: 'volcano', name: 'THE COCOA VOLCANO', about: 'Climb to the summit, then drop!', theme: 'volcano', boss: 'mallowmaw', bossName: 'KING MALLOWMAW', won: 'MALLOWMAW MELTED!', piece: 'second',
+    top: -34,
     ground: [
-      { x: 0, w: 18, y: 12 }, { x: 22, w: 12, y: 11 }, { x: 44, w: 14, y: 10 }, { x: 62, w: 10, y: 12 }, { x: 76, w: 12, y: 9 },
-      { x: 105, w: 16, y: 11 }, { x: 125, w: 12, y: 12 }, { x: 141, w: 40, y: 12 },
+      { x: 0, w: 18, y: 12 }, { x: 21, w: 12, y: 11 },
+      // up the mountain
+      { x: 39, w: 15, y: -2 }, { x: 58, w: 13, y: -16 },
+      // islands above the clouds
+      { x: 77, w: 7, y: -20, h: 3 }, { x: 90, w: 8, y: -25, h: 3 },
+      // and all the way back down
+      { x: 101, w: 12, y: -14 }, { x: 115, w: 5, y: -9, h: 2 }, { x: 121, w: 4, y: -4, h: 2 }, { x: 114, w: 5, y: 1, h: 2 },
+      { x: 126, w: 11, y: 4 }, { x: 141, w: 40, y: 12 },
     ],
     platforms: [
-      { x: 9, w: 3, y: 9 }, { x: 13, w: 3, y: 7 }, { x: 25, w: 4, y: 8 }, { x: 30, w: 3, y: 5 }, { x: 48, w: 4, y: 7 }, { x: 53, w: 3, y: 4 },
-      { x: 65, w: 3, y: 9 }, { x: 69, w: 3, y: 7 }, { x: 73, w: 2, y: 10 }, { x: 80, w: 4, y: 6 }, { x: 108, w: 4, y: 8 }, { x: 114, w: 3, y: 6 }, { x: 130, w: 3, y: 9 },
-      { x: 154, w: 4, y: 9 }, { x: 169, w: 4, y: 9 },
+      { x: 9, w: 3, y: 9 }, { x: 25, w: 4, y: 8 }, { x: 29, w: 3, y: 5 }, { x: 46, w: 4, y: -5 }, { x: 41, w: 4, y: -8 }, { x: 47, w: 4, y: -11 },
+      { x: 62, w: 4, y: -19 }, { x: 105, w: 3, y: -17 }, { x: 130, w: 3, y: 1 }, { x: 154, w: 4, y: 9 }, { x: 169, w: 4, y: 9 },
     ],
-    movers: [{ x: 35, w: 3, y: 10, dx: 5 }, { x: 89, w: 3, y: 10, dx: 4 }, { x: 97, w: 3, y: 9, dx: 4 }],
-    jellies: [{ x: 28, y: 11 }, { x: 118, y: 11 }],
-    spikes: [{ x: 55, w: 2, y: 10 }, { x: 82, w: 2, y: 9 }, { x: 112, w: 2, y: 11 }],
-    geysers: [{ x: 51, y: 10 }, { x: 64, y: 12 }, { x: 69, y: 12 }, { x: 85, y: 9 }, { x: 110, y: 11 }, { x: 133, y: 12 }],
-    checkpoints: [{ x: 46, y: 10 }, { x: 78, y: 9 }, { x: 106, y: 11 }, { x: 127, y: 12 }, { x: 143, y: 12 }],
+    movers: [{ x: 53, w: 3, y: -11, dy: -6 }],
+    beams: [
+      { x: 34.7, w: 2.6, y0: 14, y1: -4 }, { x: 72.7, w: 2.6, y0: -9, y1: -22 }, { x: 85.7, w: 2.6, y0: -15, y1: -27, pulse: true },
+      { x: 160, w: 2.4, y0: 12, y1: 4, boss: true }, { x: 164.6, w: 2.4, y0: 12, y1: 4, boss: true },
+    ],
+    jellies: [{ x: 116, y: 1 }],
+    spikes: [{ x: 14, w: 2, y: 12 }, { x: 135, w: 1, y: 4 }],
+    geysers: [{ x: 31, y: 11 }, { x: 52, y: -2 }, { x: 68, y: -16 }, { x: 110, y: -14 }],
+    checkpoints: [{ x: 41, y: -2 }, { x: 60, y: -16 }, { x: 103, y: -14 }, { x: 127, y: 4 }, { x: 143, y: 12 }],
     foes: [
-      { kind: 'mallow', x: 11, y: 12, range: 2 }, { kind: 'cinder', x: 20, y: 8, range: 3 }, { kind: 'mallow', x: 25, y: 11, range: 2 }, { kind: 'cinder', x: 39, y: 6, range: 3 },
-      { kind: 'mallow', x: 50, y: 10, range: 2 }, { kind: 'cinder', x: 60, y: 7, range: 3 }, { kind: 'mallow', x: 67, y: 12, range: 2 }, { kind: 'cinder', x: 74, y: 5, range: 2 },
-      { kind: 'mallow', x: 86, y: 9, range: 1 }, { kind: 'cinder', x: 96, y: 5, range: 3 }, { kind: 'mallow', x: 116, y: 11, range: 1 }, { kind: 'cinder', x: 123, y: 7, range: 3 },
-      { kind: 'mallow', x: 130, y: 12, range: 1 }, { kind: 'cinder', x: 138, y: 8, range: 3 },
+      { kind: 'mallow', x: 10, y: 12, range: 2 }, { kind: 'cinder', x: 19.5, y: 8, range: 2 }, { kind: 'mallow', x: 25, y: 11, range: 2 }, { kind: 'mallow', x: 47, y: -2, range: 2 },
+      { kind: 'cinder', x: 45, y: -13, range: 3 }, { kind: 'mallow', x: 65, y: -16, range: 2 }, { kind: 'cinder', x: 80.5, y: -23, range: 2 }, { kind: 'mallow', x: 94, y: -25, range: 2 },
+      { kind: 'mallow', x: 107, y: -14, range: 2 }, { kind: 'cinder', x: 118, y: -12, range: 3 }, { kind: 'cinder', x: 124, y: 0, range: 2 }, { kind: 'mallow', x: 131, y: 4, range: 2 }, { kind: 'cinder', x: 139, y: 7, range: 2 },
     ],
-    powerups: [{ kind: 'shield', x: 31.5, y: 9.5 }, { kind: 'magnet', x: 63, y: 9 }, { kind: 'shield', x: 107.5, y: 9.5 }],
-    hearts: [{ x: 54.5, y: 3 }, { x: 115.5, y: 5 }, { x: 145, y: 10.5 }],
+    powerups: [{ kind: 'shield', x: 42.5, y: -9.5 }, { kind: 'magnet', x: 79, y: -21.5 }, { kind: 'shield', x: 118, y: -0.5 }],
+    hearts: [{ x: 30.5, y: 4 }, { x: 96.5, y: -26 }, { x: 145, y: 10.5 }],
   },
 ];
 export const levelById = (id: string | null | undefined): Level => LEVELS.find((l) => l.id === id) ?? LEVELS[Number(id) - 1] ?? LEVELS[0];
@@ -71,26 +83,35 @@ export const levelById = (id: string | null | undefined): Level => LEVELS.find((
 export function stars(l: Level): Spot[] {
   const out: Spot[] = [];
   for (const p of l.platforms) if (p.x < ARENA.x) for (let i = 0; i < p.w; i++) out.push({ x: p.x + i + 0.5, y: p.y - 1 });
-  for (const m of l.movers) for (let i = 0; i < 4; i++) out.push({ x: m.x + m.w / 2 + (m.dx * i) / 3, y: m.y - 2 });
+  for (const m of l.movers) for (let i = 0; i < 4; i++) out.push({ x: m.x + m.w / 2 + ((m.dx ?? 0) * i) / 3, y: m.y - 2 + ((m.dy ?? 0) * i) / 3 });
+  for (const b of l.beams) if (!b.boss) for (let y = b.y0 - 5; y > b.y1; y -= 2.5) out.push({ x: b.x + b.w / 2, y });
   for (let i = 0; i < l.ground.length - 1; i++) {
     const a = l.ground[i], b = l.ground[i + 1], x0 = a.x + a.w - 1, span = b.x + 1 - x0;
-    if (span > 8) continue;
+    if (span > 8 || span < 1 || Math.abs(a.y - b.y) > 5) continue;
     for (let k = 0; k <= 4; k++) out.push({ x: x0 + (span * k) / 4, y: Math.min(a.y, b.y) - 1.6 - Math.sin((k / 4) * Math.PI) * 1.8 });
   }
   return out;
 }
 
-/** Everywhere you can stand. A mover counts as everywhere it goes, because you can wait for it. */
-export const surfaces = (l: Level): Surface[] => [...l.ground, ...l.platforms, ...l.movers.map((m) => ({ x: m.x, w: m.w + m.dx, y: m.y }))];
+/** Somewhere to jump from and to. Things that move up and down have a lowest (y) and a highest (hi) point. */
+export interface Node { x: number; w: number; y: number; hi: number; beam?: boolean }
+export const surfaces = (l: Level): Node[] => [
+  ...[...l.ground, ...l.platforms].map((s) => ({ x: s.x, w: s.w, y: s.y, hi: s.y })),
+  // a mover counts as everywhere it goes, because you can wait for it
+  ...l.movers.map((m) => ({ x: m.x, w: m.w + (m.dx ?? 0), y: m.y, hi: m.y + (m.dy ?? 0) })),
+];
+export const nodes = (l: Level): Node[] => [...surfaces(l), ...l.beams.filter((b) => !b.boss).map((b) => ({ x: b.x, w: b.w, y: b.y0, hi: b.y1 + 1, beam: true }))];
 
 /** Cautious limits on what Jett can jump: well inside what the physics really allows. */
-export function canReach(a: Surface, b: Surface): boolean {
-  const rise = a.y - b.y;
+export function canReach(a: Node, b: Node): boolean {
   const gap = Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w));
+  // step into a beam anywhere along its height
+  if (b.beam) return gap <= 4 && a.hi <= b.y + 1 && a.y >= b.hi - 1;
+  const rise = a.hi - b.y;
   return rise <= 5 && gap <= 7 - Math.max(0, rise) * 0.6;
 }
-export function reachable(l: Level): Set<Surface> {
-  const all = surfaces(l), seen = new Set<Surface>([all[0]]), queue = [all[0]];
+export function reachable(l: Level): Set<Node> {
+  const all = nodes(l), seen = new Set<Node>([all[0]]), queue = [all[0]];
   while (queue.length) {
     const a = queue.pop()!;
     for (const b of all) if (!seen.has(b) && canReach(a, b)) { seen.add(b); queue.push(b); }

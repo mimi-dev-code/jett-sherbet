@@ -58,6 +58,7 @@ export const sfx = {
   check: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'triangle', 0.18, 1, ctx ? ctx.currentTime + i * 0.08 : 0)),
   slam: () => { tone(90, 0.5, 'sine', 0.7, 0.35); noise(0.35, 0.6, 300); },
   warn: () => tone(880, 0.12, 'square', 0.08, 1.4),
+  beam: () => { tone(300, 0.7, 'sine', 0.2, 2.6); tone(450, 0.7, 'triangle', 0.08, 2.6); },
   geyser: () => { noise(0.7, 0.35, 700); tone(110, 0.6, 'sawtooth', 0.1, 2.4); },
   power: () => [392, 523, 659, 880, 1047].forEach((f, i) => tone(f, 0.2, 'square', 0.07, 1, ctx ? ctx.currentTime + i * 0.05 : 0)),
   win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.4, 'triangle', 0.22, 1, ctx ? ctx.currentTime + i * 0.13 : 0)),

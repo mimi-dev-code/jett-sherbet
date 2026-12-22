@@ -19,7 +19,8 @@ interface Target { x: number; y: number; foe: Foe | null }
 interface Ball { img: Phaser.GameObjects.Image; vx: number; vy: number; life: number; target: Foe | 'boss' | null }
 type Prize = 'star' | 'heart' | 'shield' | 'magnet';
 interface Pickup { img: Phaser.GameObjects.Image; x: number; y: number; kind: Prize }
-interface Slider { r: Phaser.GameObjects.Rectangle; img: Phaser.GameObjects.Image; lo: number; hi: number }
+interface Slider { r: Phaser.GameObjects.Rectangle; img: Phaser.GameObjects.Image; lo: number; hi: number; up: boolean }
+interface FizzBeam { img: Phaser.GameObjects.Image; arrows: Phaser.GameObjects.Image[]; l: number; r: number; top: number; bottom: number; pulse: boolean; boss: boolean; t: number; power: number }
 interface Geyser { img: Phaser.GameObjects.Image; x: number; y: number; t: number; hot: boolean }
 interface Pads { left: boolean; right: boolean; jump: boolean; hit: boolean; pow: boolean }
 /** Touch buttons: distance in from the left or right edge, and up from the bottom. */
@@ -31,7 +32,9 @@ export class GameScene extends Phaser.Scene {
   private jumper!: Jumper; private keys!: Record<string, Phaser.Input.Keyboard.Key>; private prev!: Pads;
   private foes: Foe[] = []; private pickups: Pickup[] = []; private flags: { img: Phaser.GameObjects.Image; x: number; y: number; on: boolean }[] = [];
   private jellies: Phaser.GameObjects.Image[] = []; private emitters!: Record<string, Phaser.GameObjects.Particles.ParticleEmitter>;
-  private lv!: L.Level; private sliders: Slider[] = []; private geysers: Geyser[] = []; private bubble!: Phaser.GameObjects.Image; private shield = false; private magnet = 0;
+  private lv!: L.Level; private sliders: Slider[] = []; private geysers: Geyser[] = []; private beams: FizzBeam[] = []; private inBeam = false; private seenBeam = false;
+  /** The boss switches the arena's beams on when you need to get off the floor. */
+  bossBeams = false; private bubble!: Phaser.GameObjects.Image; private shield = false; private magnet = 0;
   private boss: BossLike | null = null; private spawn = { x: 0, y: 0 };
   private face = 1; private attackT = -1; private struck = new Set<object>(); private invuln = 0; private dashT = 0; private flatT = 0; private knock = 0;
   private hero!: HeroDef; private balls: Ball[] = []; private reticle!: Phaser.GameObjects.Image; private maxHearts: number = HERO.hearts;
@@ -44,7 +47,7 @@ export class GameScene extends Phaser.Scene {
   create(data: { hero?: string; level?: string }): void {
     this.lv = L.levelById(data.level ?? new URLSearchParams(location.search).get('level'));
     this.hero = heroById(data.hero ?? savedHero());
-    Object.assign(this, { sliders: [], geysers: [], shield: false, magnet: 0, balls: [], maxHearts: HERO.hearts, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: HERO.hearts, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
+    Object.assign(this, { sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], maxHearts: HERO.hearts, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: HERO.hearts, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
     this.prev = { left: false, right: false, jump: false, hit: false, pow: false };
     this.jumper = new Jumper();
     this.bg = new Backdrop(this, this.lv.theme);
@@ -90,16 +93,22 @@ export class GameScene extends Phaser.Scene {
       this.solids.add(r);
       if (oneWay) { const c = (r.body as Phaser.Physics.Arcade.StaticBody).checkCollision; c.down = c.left = c.right = false; }
     };
-    this.lv.ground.forEach((g, i) => { const x = g.x * T, y = g.y * T, w = g.w * T; const k = this.lv.id + '-ground' + i; groundTex(this, k, w, VIEW_H + 120 - y, i * 17 + 5, this.lv.theme); this.add.image(x - 8, y - 12, k).setOrigin(0); solid(x, y, w, 400, false); });
+    this.lv.ground.forEach((g, i) => { const x = g.x * T, y = g.y * T, w = g.w * T; const k = this.lv.id + '-ground' + i; const deep = g.h ? g.h * T : VIEW_H + 120 - y; groundTex(this, k, w, deep, i * 17 + 5, this.lv.theme, !!g.h); this.add.image(x - 8, y - 12, k).setOrigin(0); solid(x, y, w, g.h ? g.h * T : Math.max(400, deep), false); });
     this.lv.platforms.forEach((p) => { const k = this.lv.id + '-wafer' + p.w; waferTex(this, k, p.w * T, this.lv.theme); this.add.image(p.x * T - 6, p.y * T - 8, k).setOrigin(0); solid(p.x * T, p.y * T, p.w * T, 24, true); });
     this.sliders = this.lv.movers.map((m, i) => {
       const k = this.lv.id + '-wafer' + m.w, w = m.w * T; waferTex(this, k, w, this.lv.theme);
       const r = this.add.rectangle(m.x * T + w / 2, m.y * T + 12, w, 24).setVisible(false); this.physics.add.existing(r);
-      const b = r.body as Phaser.Physics.Arcade.Body, lo = r.x, hi = r.x + m.dx * T;
+      const b = r.body as Phaser.Physics.Arcade.Body, up = !!m.dy, lo = up ? r.y + m.dy! * T : r.x, hi = up ? r.y : r.x + (m.dx ?? 0) * T;
       // neighbours start at opposite ends, so the gap between them opens and closes
       if (i % 2 === 0 && i > 0) { r.x = hi; b.reset(hi, r.y); }
-      b.setImmovable(true).setVelocityX(r.x === lo ? 105 : -105); b.checkCollision.down = b.checkCollision.left = b.checkCollision.right = false;
-      return { r, img: this.add.image(r.x, m.y * T - 8, k).setOrigin(0.5, 0).setDepth(2), lo, hi };
+      b.setImmovable(true); if (up) b.setVelocityY(-110); else b.setVelocityX(r.x === lo ? 105 : -105); b.checkCollision.down = b.checkCollision.left = b.checkCollision.right = false;
+      return { r, img: this.add.image(r.x, m.y * T - 8, k).setOrigin(0.5, 0).setDepth(2), lo, hi, up };
+    });
+    this.beams = this.lv.beams.map((m, i) => {
+      const x = (m.x + m.w / 2) * T, top = m.y1 * T, bottom = m.y0 * T, h = bottom - top;
+      const img = this.add.image(x, bottom, 'beam').setOrigin(0.5, 1).setDisplaySize(m.w * T, h).setBlendMode('ADD').setDepth(1).setAlpha(0);
+      const arrows = Array.from({ length: Math.ceil(h / 110) }, () => this.add.image(x, bottom, 'chevron').setScale(0.7 / SS).setBlendMode('ADD').setDepth(2).setAlpha(0));
+      return { img, arrows, l: m.x * T, r: (m.x + m.w) * T, top, bottom, pulse: !!m.pulse, boss: !!m.boss, t: i, power: 0 };
     });
     this.geysers = this.lv.geysers.map((q, i) => { this.add.image(q.x * T, q.y * T - 2, 'vent').setOrigin(0.5, 1).setScale(1 / SS).setDepth(5); return { img: this.add.image(q.x * T, q.y * T - 8, 'geyser').setOrigin(0.5, 1).setScale(1 / SS, 0).setDepth(4), x: q.x * T, y: q.y * T, t: i * 1.1, hot: false }; });
     this.lv.spikes.forEach((s) => { for (let i = 0; i < s.w; i++) this.add.image((s.x + i + 0.5) * T, s.y * T - 4, 'spike').setOrigin(0.5, 1).setScale(1 / SS).setDepth(4); });
@@ -139,7 +148,7 @@ export class GameScene extends Phaser.Scene {
   private setBounds(): void {
     const cam = this.cameras.main;
     if (this.boss) cam.setBounds(L.ARENA.x * T - (view.w - VIEW_W) / 2, -view.top, view.w, view.h);
-    else cam.setBounds(0, -view.top, L.LEVEL_W * T, view.h);
+    else cam.setBounds(0, this.lv.top * T - view.top, L.LEVEL_W * T, view.h - this.lv.top * T);
   }
   /** Puts everything on the screen's edges in the right place for its shape. */
   private layout(): void {
@@ -185,12 +194,13 @@ export class GameScene extends Phaser.Scene {
   update(time: number, ms: number): void {
     const dt = Math.min(ms / 1000, 0.033), now = this.read(), old = this.prev;
     this.prev = now;
-    this.bg.update(this.cameras.main.scrollX, time / 1000);
+    this.bg.update(this.cameras.main.scrollX, time / 1000, this.cameras.main.scrollY);
     if (this.paused) return;
     if (!this.won) this.clock += dt;
-    for (const s of this.sliders) { const b = s.r.body as Phaser.Physics.Arcade.Body; if (s.r.x > s.hi) b.setVelocityX(-105); else if (s.r.x < s.lo) b.setVelocityX(105); s.img.x = s.r.x; }
+    for (const s of this.sliders) { const b = s.r.body as Phaser.Physics.Arcade.Body; if (s.up) { if (s.r.y > s.hi) b.setVelocityY(-110); else if (s.r.y < s.lo) b.setVelocityY(110); s.img.y = s.r.y - 20; } else { if (s.r.x > s.hi) b.setVelocityX(-105); else if (s.r.x < s.lo) b.setVelocityX(105); s.img.x = s.r.x; } }
     if (this.dead > 0) { this.dead -= dt; if (this.dead <= 0) this.respawn(true); this.draw(dt); return; }
     this.moveHero(dt, now, old);
+    this.runBeams(dt);
     this.updateFoes(dt);
     this.updateThings(dt, time);
     if (!this.boss && !this.won && this.hx > (L.ARENA.x + 4) * T) this.startBoss();
@@ -234,7 +244,7 @@ export class GameScene extends Phaser.Scene {
   /** Everything aim assist could lock on to. */
   private targets(): Target[] {
     const cam = this.cameras.main.scrollX;
-    const t: Target[] = this.foes.filter((f) => f.img.x > cam - 20 && f.img.x < cam + view.w + 20).map((f) => ({ x: f.img.x, y: f.img.y - (L.walks(f.kind) ? 30 : 0), foe: f }));
+    const t: Target[] = this.foes.filter((f) => f.img.x > cam - 20 && f.img.x < cam + view.w + 20 && Math.abs(f.img.y - this.zone.y) < 520).map((f) => ({ x: f.img.x, y: f.img.y - (L.walks(f.kind) ? 30 : 0), foe: f }));
     if (this.boss?.alive && this.boss.state !== 'drop') t.push({ x: this.boss.x, y: this.boss.y - 105, foe: null });
     return t;
   }
@@ -284,6 +294,26 @@ export class GameScene extends Phaser.Scene {
     for (const t of this.targets()) if (Math.hypot(t.x - this.hx, t.y - y) < range) {
       if (t.foe) { if (ice) t.foe.stun = 3; this.hitFoe(t.foe, ice ? 1 : HERO.dashDamage); }
       else { this.boss!.hurt(ice ? 3 : 5); if (ice) this.boss!.chill = 4; }
+    }
+  }
+
+  /** Fizz Beams: float upwards while you're inside, and get your double jump back. */
+  private runBeams(dt: number): void {
+    const z = this.zone, b = this.body, was = this.inBeam;
+    this.inBeam = false;
+    for (const q of this.beams) {
+      q.t += dt;
+      const c = q.t % 4.4, on = q.boss ? this.bossBeams : !q.pulse || c < 3.2, h = q.bottom - q.top;
+      q.power = Phaser.Math.Clamp(q.power + (on ? dt * 5 : -dt * 5), 0, 1);
+      // a pulsing beam flickers just before it switches off
+      const flicker = q.pulse && c > 2.5 && c < 3.2 ? 0.45 + Math.sin(q.t * 45) * 0.3 : 1;
+      q.img.setAlpha(q.power * flicker * (0.62 + Math.sin(q.t * 6) * 0.08));
+      q.arrows.forEach((a, i) => { const k = (((q.t * 190 + i * 110) % h) + h) % h; a.y = q.bottom - k; a.alpha = q.power * flicker * 0.85 * Math.min(1, k / 90, (h - k) / 90); });
+      if (q.power > 0.3 && Math.random() < 0.35 && Math.abs((q.l + q.r) / 2 - z.x) < 900) this.burst('dot', Phaser.Math.Between(q.l, q.r), Phaser.Math.Clamp(z.y + Phaser.Math.Between(-200, 300), q.top, q.bottom), 1);
+      if (q.power < 0.5 || this.dashT > 0 || z.x < q.l - 8 || z.x > q.r + 8 || z.y + 38 < q.top || z.y - 20 > q.bottom) continue;
+      this.inBeam = true; this.jumper.refresh();
+      b.setVelocityY(Math.max(-480, Math.min(b.velocity.y, 300) - 5600 * dt));
+      if (!was) { sfx.beam(); if (!this.seenBeam) { this.seenBeam = true; this.banner('FIZZ BEAM! FLOAT UP!', '#ffb0ec'); } }
     }
   }
 
@@ -339,7 +369,7 @@ export class GameScene extends Phaser.Scene {
     for (const s of this.lv.spikes) if (this.touches(s.x * T + 8, s.y * T - 26, s.w * T - 16, 26)) this.hurt(z.x + this.face * 10);
     this.magnet -= dt;
     for (const q of this.geysers) {
-      q.t += dt; const c = q.t % 3.4, near = Math.abs(q.x - z.x) < 700;
+      q.t += dt; const c = q.t % 3.4, near = Math.abs(q.x - z.x) < 700 && Math.abs(q.y - z.y) < 500;
       // quiet, then a bubbling warning, then the eruption
       if (c > 1.2 && c < 1.9 && near && Math.random() < 0.4) this.burst('dot', q.x, q.y - 22, 2);
       const hot = c >= 1.9 && c < 3; if (hot && !q.hot && near) sfx.geyser(); q.hot = hot;
@@ -360,7 +390,7 @@ export class GameScene extends Phaser.Scene {
   private respawn(full: boolean): void {
     if (full) {
       this.maxHearts = this.lives = HERO.hearts;
-      if (this.boss) { this.boss.destroy(); this.boss = null; this.setBounds(); audio.music(this.lv.theme); this.dropMinis(); }
+      if (this.boss) { this.boss.destroy(); this.boss = null; this.bossBeams = false; this.setBounds(); audio.music(this.lv.theme); this.dropMinis(); }
     }
     this.body.enable = true; this.body.reset(this.spawn.x, this.spawn.y - 40); this.rig.place(this.spawn.x, this.spawn.y); this.rig.c.setVisible(true);
     this.invuln = 1.5; this.flatT = this.dashT = 0; this.attackT = -1;
@@ -370,7 +400,7 @@ export class GameScene extends Phaser.Scene {
   private dropMinis(): void { for (const f of this.foes.filter((o) => o.mini)) { f.img.destroy(); this.foes.splice(this.foes.indexOf(f), 1); } }
   private startBoss(): void { this.boss = this.lv.boss === 'mallowmaw' ? new Mallowmaw(this) : new Boss(this); this.bossText.setText(this.boss.name); this.maxHearts = this.lives = HERO.bossHearts; this.burst('dot', this.hx, this.zone.y - 30, 24); this.setBounds(); audio.music(this.lv.boss); }
   bossDown(): void {
-    const b = this.boss!; this.won = true; this.invuln = 99; this.dropMinis();
+    const b = this.boss!; this.won = true; this.invuln = 99; this.bossBeams = false; this.dropMinis();
     for (let i = 0; i < 6; i++) this.time.delayedCall(i * 230, () => { this.burst('crumb', b.x + Phaser.Math.Between(-60, 60), b.y - Phaser.Math.Between(20, 200), 24); sfx.slam(); this.cameras.main.shake(200, 0.01); });
     this.tweens.add({ targets: b.rig.c, angle: 80, alpha: 0, y: b.y + 30, duration: 1500, ease: 'Quad.in' });
     this.time.delayedCall(1900, () => this.showWin());

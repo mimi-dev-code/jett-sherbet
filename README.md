@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-1.4.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.5.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,13 +18,11 @@
 
 </div>
 
-## 🆕 What's new in v1.4
+## 🆕 What's new in v1.5
 
-- 🌋 **Level 2: The Cocoa Volcano**, with moving platforms and caramel geysers
-- 👑 A new boss: **King Mallowmaw**
-- 🫧 **Power-ups**: Bubble Shield and Star Magnet
-- 🏅 **Medals** for collecting stars, and a level select screen
-- 🎵 **New music**
+- 🏔️ **The Cocoa Volcano is a whole new map**: climb up, cross the clouds, then drop back down
+- ✨ **Fizz Beams** that float you up into the sky
+- 👑 **King Mallowmaw has four new attacks**, and now he uses the whole room
 
 See the [changelog](CHANGELOG.md) for every update.
 
@@ -88,14 +86,17 @@ Race over cake cliffs, wafer platforms and bouncy jellies.
 
 ### Level 2: The Cocoa Volcano
 
-Chocolate mountains, rivers of hot caramel, and a cookie moon with a bite taken out of it.
+Climb a chocolate volcano, hop across islands above the clouds, then drop all the way back down to the
+King's arena.
 
-- 🟫 **Moving platforms**: time your jump
+- ✨ **Fizz Beams**: step in and float up. You get your double jump back too
+- ⚡ **Flickering beams**: these switch off, so time it right
+- 🟫 **The lift**: ride it up the mountain
 - 🌋 **Caramel geysers**: when the vent bubbles, get out of the way
 - 🍡 **Mallows**: marshmallows that hop. Run underneath, or bop them on the way down
 - 🔥 **Cinders**: flying lumps of burnt cocoa
 
-<div align="center"><img src="docs/screenshots/volcano.jpg" alt="Jett in a bubble shield, dodging a caramel geyser" width="85%"></div>
+<div align="center"><img src="docs/screenshots/volcano.jpg" alt="Jett floating up a Fizz Beam towards islands above the clouds" width="85%"></div>
 
 ### Power-ups and medals
 
@@ -133,17 +134,19 @@ At half health he gets **furious** and faster, but a heart appears too.
 
 A giant toasted marshmallow, filled with molten caramel and armed with an enormous **toasting fork**.
 
-<div align="center"><img src="docs/screenshots/mallowmaw.jpg" alt="King Mallowmaw on fire, with forks about to fall" width="85%"></div>
+<div align="center"><img src="docs/screenshots/mallowmaw.jpg" alt="King Mallowmaw flooding the floor with caramel while Jett stands on a platform" width="85%"></div>
 
 <details>
 <summary><b>🤫 Stuck? Open this for his secrets</b></summary>
 
 | Attack | The warning | What to do |
 |---|---|---|
-| **Fork Jab** | He pulls his fork back | Run away from him |
-| **Royal Bounce** | He squashes down | Keep out from under him and jump the waves. After three bounces he goes **splat**, and hits do **double damage** |
-| **Caramel Spit** | He leans back | Stand between the blobs, and don't step in the puddles |
-| **Falling Forks** | Glowing circles on the floor | Get out of the circles |
+| **Marshmallow Roll** | He squashes down and shakes | Get up on a platform or into a Fizz Beam. He ends up **dizzy** |
+| **Balloon Bomber** | He puffs up and floats | Keep moving, and watch his shadow. When he flops, he goes **splat** |
+| **Caramel Flood** | Caramel bubbles up from the floor | Get off the floor, fast! Afterwards he's **sticky** |
+| **Fork Storm** | Glowing circles nearly everywhere | Find the gap with no circles and stand there |
+
+When he's dizzy, splatted or sticky, your hits do **double damage**.
 
 At half health he catches **fire** and calls two Mallows to help, but a heart appears too.
 
