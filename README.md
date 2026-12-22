@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-2.5.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-3.0.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,7 +18,21 @@
 
 </div>
 
-## 🆕 What's new in v2.5: the Star Shop
+## 🆕 What's new in v3.0: the big finale
+
+- 🌈 **Level 5: The Faded World.** All the colour has gone! Find five lost colours and watch the world wake up around you
+- 🌑 **Face Bitter himself**, in a fight with three stages. The last one isn't like any other fight in the game
+- 🎬 **The end of the story**, and the credits. Films now play every time, so you can show your friends
+- 👋 **Six friends, one story**: all the heroes turn up in the films to cheer for whoever you picked
+- 🤫 **Secret scenes**: beat any level with a hero to unlock theirs, and find all three clues in a level to unlock a picture
+- 💥 **Hits feel amazing**: tiny freezes, combos, funny defeats, and slow motion when you beat a boss
+- 🍋 **Ziggy has aim assist**, so the boomerang curves up and down
+- 🏆 **A better win screen**, best times for every hero, and **boss practice**
+- 🎮 **Play with a game controller**, and change the music, sounds and screen shake in **Settings**
+
+<div align="center"><img src="docs/screenshots/faded.jpg" alt="Jett in The Faded World, where colour is coming back to a grey land" width="85%"></div>
+
+### Also new in v2.5: the Star Shop
 
 - ⭐ **Stars are worth something!** Every one you find goes in your jar, and each boss you beat adds 25 more
 - 💪 **Upgrade your heroes** with more power, faster fizz, a star magnet and an extra heart
@@ -131,10 +145,11 @@ Super hits do **one and a half times** the damage. You can still beat every boss
 | 🔥 **King Mallowmaw** | Pip and Jett | Ice puts out his fire, and popping candy bursts marshmallows |
 | 🍜 **Shogun Ramen** | Luna and Ziggy | Candyfloss ruins his soup, and lemon turns it sour |
 | ❄️ **Queen Frostbite** | Coco and Jett | Hot cocoa melts ice, and popping candy cracks it |
+| 🌑 **Bitter** | Pip and Bruno | Pip knows how lonely feels, and Bruno gives the biggest hugs |
 
 **Aim assist:** a spinning ring shows who a wand is locked on to, and the balls curve towards them.
 
-**Hearts:** everyone has 3, and gets **4 for the boss fight**. In Sakura Valley and The Frozen Sundae you have **5** all the way through. Coco always has one more.
+**Hearts:** everyone has 3, and gets **4 for the boss fight**. In Sakura Valley and The Frozen Sundae you have **5** all the way through. In The Faded World you have 5, then **6 for the boss**. Coco always has one more.
 
 <div align="center"><img src="docs/screenshots/wand.jpg" alt="Luna Floss firing homing sugar balls" width="85%"></div>
 
@@ -169,7 +184,7 @@ every hero, and everyone goes flat for a moment afterwards.
 
 ## 🍬 World 1: Candy World
 
-<div align="center"><img src="docs/screenshots/levels.jpg" alt="Choose a level: The Sugar Peaks, The Cocoa Volcano, Sakura Valley or The Frozen Sundae" width="100%"></div>
+<div align="center"><img src="docs/screenshots/levels.jpg" alt="Choose a level: The Sugar Peaks, The Cocoa Volcano, Sakura Valley, The Frozen Sundae or The Faded World" width="100%"></div>
 
 Beat a level to open the next one. In a hurry? Turn on **Play any level** at the top of the page.
 
@@ -218,7 +233,7 @@ sneak through the bamboo grove to the ramen festival.
 
 <div align="center"><img src="docs/screenshots/sakura.jpg" alt="Jett finding a petal in a cherry blossom tree, with Mount Fuji behind" width="85%"></div>
 
-### Level 4: The Frozen Sundae (the hardest!)
+### Level 4: The Frozen Sundae
 
 Ride up to the igloo village, drop down, climb the ice cream mountain and slide back to the bottom. Then float up into
 the northern lights and take the big drop to the palace.
@@ -236,6 +251,26 @@ the northern lights and take the big drop to the palace.
 over it. He **blocks every hit** until an attack wears him out, so wait for the golden glow and the bouncing arrow. He only takes **three hits**, but he gets angrier after each one.
 
 <div align="center"><img src="docs/screenshots/snowcone.jpg" alt="Bruno facing the Abominable Snow Cone at the top of the mountain" width="85%"></div>
+
+### Level 5: The Faded World (the hardest!)
+
+Jump through the crack in the sky, into the place where Bitter hides. Broken bits of every world have ended up here, and
+they've all gone grey.
+
+- 🌈 **Five lost colours**: each one you find puts more colour back, and all five open the gate. Missed one? An arrow points the way
+- 👣 **Colour follows you**: everything you land on wakes up
+- 🧩 **A bit of everything**: jellies, then beams and geysers, then ninjas and ghosts, then ice and icicles. Then all of it at once!
+- ❤️ **Five hearts**, and six for Bitter
+
+<div align="center"><img src="docs/screenshots/colours.jpg" alt="The rainbow and the scenery getting their colours back" width="85%"></div>
+
+### 🏆 Winning, records and boss practice
+
+Your stars are counted up when you win, and a **NEW BEST!** badge shows if you beat your record. The level page shows which heroes
+have beaten each level, and the hero page shows each hero's best time. Beaten a boss? Press **BOSS PRACTICE** on that level to fight them again
+whenever you like. Practice never changes your saved scores.
+
+<div align="center"><img src="docs/screenshots/win.jpg" alt="The win screen, with stars, a medal and a new best time" width="85%"></div>
 
 ### Power-ups and medals
 
@@ -319,7 +354,7 @@ ninjas. Hearts burst out of him three times during the fight, so grab them!
 
 > *If nothing ever melts, nobody ever leaves.*
 
-An ice cream queen with a swirly frozen gown, a snowflake sceptre and a very cold heart. She's the toughest boss yet.
+An ice cream queen with a swirly frozen gown, a snowflake sceptre and a very cold heart. Wrap up warm.
 
 <div align="center"><img src="docs/screenshots/frostbite.jpg" alt="Queen Frostbite leaping across her frozen arena" width="85%"></div>
 
@@ -339,6 +374,30 @@ Troopers. Hearts burst out of her three times during the fight. Hiding at the ba
 
 </details>
 
+## 🌑 Boss 5: Bitter
+
+> *He doesn't have any tricks of his own. So he took everybody else's.*
+
+A living shadow with two cold white eyes, and the toughest boss in the game.
+
+<div align="center"><img src="docs/screenshots/bitter.jpg" alt="Bitter, a giant shadow, throwing shadow spears in a colourful arena" width="85%"></div>
+
+<details>
+<summary><b>🤫 Stuck? Open this for his secrets (no story spoilers)</b></summary>
+
+| Attack | Copied from | What to do |
+|---|---|---|
+| **Shadow Rush** | Gingerdread | He goes low and flat. Jump over him, or stand on a platform. He hits the wall at the end |
+| **Shadow Spears** | Shogun Ramen | Red line: jump. Blue line: stay on the floor |
+| **Shadow Bounce** | King Mallowmaw | Get out from underneath, then jump the waves. After the last bounce he goes splat |
+| **Shadow Garden** (second stage) | Queen Frostbite | Keep moving |
+| **Everybody at Once** (second stage) | All of them | Spears and spikes together. Jump, and never stand still |
+
+When he's worn out, your hits do **double damage**. If you reach the third stage and lose, you start again **from the third stage**.
+And a tip for that one: put your weapon to good use, but look after Glint!
+
+</details>
+
 ## 🎮 Controls
 
 | Action | Keyboard | Touchscreen |
@@ -349,8 +408,14 @@ Troopers. Hearts burst out of her three times during the fight. Hiding at the ba
 | Special move | `K` or `C` | POP |
 | Pause menu | `P` or `Esc`, then the arrow keys and `Space` | The pause button at the top |
 | Play any level (on the level page) | `L` | Tap the switch |
-| Mute | `M` | |
+| Mute | `M` | In Settings |
+| Boss practice (on the level page) | `B` | Tap the button |
+| Secret scenes (on the Movies page) | `V` | Tap the tab |
 | Full screen | `F` | Full screen button on the title screen |
+
+**Got a game controller?** Plug it in and press a button. It works in the menus too.
+
+**Settings** are on the title screen and in the pause menu: music volume, sound volume, mute, and screen shake on or off.
 
 ## 📱 Put it on your home screen
 
@@ -392,7 +457,7 @@ npm run dev
 ```
 
 Open the link it shows you. Add `?play&boss` to the end to jump straight to Lord Gingerdread, or
-`?play&boss&level=2` for King Mallowmaw. Use `level=3` for Shogun Ramen, or `level=4` for Queen Frostbite.
+`?play&boss&level=2` for King Mallowmaw. Use `level=3` for Shogun Ramen, `level=4` for Queen Frostbite, or `level=5` for Bitter.
 Add `&nofilm` to skip the films while you're testing.
 
 ## 🗺️ The quest so far
@@ -408,6 +473,8 @@ Add `&nofilm` to skip the films while you're testing.
 - [x] Six heroes, with wands, aim assist and a boomerang
 - [x] Bosses with weaknesses
 - [x] A Star Shop, with upgrades, scarves and trails
+- [x] Level 5: The Faded World, Bitter, and the end of the story
+- [x] Secret scenes, combos, boss practice and controllers
 - [x] Checkpoints, best times and touch controls
 - [x] Saved games, a pause menu and levels that open one at a time
 - [ ] World 2: **???**
@@ -436,6 +503,11 @@ the music and sound effects are made live while you play.
 | `src/boss.ts`, `src/mallowmaw.ts`, `src/ramen.ts`, `src/frostbite.ts` | The bosses' brains |
 | `src/snowcone.ts` | The Abominable Snow Cone |
 | `src/frost.ts` | Paints The Frozen Sundae |
+| `src/dark.ts`, `src/darkart.ts` | The Faded World's map, and how colour comes back |
+| `src/bitter.ts`, `src/journey.ts` | Bitter's brain (story spoilers!) |
+| `src/settings.ts`, `src/pad.ts` | Settings, and game controllers |
+| `src/combo.ts`, `src/defeat.ts` | Combos, and funny ways to be defeated |
+| `src/records.ts`, `src/win.ts` | Best times and the win screen |
 | `src/volcano.ts` | Paints the Cocoa Volcano |
 | `src/film/films.ts` | Directs every film, shot by shot (story spoilers!) |
 | `src/film/cast.ts`, `src/film/sets.ts` | Paint the film characters and places |

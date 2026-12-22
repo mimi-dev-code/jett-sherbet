@@ -1,5 +1,39 @@
 # What's new
 
+## v3.0.0: The big finale
+**Level 5: The Faded World**
+- A new last level where all the colour has gone. Find **five lost colours** to bring it back, and everything you land on wakes up too
+- It borrows one idea from every other level, then mixes them all together. It's the hardest level in the game
+- **A new boss: Bitter**, with three stages and moves copied from every other boss
+- A new opening film, a boss entrance, a big ending and the credits. Two new tunes
+
+**Films and story**
+- **Films and boss entrances play every time**, with a big Skip button from the very first second. They don't replay when you lose, restart or continue
+- All six heroes are in the story together, and cheer for whoever you picked
+- **A secret scene for each hero**: beat any level with them to unlock it
+- **Hidden clues matter**: find all three in a level to unlock a picture on the Movies page
+- Bosses you've made friends with turn up again in later levels
+
+**Every hit feels better**
+- A tiny freeze when you land a hit, and slow motion for the last hit on a boss
+- Small enemies get knocked back, and each kind has its own funny way to be defeated
+- **Combos**: quick hits in a row fill your fizz faster
+- The camera looks ahead of you, and boss music gets more exciting at half health
+
+**More reasons to play again**
+- **A new win screen** that counts your stars and shows your medal and new records
+- Best times for each hero, and the level page shows who has beaten what
+- **Boss practice** for every boss you've beaten
+
+**Also new**
+- **Ziggy has aim assist**, and the boomerang comes back faster
+- **Settings** for music, sounds, mute and screen shake
+- **Game controllers** work everywhere, including the menus
+- The title screen counts the heroes and levels by itself
+
+**Fixed**
+- Coco's extra heart is always full when a level starts
+
 ## v2.5.0: The Star Shop
 - **Every star you pick up goes in your jar**, and beating a boss adds 25 more. Levels you already beat give you a head start
 - **Upgrade each hero**: Power, Fast Fizz, Star Pull and an Extra Heart
