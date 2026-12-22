@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-1.6.1-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.6.2-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -26,6 +26,7 @@
 - 🥷 **Ninjas** and **samurai ghosts**
 - 🧊 **Pip is stronger**, with faster snowballs
 - 🪄 Fixed in v1.6.1: wand attacks work everywhere, even underneath floating islands
+- ⚡ New in v1.6.2: flickering beams never drop you halfway
 
 See the [changelog](CHANGELOG.md) for every update.
 
@@ -93,7 +94,7 @@ Climb a chocolate volcano, hop across islands above the clouds, then drop all th
 King's arena.
 
 - ✨ **Fizz Beams**: step in and float up. You get your double jump back too
-- ⚡ **Flickering beams**: these switch off, so time it right
+- ⚡ **Flickering beams**: these switch off, so time your jump in. Once you're inside, they carry you to the top
 - 🟫 **The lift**: ride it up the mountain
 - 🌋 **Caramel geysers**: when the vent bubbles, get out of the way
 - 🍡 **Mallows**: marshmallows that hop. Run underneath, or bop them on the way down

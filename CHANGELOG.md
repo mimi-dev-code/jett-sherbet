@@ -1,5 +1,8 @@
 # What's new
 
+## v1.6.2
+- Flickering Fizz Beams never drop you halfway: if you're already inside, they carry you to the top. They only stop new riders from stepping in
+
 ## v1.6.1
 - Fixed: Luna and Pip's wand attacks no longer vanish underneath floating islands, like after the third petal in Sakura Valley
 

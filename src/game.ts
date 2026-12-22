@@ -12,6 +12,7 @@ import { pickTarget, steer } from './aim';
 import { savedHero } from './select';
 import { view } from './view';
 import * as audio from './audio';
+import { PULSE, pulseOn } from './beam';
 import { clearBonus, hasBonus } from './bonus';
 import { loadSave, medal, storeSave } from './save';
 
@@ -23,7 +24,7 @@ interface Ball { img: Phaser.GameObjects.Image; vx: number; vy: number; life: nu
 type Prize = 'petal' | 'star' | 'heart' | 'shield' | 'magnet';
 interface Pickup { img: Phaser.GameObjects.Image; x: number; y: number; kind: Prize; bonus?: boolean }
 interface Slider { r: Phaser.GameObjects.Rectangle; img: Phaser.GameObjects.Image; lo: number; hi: number; up: boolean }
-interface FizzBeam { img: Phaser.GameObjects.Image; arrows: Phaser.GameObjects.Image[]; l: number; r: number; top: number; bottom: number; pulse: boolean; boss: boolean; t: number; power: number }
+interface FizzBeam { img: Phaser.GameObjects.Image; arrows: Phaser.GameObjects.Image[]; l: number; r: number; top: number; bottom: number; pulse: boolean; boss: boolean; t: number; power: number; riding: boolean }
 interface Geyser { img: Phaser.GameObjects.Image; x: number; y: number; t: number; hot: boolean }
 interface Pads { left: boolean; right: boolean; jump: boolean; hit: boolean; pow: boolean }
 /** Touch buttons: distance in from the left or right edge, and up from the bottom. */
@@ -122,7 +123,7 @@ export class GameScene extends Phaser.Scene {
       const x = (m.x + m.w / 2) * T, top = m.y1 * T, bottom = m.y0 * T, h = bottom - top;
       const img = this.add.image(x, bottom, 'beam').setOrigin(0.5, 1).setDisplaySize(m.w * T, h).setBlendMode('ADD').setDepth(1).setAlpha(0);
       const arrows = Array.from({ length: Math.ceil(h / 110) }, () => this.add.image(x, bottom, 'chevron').setScale(0.7 / SS).setBlendMode('ADD').setDepth(2).setAlpha(0));
-      return { img, arrows, l: m.x * T, r: (m.x + m.w) * T, top, bottom, pulse: !!m.pulse, boss: !!m.boss, t: i, power: 0 };
+      return { img, arrows, l: m.x * T, r: (m.x + m.w) * T, top, bottom, pulse: !!m.pulse, boss: !!m.boss, t: i, power: 0, riding: false };
     });
     this.geysers = this.lv.geysers.map((q, i) => { this.add.image(q.x * T, q.y * T - 2, 'vent').setOrigin(0.5, 1).setScale(1 / SS).setDepth(5); return { img: this.add.image(q.x * T, q.y * T - 8, 'geyser').setOrigin(0.5, 1).setScale(1 / SS, 0).setDepth(4), x: q.x * T, y: q.y * T, t: i * 1.1, hot: false }; });
     this.lv.spikes.forEach((s) => { for (let i = 0; i < s.w; i++) this.add.image((s.x + i + 0.5) * T, s.y * T - 4, 'spike').setOrigin(0.5, 1).setScale(1 / SS).setDepth(4); });
@@ -330,15 +331,17 @@ export class GameScene extends Phaser.Scene {
     this.inBeam = false;
     for (const q of this.beams) {
       q.t += dt;
-      const c = q.t % 4.4, on = q.boss ? this.bossBeams : !q.pulse || c < 3.2, h = q.bottom - q.top;
+      const inside = z.x >= q.l - 8 && z.x <= q.r + 8 && z.y + 38 >= q.top && z.y - 20 <= q.bottom;
+      q.riding &&= inside && this.dead <= 0;
+      const c = q.t % PULSE.every, on = q.boss ? this.bossBeams : !q.pulse || pulseOn(q.t, q.riding), h = q.bottom - q.top;
       q.power = Phaser.Math.Clamp(q.power + (on ? dt * 5 : -dt * 5), 0, 1);
       // a pulsing beam flickers just before it switches off
-      const flicker = q.pulse && c > 2.5 && c < 3.2 ? 0.45 + Math.sin(q.t * 45) * 0.3 : 1;
+      const flicker = q.pulse && !q.riding && c > PULSE.flicker && c < PULSE.off ? 0.45 + Math.sin(q.t * 45) * 0.3 : 1;
       q.img.setAlpha(q.power * flicker * (0.62 + Math.sin(q.t * 6) * 0.08));
       q.arrows.forEach((a, i) => { const k = (((q.t * 190 + i * 110) % h) + h) % h; a.y = q.bottom - k; a.alpha = q.power * flicker * 0.85 * Math.min(1, k / 90, (h - k) / 90); });
       if (q.power > 0.3 && Math.random() < 0.35 && Math.abs((q.l + q.r) / 2 - z.x) < 900) this.burst('dot', Phaser.Math.Between(q.l, q.r), Phaser.Math.Clamp(z.y + Phaser.Math.Between(-200, 300), q.top, q.bottom), 1);
-      if (q.power < 0.5 || this.dashT > 0 || z.x < q.l - 8 || z.x > q.r + 8 || z.y + 38 < q.top || z.y - 20 > q.bottom) continue;
-      this.inBeam = true; this.jumper.refresh();
+      if (q.power < 0.5 || this.dashT > 0 || !inside) continue;
+      this.inBeam = q.riding = true; this.jumper.refresh();
       b.setVelocityY(Math.max(-480, Math.min(b.velocity.y, 300) - 5600 * dt));
       if (!was) { sfx.beam(); if (!this.seenBeam) { this.seenBeam = true; this.banner('FIZZ BEAM! FLOAT UP!', '#ffb0ec'); } }
     }
