@@ -4,6 +4,7 @@ import { FONT, VERSION } from './config';
 import { HEROES, type HeroId, heroById } from './heroes';
 import { levelById } from './level';
 import { HeroRig } from './rigs';
+import { toLevel } from './film/library';
 import { view } from './view';
 import * as audio from './audio';
 
@@ -58,7 +59,7 @@ export class SelectScene extends Phaser.Scene {
   private play(): void {
     try { localStorage.setItem('jett-hero', HEROES[this.pick].id); } catch { /* private browsing */ }
     audio.unlock(); audio.sfx.check();
-    this.scene.start('story', { hero: HEROES[this.pick].id, level: this.level });
+    toLevel(this, HEROES[this.pick].id, this.level);
   }
   update(time: number, ms: number): void {
     const dt = Math.min(ms / 1000, 0.033); this.t += dt;

@@ -22,6 +22,8 @@ export function bugLink(d: Device, w: number, h: number): string {
   return 'https://github.com/mimi-dev-code/jett-sherbet/issues/new?' + new URLSearchParams({ template: 'bug.yml', version: VERSION, device: `${name}, screen ${w} x ${h}` });
 }
 
+let movies: HTMLButtonElement | null = null, openMovies: (() => void) | null = null;
+export function onMovies(f: () => void): void { openMovies = f; }
 let bug: HTMLAnchorElement | null = null;
 let offer: InstallPrompt | null = null;
 let button: HTMLButtonElement | null = null;
@@ -52,6 +54,8 @@ export function setupInstall(): void {
   button.className = 'full'; button.textContent = '⛶ Full screen'; button.hidden = true;
   button.onclick = () => { button!.blur(); if (document.fullscreenElement) toggleFullscreen(); else openGuide(); };
   document.body.append(button);
+  movies = document.createElement('button'); movies.className = 'movies'; movies.textContent = '🎬 Movies'; movies.hidden = true;
+  movies.onclick = () => { movies!.blur(); openMovies?.(); }; movies.addEventListener('keydown', (e) => { if (e.key !== 'Tab') e.stopPropagation(); }); document.body.append(movies);
   bug = document.createElement('a');
   bug.className = 'bug'; bug.textContent = '🐞 Found a bug?'; bug.target = '_blank'; bug.rel = 'noopener'; bug.hidden = true;
   const link = () => { bug!.href = bugLink(detect(navigator.userAgent, navigator.maxTouchPoints), innerWidth, innerHeight); };
@@ -59,4 +63,4 @@ export function setupInstall(): void {
   document.body.append(bug);
 }
 /** Only the title screen shows the buttons, so they never get in the way of playing. */
-export function showButton(on: boolean): void { if (button) button.hidden = !on || standalone(); if (bug) bug.hidden = !on; }
+export function showButton(on: boolean): void { if (button) button.hidden = !on || standalone(); if (bug) bug.hidden = !on; if (movies) movies.hidden = !on; }

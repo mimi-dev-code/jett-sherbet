@@ -46,6 +46,9 @@ export class Ramen implements BossLike {
     }
   }
   private drop(h: Hazard): void { h.img.destroy(); h.mate?.destroy(); h.mark?.destroy(); }
+  /** Puts him somewhere, waiting. He does nothing until ready(). */
+  stage(y: number): void { this.y = y; this.t = 0; this.state = 'drop'; this.squash = 0.6; this.update(0); }
+  ready(): void { this.stage(FLOOR); this.squash = 1; this.to('idle'); }
   private clear(): void { this.hazards.forEach((h) => this.drop(h)); this.hazards = []; this.g.wind = 0; }
   destroy(): void { this.clear(); this.rig.c.destroy(); }
   private choose(): void {
@@ -62,7 +65,6 @@ export class Ramen implements BossLike {
     const look = () => { this.face = hx < this.x ? -1 : 1; };
     switch (this.state) {
       case 'drop':
-        if (!this.landed) { this.vy += 1900 * dt; this.y += this.vy * dt; if (this.y >= FLOOR) { this.y = FLOOR; this.landed = true; this.t = 0; this.squash = 0.55; sfx.slam(); g.cameras.main.shake(450, 0.014); g.burst('dot', this.x, FLOOR, 40); g.banner(this.name, '#ffd27a'); } } else if (this.t > 1.7) this.to('idle');
         break;
       case 'idle': look(); if (Math.abs(hx - this.x) > 170) this.x += this.face * 90 * fast * dt; lean = Math.sin(this.life * 9) * 0.05; if (this.t > 0.9 / fast) this.choose(); break;
       // CHOPSTICK SPEARS: a red line shows where each one will fly

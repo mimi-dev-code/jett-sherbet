@@ -5,7 +5,7 @@ import { HEROES } from './heroes';
 import { BossRig, HeroRig } from './rigs';
 import { view } from './view';
 import * as audio from './audio';
-import { showButton } from './install';
+import { onMovies, showButton } from './install';
 
 export class TitleScene extends Phaser.Scene {
   private bg!: Backdrop; private hero!: HeroRig; private boss!: BossRig; private t = 0;
@@ -17,7 +17,7 @@ export class TitleScene extends Phaser.Scene {
     const refit = () => this.scene.restart();
     this.game.events.once('view', refit);
     this.events.once('shutdown', () => this.game.events.off('view', refit));
-    showButton(true);
+    showButton(true); onMovies(() => { audio.unlock(); audio.sfx.check(); this.scene.start('movies'); });
     this.events.once('shutdown', () => showButton(false));
     this.bg = new Backdrop(this);
     groundTex(this, 'title-l', 640, 300, 3); groundTex(this, 'title-r', 660, 300, 9);

@@ -48,6 +48,9 @@ export class Mallowmaw implements BossLike {
       for (const d of [6, 20]) this.g.addFoe({ kind: 'mallow', x: ARENA.x + d, y: ARENA.floor, range: 4 }, true);
     }
   }
+  /** Puts him somewhere, waiting. He does nothing until ready(). */
+  stage(y: number): void { this.y = y; this.t = 0; this.state = 'drop'; this.squash = 0.55; this.update(0); }
+  ready(): void { this.stage(FLOOR); this.squash = 1; this.to('idle'); }
   private clear(): void { this.hazards.forEach((h) => h.img.destroy()); this.hazards = []; this.flood.setAlpha(0); this.shadow.setVisible(false); this.g.bossBeams = false; }
   destroy(): void { this.clear(); this.flood.destroy(); this.shadow.destroy(); this.rig.c.destroy(); }
   private choose(): void {
@@ -64,7 +67,6 @@ export class Mallowmaw implements BossLike {
     const look = () => { this.face = hx < this.x ? -1 : 1; };
     switch (this.state) {
       case 'drop':
-        if (!this.done) { this.vy += 1900 * dt; this.y += this.vy * dt; squash = 1.15; if (this.y >= FLOOR) { this.y = FLOOR; this.done = true; this.t = 0; this.squash = 0.4; sfx.slam(); g.cameras.main.shake(450, 0.014); g.burst('dot', this.x, FLOOR, 40); g.banner(this.name, '#ffd27a'); } } else if (this.t > 1.7) this.to('idle');
         break;
       case 'idle': look(); if (Math.abs(hx - this.x) > 150) this.x += this.face * 75 * fast * dt; squash = 1 + Math.sin(this.life * 9) * 0.06; if (this.t > 1.1 / fast) this.choose(); break;
       // ROLL: tips over and thunders from wall to wall. Get above him!

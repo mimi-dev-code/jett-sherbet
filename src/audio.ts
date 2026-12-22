@@ -1,11 +1,15 @@
 /** All sound is made live with Web Audio: no sound files. */
 let ctx: AudioContext | null = null;
 let master: GainNode;
+/** Where new sounds go: straight out, or through the film's own volume so a skipped film falls silent. */
+let out: AudioNode;
+let film: GainNode | null = null;
+let quiet = false;
 let muted = false;
 let timer = 0;
 let step = 0;
 let nextAt = 0;
-export type Tune = 'menu' | 'peaks' | 'gingerdread' | 'volcano' | 'mallowmaw' | 'sakura' | 'ramen' | 'story';
+export type Tune = 'menu' | 'peaks' | 'gingerdread' | 'volcano' | 'mallowmaw' | 'sakura' | 'ramen';
 let tune: Tune = 'menu';
 
 export function unlock(): void {
@@ -14,6 +18,7 @@ export function unlock(): void {
     master = ctx.createGain();
     master.gain.value = 0.5;
     master.connect(ctx.destination);
+    out = film ?? master;
   }
   void ctx.resume();
 }
@@ -22,7 +27,14 @@ export function toggleMute(): boolean {
   if (ctx) master.gain.value = muted ? 0 : 0.5;
   return muted;
 }
-function tone(f: number, dur: number, type: OscillatorType, vol: number, slide = 1, at = 0): void {
+export const now = (): number => ctx?.currentTime ?? 0;
+export const running = (): boolean => ctx?.state === 'running';
+/** Stops the background music until music() is called again. */
+export function hush(): void { quiet = true; }
+/** Films get their own volume, so everything still ringing can fade away when they end. */
+export function openFilm(): void { hush(); if (!ctx) return; film = ctx.createGain(); film.connect(master); out = film; }
+export function closeFilm(): void { const f = film; film = null; out = master; if (!f || !ctx) return; f.gain.setTargetAtTime(0, ctx.currentTime, 0.07); setTimeout(() => f.disconnect(), 500); }
+export function tone(f: number, dur: number, type: OscillatorType, vol: number, slide = 1, at = 0): void {
   if (!ctx) return;
   const t = at || ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type;
@@ -31,17 +43,17 @@ function tone(f: number, dur: number, type: OscillatorType, vol: number, slide =
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(master);
+  o.connect(g).connect(out);
   o.start(t);
   o.stop(t + dur + 0.02);
 }
-function noise(dur: number, vol: number, freq: number, at = 0): void {
+export function noise(dur: number, vol: number, freq: number, at = 0): void {
   if (!ctx) return;
   const t = at || ctx.currentTime, n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol;
-  s.connect(f).connect(g).connect(master);
+  s.connect(f).connect(g).connect(out);
   s.start(t);
 }
 export const sfx = {
@@ -51,6 +63,7 @@ export const sfx = {
   swing: () => noise(0.14, 0.35, 2600),
   zap: () => { tone(760, 0.2, 'sine', 0.22, 2.2); tone(1140, 0.16, 'triangle', 0.1, 1.8); },
   ice: () => { tone(1500, 0.22, 'sine', 0.16, 0.5); noise(0.12, 0.2, 7000); },
+  clue: () => { tone(622, 0.5, 'sine', 0.12, 0.94); tone(440, 0.8, 'sine', 0.1, 0.9, ctx ? ctx.currentTime + 0.12 : 0); },
   hit: () => { noise(0.12, 0.6, 900); tone(190, 0.12, 'square', 0.12, 0.5); },
   hurt: () => tone(300, 0.3, 'sawtooth', 0.18, 0.3),
   pop: () => { for (let i = 0; i < 9; i++) noise(0.05, 0.6, 1500 + Math.random() * 5000, ctx ? ctx.currentTime + i * 0.03 : 0); tone(160, 0.4, 'sawtooth', 0.2, 3); },
@@ -60,13 +73,32 @@ export const sfx = {
   warn: () => tone(880, 0.12, 'square', 0.08, 1.4),
   beam: () => { tone(300, 0.7, 'sine', 0.2, 2.6); tone(450, 0.7, 'triangle', 0.08, 2.6); },
   petal: () => [659, 880, 988, 1319, 1760].forEach((f, i) => tone(f, 0.45, 'sine', 0.2, 1, ctx ? ctx.currentTime + i * 0.07 : 0)),
-  whisper: () => { [1319, 1568, 2093].forEach((f, i) => tone(f, 0.5, 'sine', 0.1, 1.02, ctx ? ctx.currentTime + i * 0.11 : 0)); noise(0.5, 0.06, 6000); },
-  sleep: () => [784, 659, 523, 392].forEach((f, i) => tone(f, 0.6, 'sine', 0.14, 0.97, ctx ? ctx.currentTime + i * 0.18 : 0)),
-  shadow: () => { tone(82, 1.3, 'sawtooth', 0.13, 0.7); tone(87, 1.3, 'sine', 0.3, 0.7); noise(0.9, 0.12, 400); },
   geyser: () => { noise(0.7, 0.35, 700); tone(110, 0.6, 'sawtooth', 0.1, 2.4); },
   power: () => [392, 523, 659, 880, 1047].forEach((f, i) => tone(f, 0.2, 'square', 0.07, 1, ctx ? ctx.currentTime + i * 0.05 : 0)),
   win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.4, 'triangle', 0.22, 1, ctx ? ctx.currentTime + i * 0.13 : 0)),
 };
+
+/** A slow, soft chord that swells and fades. */
+export function pad(freqs: number[], dur: number, vol: number, type: OscillatorType = 'triangle', at = 0, cut = 1400): void {
+  if (!ctx) return;
+  const t = at || ctx.currentTime, g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.35); g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + dur); f.connect(g).connect(out);
+  for (const q of freqs) for (const d of [-4, 5]) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = q; o.detune.value = d; o.connect(f); o.start(t); o.stop(t + dur + 0.05); }
+}
+/** Wind, rumbles and whooshes: noise that slides from one pitch to another. */
+export function sweep(from: number, to: number, dur: number, vol: number, q = 1.2, at = 0): void {
+  if (!ctx) return;
+  const t = at || ctx.currentTime, n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.4); g.gain.linearRampToValueAtTime(0.0001, t + dur); s.connect(f).connect(g).connect(out); s.start(t);
+}
+/** One syllable of a mumble: a buzz shaped by a mouth opening and closing. */
+export function syllable(f: number, to: number, dur: number, type: OscillatorType, vol: number, vowel: number, at: number): void {
+  if (!ctx) return;
+  const o = ctx.createOscillator(), a = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); o.frequency.linearRampToValueAtTime(f * to, at + dur);
+  a.type = 'lowpass'; a.Q.value = 5; a.frequency.setValueAtTime(vowel * 0.6, at); a.frequency.linearRampToValueAtTime(vowel * 1.5, at + dur * 0.4); a.frequency.linearRampToValueAtTime(vowel * 0.7, at + dur);
+  g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + dur * 0.2); g.gain.linearRampToValueAtTime(vol * 0.7, at + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, at + dur); o.connect(a).connect(g).connect(out); o.start(at); o.stop(at + dur + 0.02);
+}
 
 /**
  * A tune is four bars of sixteen steps. Notes are semitones above the root; a dot is a rest.
@@ -89,9 +121,6 @@ const SONGS: Record<Tune, Song> = {
   // a giant, stomping march that gets silly at the end of each line
   mallowmaw: { step: 0.125, root: 146.8, chords: [[0, 3, 7, 12], [0, 3, 6, 12], [-4, 0, 3, 8], [-5, -1, 2, 5]], voice: 'sawtooth', vol: 0.06, bassVoice: 'square', bass: [0, 4, 8, 12, 14], arp: [2, 6, 10, 14], kick: [0, 3, 8, 11], snare: [4, 12, 15], hat: 1,
     lead: ['12 . 12 . 15 . 12 . 18 . 17 . 15 . . .', '12 . 12 . 15 . 12 . 21 . 20 . 18 . 15 .', '20 . 19 . 20 . 24 . 20 . 15 . 12 . . .', '19 . 18 19 . 18 19 . 23 . 19 . 14 11 7 .'] },
-  // a gentle, twinkling bedtime-story tune
-  story: { step: 0.21, root: 220, chords: [[0, 3, 7, 14], [-4, 0, 3, 7], [-9, -5, -2, 3], [-2, 2, 5, 10]], voice: 'sine', vol: 0.13, bassVoice: 'triangle', bass: [0], arp: [0, 2, 4, 6, 8, 10, 12, 14], kick: [], snare: [], hat: 0,
-    lead: ['. . 14 . 15 . . . 19 . . . 15 . . .', '. . 12 . 15 . . . 14 . . . . . . .', '. . 15 . 19 . . . 22 . . . 19 . . .', '. . 17 . 14 . . . 10 . . . . . . .'] },
   // koto-like plucks on an old Japanese scale
   sakura: { step: 0.18, root: 220, chords: [[0, 2, 7, 12], [-4, 0, 3, 8], [-5, 2, 7, 8], [0, 3, 7, 12]], voice: 'triangle', vol: 0.15, bassVoice: 'triangle', bass: [0, 8, 14], arp: [2, 3, 6, 10, 11, 14], kick: [0, 8, 11], snare: [12], hat: 4,
     lead: ['12 . 14 . 15 . . . 14 12 . 8 7 . . .', '8 . 12 . 14 . 15 . 19 . . . 15 14 . .', '20 . 19 . 15 . 14 . 15 . 14 12 8 . . .', '7 . 8 . 12 . 14 . 12 . . . . . . .'] },
@@ -101,7 +130,7 @@ const SONGS: Record<Tune, Song> = {
 };
 const hz = (root: number, semis: number) => root * 2 ** (semis / 12);
 function schedule(): void {
-  if (!ctx) return;
+  if (!ctx || quiet) return;
   if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05;
   while (nextAt < ctx.currentTime + 0.25) {
     const t = SONGS[tune], bar = Math.floor(step / 16), s = step % 16, chord = t.chords[bar % 4], at = nextAt, L = t.step;
@@ -117,7 +146,8 @@ function schedule(): void {
   }
 }
 export function music(m: Tune): void {
-  if (tune !== m) step = 0;
+  if (tune !== m || quiet) step = 0;
+  quiet = false;
   tune = m;
   if (!timer) timer = window.setInterval(schedule, 80);
 }

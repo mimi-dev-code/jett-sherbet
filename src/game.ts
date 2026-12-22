@@ -6,6 +6,9 @@ import { Jumper, stepVx } from './movement';
 import { Boss, type BossLike } from './boss';
 import { Mallowmaw } from './mallowmaw';
 import { Ramen } from './ramen';
+import { Entrance } from './film/entrance';
+import { AFTER, filmsOn, remember, seen, toLevel } from './film/library';
+import { Clues, Companion } from './glint';
 import { HeroRig } from './rigs';
 import { type HeroDef, heroById } from './heroes';
 import { pickTarget, steer } from './aim';
@@ -48,22 +51,23 @@ export class GameScene extends Phaser.Scene {
   private note: Phaser.GameObjects.Text | null = null;
   /** How hard something is pulling Jett sideways, in pixels a second. */
   wind = 0; private darts: Dart[] = []; private petals = 0; private petalIcons: Phaser.GameObjects.Image[] = []; private seal: Phaser.GameObjects.Image | null = null; private arrow!: Phaser.GameObjects.Image; private lost = 0; private told = 0;
+  private intro: Entrance | null = null; private met = false; private movie = false; private hidden: { setVisible(v: boolean): unknown }[] = []; private glint!: Companion; private clues!: Clues; private wasStuck = false;
   constructor() { super('game'); }
   get hx(): number { return this.zone.x; }
   /** Where Jett's feet are. */
   get hy(): number { return this.zone.y + 39; }
   get arena(): number { return this.lv.arena; }
 
-  create(data: { hero?: string; level?: string }): void {
+  create(data: { hero?: string; level?: string; /** just show the boss arriving */ movie?: boolean }): void {
     this.lv = L.levelById(data.level ?? new URLSearchParams(location.search).get('level'));
     this.hero = heroById(data.hero ?? savedHero());
-    Object.assign(this, { note: null, wind: 0, darts: [], petals: 0, petalIcons: [], seal: null, lost: 0, told: 0, sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], maxHearts: this.lv.lives, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: this.lv.lives, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
+    Object.assign(this, { intro: null, met: false, movie: !!data.movie, hidden: [], wasStuck: false, note: null, wind: 0, darts: [], petals: 0, petalIcons: [], seal: null, lost: 0, told: 0, sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], maxHearts: this.lv.lives, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: this.lv.lives, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
     this.prev = { left: false, right: false, jump: false, hit: false, pow: false };
     this.jumper = new Jumper();
     this.bg = new Backdrop(this, this.lv.theme);
     this.physics.world.resume();
     this.buildLevel();
-    const q = new URLSearchParams(location.search), at = q.has('boss') ? this.lv.arena - 7 : Number(q.get('at') ?? 3);
+    const q = new URLSearchParams(location.search), at = this.movie ? this.lv.arena + 5 : q.has('boss') ? this.lv.arena - 7 : Number(q.get('at') ?? 3);
     this.spawn = { x: at * T, y: this.lv.ground.find((g) => at >= g.x && at < g.x + g.w)!.y * T };
     this.zone = this.add.rectangle(this.spawn.x, this.spawn.y - 40, 34, 78).setVisible(false);
     this.physics.add.existing(this.zone);
@@ -73,15 +77,18 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.zone, this.sliders.map((s) => s.r));
     this.bubble = this.add.image(0, 0, 'bubble').setScale(1 / SS).setDepth(24).setVisible(false);
     this.rig = new HeroRig(this, this.hero); this.rig.place(this.spawn.x, this.spawn.y);
-    if (q.has('boss')) { this.petals = this.lv.petals.length; this.pickups = this.pickups.filter((p) => p.kind !== 'petal' || (p.img.destroy(), false)); }
+    if (q.has('boss') || this.movie) { this.petals = this.lv.petals.length; this.pickups = this.pickups.filter((p) => p.kind !== 'petal' || (p.img.destroy(), false)); }
     this.reticle = this.add.image(0, 0, 'aim').setScale(1 / SS).setTint(this.hero.color).setDepth(28).setVisible(false);
-    const cam = this.cameras.main;
+    const cam = this.cameras.main.setZoom(1);
     this.setBounds();
     cam.startFollow(this.zone, true, 0.1, 0.1).fadeIn(500, 27, 11, 58);
     this.emitters = {
       dot: this.add.particles(0, 0, 'dot', { speed: { min: 60, max: 340 }, lifespan: 550, scale: { start: 0.9, end: 0 }, tint: [0x7df3ff, 0xff6fc0, 0xffe66b, 0xffffff], blendMode: 'ADD', emitting: false }).setDepth(30),
       crumb: this.add.particles(0, 0, 'crumb', { speed: { min: 80, max: 420 }, angle: { min: 200, max: 340 }, gravityY: 1100, rotate: { min: 0, max: 360 }, lifespan: 800, scale: { start: 1, end: 0.4 }, emitting: false }).setDepth(30),
+      gold: this.add.particles(0, 0, 'dot', { speed: { min: 5, max: 40 }, lifespan: 600, scale: { start: 0.5, end: 0 }, tint: [0xffe66b, 0xfff6c8], blendMode: 'ADD', emitting: false }).setDepth(22),
     };
+    this.glint = new Companion(this, this.spawn.x, this.spawn.y, (x, y) => this.emitters.gold.explode(1, x, y)); this.glint.asleep = this.petals < this.lv.petals.length;
+    this.clues = new Clues(this, this.lv.id, this.lv.theme, T);
     this.buildHud();
     const refit = () => this.layout();
     this.game.events.on('view', refit); this.events.once('shutdown', () => this.game.events.off('view', refit));
@@ -93,8 +100,11 @@ export class GameScene extends Phaser.Scene {
     kb.on('keydown', () => { audio.unlock(); }); this.input.on('pointerdown', () => audio.unlock());
     this.events.once('shutdown', () => { kb.removeAllListeners(); kb.removeAllKeys(true); });
     audio.unlock(); audio.music(this.lv.theme);
+    this.events.once('shutdown', () => { this.intro?.finish(); this.intro = null; });
+    if (this.movie) return;
+    this.time.delayedCall(3200, () => this.glint.say('start'));
     this.banner((this.lv.training ? 'TRAINING: ' : '') + this.lv.name, '#ffe9a0');
-    if (this.lv.petals.length && !this.petals) this.time.delayedCall(2300, () => this.banner(`FIND ${this.lv.petals.length} CHERRY BLOSSOM PETALS!`, '#ffc4dc'));
+    if (this.lv.petals.length && !this.petals) this.time.delayedCall(2300, () => this.petals < this.lv.petals.length && this.banner(`FIND ${this.lv.petals.length} CHERRY BLOSSOM PETALS!`, '#ffc4dc'));
   }
 
   private solids!: Phaser.Physics.Arcade.StaticGroup;
@@ -164,6 +174,7 @@ export class GameScene extends Phaser.Scene {
   /** The camera shows the whole height of the level, and exactly the arena during the boss fight. */
   private setBounds(): void {
     const cam = this.cameras.main;
+    if (this.intro) return; // the entrance moves the camera itself
     if (this.boss) cam.setBounds(this.lv.arena * T - (view.w - VIEW_W) / 2, -view.top, view.w, view.h);
     else cam.setBounds(0, this.lv.top * T - view.top, this.lv.len * T, view.h - this.lv.top * T);
   }
@@ -179,7 +190,7 @@ export class GameScene extends Phaser.Scene {
     for (const k of Object.keys(this.touchUi) as (keyof Pads)[]) { const p = spot(k); this.touchUi[k]!.setPosition(p.x, p.y); this.touchText[k]!.setPosition(p.x, p.y); }
   }
   private setPaused(p: boolean): void {
-    if (this.won) return;
+    if (this.won || this.intro) return;
     this.paused = p; this.pauseUi.setVisible(p);
     if (p) this.physics.world.pause(); else this.physics.world.resume();
   }
@@ -216,6 +227,7 @@ export class GameScene extends Phaser.Scene {
     this.prev = now;
     this.bg.update(this.cameras.main.scrollX, time / 1000, this.cameras.main.scrollY);
     if (this.paused) return;
+    if (this.intro) { this.playIntro(ms, dt); return; }
     if (!this.won) this.clock += dt;
     for (const s of this.sliders) { const b = s.r.body as Phaser.Physics.Arcade.Body; if (s.up) { if (s.r.y > s.hi) b.setVelocityY(-110); else if (s.r.y < s.lo) b.setVelocityY(110); s.img.y = s.r.y - 20; } else { if (s.r.x > s.hi) b.setVelocityX(-105); else if (s.r.x < s.lo) b.setVelocityX(105); s.img.x = s.r.x; } }
     if (this.dead > 0) { this.dead -= dt; if (this.dead <= 0) this.respawn(true); this.draw(dt); return; }
@@ -223,12 +235,42 @@ export class GameScene extends Phaser.Scene {
     this.runBeams(dt);
     this.updateFoes(dt);
     this.updateThings(dt, time);
-    if (!this.boss && !this.won && this.hx > (this.lv.arena + 4) * T) this.startBoss();
+    if (!this.boss && !this.won && this.hx > (this.lv.arena + 4) * T) { this.startBoss(); if (this.intro) return; }
     this.boss?.update(dt);
     this.fight();
     this.updateBalls(dt);
+    this.friend(dt, time);
     this.draw(dt);
   }
+  /** Glint, and the glimpses of somebody else. */
+  private friend(dt: number, time: number): void {
+    const z = this.zone, near = (x: number, y: number, r: number) => Math.hypot(x - z.x, y - z.y) < r, boss = this.boss?.alive ? this.boss : null;
+    const danger = this.foes.some((f) => near(f.img.x, f.img.y, 200)) || this.geysers.some((q) => near(q.x, q.y - 60, 150)) || (!!boss && near(boss.x, boss.y - 80, 250));
+    let secret: Pickup | null = null, best = 460; if (!boss) for (const p of this.pickups) if (p.kind !== 'star' && !(p.kind === 'heart' && this.lives >= this.maxHearts)) { const d = Math.hypot(p.x - z.x, p.y - z.y); if (d < best) { best = d; secret = p; } }
+    const stuck = boss?.state === 'stun'; if (stuck && !this.wasStuck) this.glint.say('stuck', { mood: 'cheer' }); this.wasStuck = stuck;
+    this.glint.update(dt, { x: z.x, y: z.y, face: this.face, moving: Math.abs(this.body.velocity.x) > 20 || this.attackT >= 0, hidden: this.dead > 0, danger, secret, boss: !!boss });
+    if (!boss) { const i = this.clues.update(dt, time / 1000, z.x, z.y); if (i >= 0) { sfx.clue(); this.glint.say('clue', { now: true, once: 'clue' + i, mood: 'scared' }); } }
+  }
+  private bossX(): number { return (this.lv.arena + L.ARENA.w / 2) * T; }
+  /** Everything stops while the boss makes his entrance: nothing can hurt you, and the clock waits. */
+  private startIntro(): void {
+    this.met = true; this.note?.destroy(); this.note = null; this.glint.hush(); this.physics.world.pause(); this.body.setVelocity(0, 0); this.darts.forEach((d) => d.img.destroy()); this.darts = []; this.balls.forEach((b) => b.img.destroy()); this.balls = []; this.attackT = -1; this.dashT = 0; this.reticle.setVisible(false);
+    this.hidden = this.children.list.filter((o) => { const q = o as Phaser.GameObjects.Image; return q.scrollFactorX === 0 && q.depth >= 100 && q.visible; }) as unknown as { setVisible(v: boolean): unknown }[]; this.hidden.forEach((o) => o.setVisible(false));
+    this.intro = new Entrance(this.lv.boss, { cam: this.cameras.main, boss: this.boss!, heroX: this.hx, floor: L.ARENA.floor * T, middle: this.bossX(), crumbs: (x, y, n) => this.burst('crumb', x, y, n) }, this.hero.id);
+  }
+  private playIntro(ms: number, dt: number): void {
+    const z = this.zone, floor = L.ARENA.floor * T - 39; z.y = Math.min(floor, z.y + 900 * dt); this.face = 1; this.boss!.update(this.intro!.t > 2.9 ? dt : 0);
+    this.rig.c.setAlpha(1); this.rig.update(dt, z.x, z.y + 39, { vx: 0, vy: 0, grounded: z.y >= floor, face: 1, attack: -1, flat: false, dash: false });
+    this.glint.update(dt, { x: z.x, y: z.y, face: 1, moving: true, hidden: false, danger: this.intro!.t > 1, secret: null, boss: true }); this.glint.hush();
+    this.intro!.update(ms); if (!this.intro!.done) return;
+    this.intro!.finish(); this.intro = null; remember(this.lv.boss, this.hero.id); if (this.movie) { this.scene.start('movies'); return; }
+    this.hidden.forEach((o) => o.setVisible(true)); this.hidden = []; this.layout(); this.body.reset(z.x, floor); this.physics.world.resume(); this.freshKeys();
+    this.cameras.main.startFollow(this.zone, true, 0.1, 0.1); this.invuln = 1; audio.music(this.lv.boss); this.glint.say('boss', { now: true, mood: 'cheer' });
+  }
+  /** Forgets any keys held down while a movie was playing. */
+  private freshKeys(): void { this.input.keyboard!.resetKeys(); this.prev = { left: false, right: false, jump: true, hit: true, pow: true }; }
+  /** Pauses the level, plays a film over the top, then carries on. */
+  private film(id: string, then: () => void): void { this.scene.pause(); this.scene.launch('film', { ids: [id], hero: this.hero.id, done: () => { this.scene.resume(); this.freshKeys(); then(); } }); }
 
   private moveHero(dt: number, now: Pads, old: Pads): void {
     const b = this.body, grounded = b.blocked.down || b.touching.down;
@@ -363,7 +405,7 @@ export class GameScene extends Phaser.Scene {
   private hitFoe(f: Foe, n: number): void {
     f.hp -= n; f.stun = Math.max(f.stun, 0.35); sfx.hit(); this.burst('dot', f.img.x, f.img.y - 20, 12);
     f.img.setTintFill(0xffffff); this.time.delayedCall(70, () => f.img.active && (f.stun > 0.4 ? f.img.setTint(0x8fdcff) : f.img.clearTint()));
-    if (f.hp <= 0) { this.burst('dot', f.img.x, f.img.y - 20, 26); f.img.destroy(); f.wings.forEach((w) => w.destroy()); this.foes = this.foes.filter((o) => o !== f); this.cameras.main.shake(80, 0.003); }
+    if (f.hp <= 0) { this.burst('dot', f.img.x, f.img.y - 20, 26); if (Math.random() < 0.35) this.glint.say('hit', { mood: 'cheer' }); f.img.destroy(); f.wings.forEach((w) => w.destroy()); this.foes = this.foes.filter((o) => o !== f); this.cameras.main.shake(80, 0.003); }
   }
   /** Ninjas stop to throw stars. */
   private ninja(f: Foe, dt: number): boolean {
@@ -430,16 +472,17 @@ export class GameScene extends Phaser.Scene {
       if (Math.abs(z.x - p.x) > 36 || Math.abs(z.y - p.y) > 56 || (p.kind === 'heart' && this.lives >= this.maxHearts)) return true;
       if (p.kind === 'petal') {
         const all = this.lv.petals.length; this.petals++; this.lost = 0; sfx.petal(); this.burst('dot', p.x, p.y, 40);
-        this.banner(this.petals === all ? 'ALL PETALS FOUND! THE GATE IS OPEN!' : `PETAL ${this.petals} OF ${all}!`, '#ffc4dc');
+        if (this.petals < all) { this.banner(`PETAL ${this.petals} OF ${all}!`, '#ffc4dc'); this.glint.dream(); }
+        else { const woken = () => { this.glint.asleep = false; this.invuln = 1.5; audio.music(this.lv.theme); this.banner('ALL PETALS FOUND! THE GATE IS OPEN!', '#ffc4dc'); this.glint.say('awake', { now: true, mood: 'cheer' }); }; if (filmsOn() && !seen('wake', this.hero.id)) this.time.delayedCall(250, () => this.film('wake', woken)); else woken(); }
       }
       else if (p.kind === 'heart') { this.lives++; sfx.check(); }
-      else if (p.kind === 'shield') { this.shield = true; sfx.power(); this.banner('BUBBLE SHIELD!', '#a8f4ff'); }
-      else if (p.kind === 'magnet') { this.magnet = 12; sfx.power(); this.banner('STAR MAGNET!', '#ffe04d'); }
+      else if (p.kind === 'shield') { this.shield = true; sfx.power(); this.banner('BUBBLE SHIELD!', '#a8f4ff'); this.glint.say('power'); }
+      else if (p.kind === 'magnet') { this.magnet = 12; sfx.power(); this.banner('STAR MAGNET!', '#ffe04d'); this.glint.say('power'); }
       else { this.starCount++; this.fizz = Math.min(HERO.fizzMax, this.fizz + HERO.fizzPerStar); sfx.star(); }
       this.burst('dot', p.x, p.y, 8); p.img.destroy();
       return false;
     });
-    for (const f of this.flags) if (!f.on && Math.abs(z.x - f.x) < 40 && Math.abs(z.y - f.y) < 160) { f.on = true; f.img.setTexture('check-on'); this.spawn = { x: f.x, y: f.y }; sfx.check(); this.burst('dot', f.x, f.y - 100, 30); this.banner('CHECKPOINT!', '#a8ffd8'); }
+    for (const f of this.flags) if (!f.on && Math.abs(z.x - f.x) < 40 && Math.abs(z.y - f.y) < 160) { f.on = true; f.img.setTexture('check-on'); this.spawn = { x: f.x, y: f.y }; sfx.check(); this.burst('dot', f.x, f.y - 100, 30); this.banner('CHECKPOINT!', '#a8ffd8'); this.glint.say('check', { mood: 'cheer' }); }
     for (const j of this.jellies) if (Math.abs(z.x - j.x) < 50 && z.y + 39 > j.y - 38 && z.y < j.y && this.body.velocity.y >= 0) {
       this.body.setVelocityY(-1180); this.jumper.refresh(); sfx.boing(); j.setScale(1.25 / SS, 0.5 / SS); this.tweens.add({ targets: j, scaleX: 1 / SS, scaleY: 1 / SS, duration: 600, ease: 'Elastic.out' });
     }
@@ -464,28 +507,34 @@ export class GameScene extends Phaser.Scene {
     this.lives--; this.invuln = HERO.invuln; this.knock = 0.22; this.attackT = -1; sfx.hurt();
     this.body.setVelocity(this.hx < fromX ? -330 : 330, -420);
     this.cameras.main.shake(180, 0.009); this.cameras.main.flash(120, 255, 90, 140);
-    if (this.lives <= 0) this.die();
+    if (this.lives <= 0) this.die(); else this.glint.say(this.lives === 1 ? 'low' : 'hurt', { mood: 'scared' });
   }
   private die(): void { this.lives = 0; this.dead = 1.1; this.rig.c.setVisible(false); this.body.setVelocity(0, 0); this.body.enable = false; this.burst('dot', this.hx, Math.min(this.zone.y, 690), 60); sfx.pop(); }
   private respawn(full: boolean): void {
     this.wind = 0; this.darts.forEach((d) => d.img.destroy()); this.darts = [];
+    const again = full && !!this.boss;
     if (full) {
       this.maxHearts = this.lives = this.lv.lives;
       this.pickups = clearBonus(this.pickups, (p) => p.img.destroy());
-      if (this.boss) { this.boss.destroy(); this.boss = null; this.bossBeams = false; this.setBounds(); audio.music(this.lv.theme); this.dropMinis(); }
+      if (this.boss) { this.boss.destroy(); this.boss = null; this.bossBeams = false; this.dropMinis(); }
     }
-    this.body.enable = true; this.body.reset(this.spawn.x, this.spawn.y - 40); this.rig.place(this.spawn.x, this.spawn.y); this.rig.c.setVisible(true);
+    // losing to a boss puts you straight back into the fight
+    const at = again || this.boss ? { x: (this.lv.arena + 5) * T, y: L.ARENA.floor * T } : this.spawn;
+    this.body.enable = true; this.body.reset(at.x, at.y - 40); this.rig.place(at.x, at.y); this.rig.c.setVisible(true); if (again) this.startBoss();
     this.invuln = 1.5; this.flatT = this.dashT = 0; this.attackT = -1;
     this.cameras.main.fadeIn(300, 27, 11, 58);
   }
 
   private dropMinis(): void { for (const f of this.foes.filter((o) => o.mini)) { f.img.destroy(); this.foes.splice(this.foes.indexOf(f), 1); } }
-  private startBoss(): void { this.boss = this.lv.boss === 'ramen' ? new Ramen(this) : this.lv.boss === 'mallowmaw' ? new Mallowmaw(this) : new Boss(this); this.bossText.setText(this.boss.name); this.maxHearts = this.lives = this.lv.bossLives; this.burst('dot', this.hx, this.zone.y - 30, 24); this.setBounds(); audio.music(this.lv.boss); }
+  private startBoss(): void { this.boss = this.lv.boss === 'ramen' ? new Ramen(this) : this.lv.boss === 'mallowmaw' ? new Mallowmaw(this) : new Boss(this); this.bossText.setText(this.boss.name); this.maxHearts = this.lives = this.lv.bossLives; this.burst('dot', this.hx, this.zone.y - 30, 24); if (!this.movie && (this.met || !filmsOn())) { this.met = true; this.boss.ready(); this.setBounds(); audio.music(this.lv.boss); } else this.startIntro(); }
   bossDown(): void {
     const b = this.boss!; this.won = true; this.invuln = 99; this.bossBeams = false; this.wind = 0; this.dropMinis();
     for (let i = 0; i < 6; i++) this.time.delayedCall(i * 230, () => { this.burst('crumb', b.x + Phaser.Math.Between(-60, 60), b.y - Phaser.Math.Between(20, 200), 24); sfx.slam(); this.cameras.main.shake(200, 0.01); });
     this.tweens.add({ targets: b.rig.c, angle: 80, alpha: 0, y: b.y + 30, duration: 1500, ease: 'Quad.in' });
-    this.time.delayedCall(1900, () => this.showWin());
+    this.glint.say('hit', { now: true, mood: 'cheer' }); const after = AFTER[this.lv.id];
+    if (!filmsOn() || seen(after, this.hero.id)) { this.time.delayedCall(1900, () => this.showWin()); return; }
+    this.time.delayedCall(1250, () => { audio.hush(); this.cameras.main.fadeOut(500, 5, 1, 12); });
+    this.time.delayedCall(1850, () => this.film(after, () => { this.cameras.main.fadeIn(400, 5, 1, 12); this.showWin(); }));
   }
   private showWin(): void {
     audio.music('menu'); sfx.win();
@@ -497,7 +546,7 @@ export class GameScene extends Phaser.Scene {
     const ui = this.winUi = this.add.container(0, 0, [shade, t(210, this.lv.won, 66, '#ffe04d'), t(310, `You won the ${this.lv.piece} piece of the Shattered Star`, 28, '#ffc2ea'), t(395, `Stars ${this.starCount} / ${total}      Time ${time.toFixed(1)}s`, 34, '#ffffff'), t(450, md ? md.name.toUpperCase() + ' MEDAL!' : 'Find more stars to win a medal', 32, md ? md.css : '#ffb0c8'), t(540, next ? 'Press SPACE or tap for the next level' : 'Press SPACE or tap', 28, '#a8ffd8')]).setScrollFactor(0, 0, true).setDepth(150).setAlpha(0);
     this.layout();
     this.tweens.add({ targets: ui, alpha: 1, duration: 500 });
-    this.time.delayedCall(700, () => { const go = () => (next ? this.scene.start('story', { hero: this.hero.id, level: next.id }) : this.scene.start('levels')); this.input.keyboard!.once('keydown-SPACE', go); this.input.once('pointerup', go); });
+    this.time.delayedCall(700, () => { const go = () => (next ? toLevel(this, this.hero.id, next.id) : this.scene.start('levels')); this.input.keyboard!.once('keydown-SPACE', go); this.input.once('pointerup', go); });
   }
 
   private draw(dt: number): void {

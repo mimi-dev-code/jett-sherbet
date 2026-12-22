@@ -13,7 +13,7 @@ interface Shot { img: Phaser.GameObjects.Image; vx: number; vy: number; wave: bo
 export interface BossLike {
   readonly name: string; readonly maxHp: number; readonly rig: { c: Phaser.GameObjects.Container };
   hp: number; chill: number; x: number; y: number; readonly state: string; readonly alive: boolean; readonly angry: boolean;
-  rect(): Phaser.Geom.Rectangle; hurt(n: number): void; update(dt: number): void; destroy(): void;
+  rect(): Phaser.Geom.Rectangle; hurt(n: number): void; update(dt: number): void; destroy(): void; stage(y: number): void; ready(): void;
 }
 
 /** Lord Gingerdread. Every attack has a warning first, so careful players can always dodge. */
@@ -42,6 +42,9 @@ export class Boss implements BossLike {
     if (this.hp === 0) { this.to('dead'); this.clear(); this.g.bossDown(); }
     else if (!wasAngry && this.angry) { this.g.banner('GINGERDREAD IS FURIOUS!', '#ff7a5a'); this.g.cameras.main.shake(400, 0.008); this.g.dropHeart(); }
   }
+  /** Puts him somewhere, waiting. He does nothing until ready(). */
+  stage(y: number): void { this.y = y; this.t = 0; this.state = 'drop'; this.update(0); }
+  ready(): void { this.stage(FLOOR); this.to('idle'); }
   clear(): void { this.shots.forEach((s) => s.img.destroy()); this.shots = []; }
   destroy(): void { this.clear(); this.rig.c.destroy(); }
 
@@ -58,10 +61,7 @@ export class Boss implements BossLike {
     const look = () => { this.face = hx < this.x ? -1 : 1; };
     switch (this.state) {
       case 'drop':
-        this.vy += 1900 * dt; this.y = Math.min(FLOOR, this.y + this.vy * dt);
-        if (this.y >= FLOOR && this.vy > 0) { this.vy = 0; sfx.slam(); g.cameras.main.shake(450, 0.014); g.burst('crumb', this.x, FLOOR, 30); g.banner('LORD GINGERDREAD', '#ffb05a'); this.y = FLOOR; this.vy = -1e-6; }
-        if (this.y === FLOOR && this.t > 2.2) this.to('idle');
-        break;
+        break; // waiting for his entrance to finish
       case 'idle':
         look(); walk = 1;
         if (Math.abs(hx - this.x) > 130) this.x += this.face * 105 * speedUp * dt;

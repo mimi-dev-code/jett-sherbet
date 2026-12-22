@@ -1,5 +1,15 @@
 # What's new
 
+## v2.0.0: The Animated Adventure
+- **Eight animated films** replace the old comics, with moving cameras, acting, music and mumbling voices, all made with code
+- **Glint**, a tiny piece of the Shattered Star, flies beside you in every level and chats as you play
+- **Boss entrances** in the real arena for Lord Gingerdread, King Mallowmaw and Shogun Ramen. Nothing can hurt you while they play, and the clock stops
+- **Movies button** on the title screen, to rewatch every film and entrance you've unlocked
+- **Three hidden clues** in every level
+- Every hero has their own personality and their own lines
+- If you lose to a boss, you go straight back into the fight with all your hearts
+- Films always have a Skip button
+
 ## v1.9.0: The Star Is Calling
 - **A comic story before every level**, starring whichever hero you picked
 - Meet the tiny star, and the mysterious shadow who broke the Shattered Star

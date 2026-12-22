@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-1.9.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.0.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,10 +18,14 @@
 
 </div>
 
-## 🆕 What's new in v1.9
+## 🆕 What's new in v2.0: the animated adventure
 
-- 📖 **The Star Is Calling**: a comic story before every level, starring the hero you picked
-- 👤 Somebody in the shadows broke the Shattered Star. Who could it be?
+- 🎬 **Eight animated films** tell one big story, starring whichever hero you picked
+- ⭐ **Meet Glint**, a tiny, funny piece of the Shattered Star. She flies beside you, points at secrets and hides when it gets scary
+- 💥 **BOOM! Boss entrances** in the real arena, different for all three bosses
+- 🍿 **A Movies page** on the title screen, to watch everything you've unlocked again
+- 👀 **Three hidden clues in every level.** Somebody is watching you. Can you spot him?
+- 🔁 Lose to a boss and you go **straight back into the fight**
 
 ### Also new since v1.6
 
@@ -43,13 +47,18 @@ worst villains in the universe.
 
 Now somebody fast, fearless and slightly fizzy has to get them back.
 
-It starts with a **tiny piece of the star** that lands in your hero's hand and whispers, *"Help me!"* It leads the way
-to Candy World, up a volcano and into a valley of cherry blossoms. But every villain on the way is working for someone
-even worse: a **shadow** whose face nobody has seen...
+It starts with a bonk on the head. **Glint** is the smallest piece of the star: tiny, funny, brave, and she can't
+remember who she is. Every big piece you win back gives her one memory.
 
-<div align="center"><img src="docs/screenshots/story.jpg" alt="A comic panel: the Shattered Star breaking apart as a hooded shadow watches" width="85%"></div>
+But somebody else wants those pieces. **Bitter** is a living shadow with two cold white eyes. He whispers to lonely
+people and promises to make them important. Who is he? And why does Glint feel like she knows him?
 
-The story plays before each level. Tap or press **Space** for the next picture, or **Skip** to jump straight in.
+<div align="center"><img src="docs/screenshots/film.jpg" alt="An animated film: Glint the star pulls Jett along like a magnet" width="85%"></div>
+
+The films play by themselves. Tap or press **Space** to hurry the words along, or use the **Skip** button. Each hero
+has their own things to say, so try them all!
+
+<div align="center"><img src="docs/screenshots/entrance.jpg" alt="Lord Gingerdread's boss entrance: a close up as he shouts, Nobody leaves my party!" width="85%"></div>
 
 ## 🦸 Choose your hero
 
@@ -255,13 +264,14 @@ npm run dev
 
 Open the link it shows you. Add `?play&boss` to the end to jump straight to Lord Gingerdread, or
 `?play&boss&level=2` for King Mallowmaw. Use `level=3` for Shogun Ramen.
+Add `&nofilm` to skip the films while you're testing.
 
 ## 🗺️ The quest so far
 
 - [x] Jett Sherbet, with the lollipop blade and Pop Dash
 - [x] World 1: Candy World
 - [x] Lord Gingerdread boss fight
-- [x] A comic story before every level
+- [x] An animated story, with Glint, boss entrances and a Movies page
 - [x] Level 3: Sakura Valley, and Shogun Ramen
 - [x] Level 2: The Cocoa Volcano, and King Mallowmaw
 - [x] Power-ups, medals and level select
@@ -286,8 +296,12 @@ the music and sound effects are made live while you play.
 | `src/rigs.ts` | Makes Jett and Gingerdread move |
 | `src/boss.ts`, `src/mallowmaw.ts`, `src/ramen.ts` | The bosses' brains |
 | `src/volcano.ts` | Paints the Cocoa Volcano |
-| `src/story.ts` | The words of the story |
-| `src/comic.ts`, `src/comicart.ts` | Draw the story's comic panels |
+| `src/film/films.ts` | Directs every film, shot by shot (story spoilers!) |
+| `src/film/cast.ts`, `src/film/sets.ts` | Paint the film characters and places |
+| `src/film/score.ts` | The film music, sound effects and mumbling voices |
+| `src/film/entrance.ts` | The boss entrances |
+| `src/glint.ts`, `src/chat.ts` | Glint, the things she says, and the hidden clues |
+| `src/movies.ts` | The Movies page |
 | `src/sakura.ts` | Paints Sakura Valley and Shogun Ramen |
 | `src/game.ts` | Runs the game |
 | `src/audio.ts` | Music and sound effects |
