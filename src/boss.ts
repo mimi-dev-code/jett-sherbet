@@ -10,7 +10,7 @@ const FLOOR = ARENA.floor * TILE, LEFT = ARENA.x * TILE + 90, RIGHT = (ARENA.x +
 interface Shot { img: Phaser.GameObjects.Image; vx: number; vy: number; wave: boolean }
 
 /** What the game needs to know about any boss. */
-export interface BossLike {
+export interface BossLike { /** cannot be hit, because this part is not a fight */ readonly lonely?: boolean; /** words to show instead of a name */ readonly label?: string;
   readonly name: string; readonly maxHp: number; readonly rig: { c: Phaser.GameObjects.Container };
   hp: number; chill: number; x: number; y: number; readonly state: string; readonly alive: boolean; readonly angry: boolean;
   rect(): Phaser.Geom.Rectangle; hurt(n: number): void; update(dt: number): void; destroy(): void; stage(y: number): void; ready(): void;

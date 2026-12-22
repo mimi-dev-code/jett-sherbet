@@ -3,6 +3,7 @@ import { shard, star5 } from './cast';
 
 /** The game's own scenery, borrowed for backgrounds. */
 let art: (key: string) => CanvasImageSource = () => document.createElement('canvas');
+export { art };
 export function useArt(f: (key: string) => CanvasImageSource): void { art = f; }
 export const picture = (c: C, key: string, x: number, y: number, w: number, h: number): void => { c.drawImage(art(key), x, y, w, h); };
 /** Tints everything drawn so far, to set the mood. */

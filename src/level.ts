@@ -1,4 +1,5 @@
 import { HERO } from './config';
+import { DARK } from './dark';
 /** Every level. All positions are in tiles; y counts down from the top (15 rows). */
 /** Somewhere solid to stand. With h it is a floating island that many tiles thick; without, it goes all the way down. */
 export interface Surface { x: number; w: number; y: number; h?: number; /** slippery */ ice?: boolean }
@@ -7,16 +8,16 @@ export interface Mover extends Surface { dx?: number; dy?: number }
 /** A Fizz Beam floats you from y0 up to y1. Pulsing beams switch off now and then; boss beams wait for the boss. */
 export interface Beam { x: number; w: number; y0: number; y1: number; pulse?: boolean; boss?: boolean }
 export interface Spot { x: number; y: number }
-export interface Foe { kind: 'gummy' | 'mallow' | 'sour' | 'cinder' | 'ninja' | 'samurai' | 'scoop' | 'flake' | 'cone'; x: number; y: number; range: number }
-export type Theme = 'peaks' | 'volcano' | 'sakura' | 'frost';
-export type Boss = 'gingerdread' | 'mallowmaw' | 'ramen' | 'frostbite';
+export interface Foe { kind: 'gummy' | 'mallow' | 'sour' | 'cinder' | 'ninja' | 'samurai' | 'scoop' | 'flake' | 'cone' | 'wisp'; x: number; y: number; range: number }
+export type Theme = 'peaks' | 'volcano' | 'sakura' | 'frost' | 'dark';
+export type Boss = 'gingerdread' | 'mallowmaw' | 'ramen' | 'frostbite' | 'bitter';
 export interface Decor { kind: 'tree' | 'tree2' | 'torii' | 'lantern' | 'stall' | 'arch' | 'pine' | 'cone' | 'cup'; x: number; y: number }
 export interface Level {
   id: string; name: string; about: string; theme: Theme; boss: Boss; bossName: string; won: string; piece: string;
   /** The first levels are for learning. */ training: boolean;
   /** How many hearts you have, and how many for the boss. */ lives: number; bossLives: number;
   /** How long the level is, and where its boss arena starts. */ len: number; arena: number;
-  /** Collect them all to open the gate to the boss. */ petals: Spot[]; /** what you collect: petals, unless it says frozen villagers */ goal?: 'folk'; decor: Decor[];
+  /** Collect them all to open the gate to the boss. */ petals: Spot[]; /** what you collect: petals, unless it says frozen villagers */ goal?: 'folk' | 'colour'; decor: Decor[];
   ground: Surface[]; platforms: Surface[]; movers: Mover[]; beams: Beam[]; /** the highest row the camera may show */ top: number; jellies: Spot[]; spikes: Surface[]; geysers: Spot[]; checkpoints: Spot[]; foes: Foe[]; hearts: Spot[]; powerups: ({ kind: 'shield' | 'magnet' | 'cocoa' } & Spot)[];
   /** Pastel igloos: bouncy roofs, and somebody friendly inside. c picks the colour, and pink ones (0) can mend a heart. */ igloos?: (Spot & { c: number })[]; /** The tips of the icicles, waiting to fall. */ icicles?: Spot[]; /** A smaller boss halfway. l and r are the walls of its arena. */ mini?: Spot & { l: number; r: number };
 }
@@ -191,6 +192,7 @@ export const LEVELS: Level[] = [
     ],
   },
   FROZEN,
+  DARK,
 ];
 /** Is this spot (in tiles) resting on slippery ice? */
 export const onIce = (l: Level, x: number, y: number): boolean => [...l.ground, ...l.platforms, ...l.movers.map((m) => ({ ...m, w: m.w + (m.dx ?? 0) }))].some((s) => s.ice && x > s.x - 0.4 && x < s.x + s.w + 0.4 && Math.abs(y - s.y) < 0.3);

@@ -3,6 +3,7 @@ import { sfx } from '../audio';
 import { type HeroPose2, type P, bitter, cane, crown, frostbite, ginger, glint, helmet, hero, mallow, ramen, shard } from './cast';
 import { type C, E, TAU, alpha, at, box, cam, clamp, debris, dot, fog, glow, keys, lerp, lin, line, motes, oval, poly, ring, rnd, seg, sin, vignette, wash, wob } from './draw';
 import { EXTRAS, bigTable, campfireSong, cheering, cocoaForAll, doughnutRoof, everybodyCame, lanternWalk, lookDown, waveOff } from './friends';
+import { credits, darkIn, ending } from './last';
 import type { Film, Frame, Shot } from './player';
 import { folk, hall, lights, mug, snowGround, snowfall, throne } from './icy';
 import { bitterTune, cold, fx, glintTune, warm } from './score';
@@ -233,6 +234,9 @@ export const FILMS: Film[] = [
   { id: 'finale', name: 'The Last Bowl', shots: finale, still: [1, 4] },
   { id: 'frost-in', name: 'Out of the Sky', shots: frostIn, still: [3, 5] },
   { id: 'frost-out', name: 'The Thaw', shots: frostOut, still: [3, 4.6] },
+  { id: 'dark-in', name: 'The Faded World', shots: darkIn, still: [3, 4.4] },
+  { id: 'ending', name: 'Two Halves', shots: ending, still: [4, 6.4] },
+  { id: 'credits', name: 'The Credits', shots: credits, still: [4, 3] },
   ...EXTRAS,
 ];
 export const filmById = (id: string): Film | undefined => FILMS.find((f) => f.id === id);

@@ -5,6 +5,7 @@ import { CARD, cardX, clampSlide, fits, slideTo } from './cards';
 import { LEVELS, type Level } from './level';
 import { Menu } from './menu';
 import { anyLevel, isOpen, loadRun, loadSave, medal, setAnyLevel, storeRun } from './save';
+import { darkBackdrop } from './darkart';
 import { HEROES } from './heroes';
 import { practiceBest, records, winners } from './records';
 import { showButton } from './install';
@@ -13,7 +14,7 @@ import { wallet } from './wallet';
 import * as audio from './audio';
 
 const W = CARD.w, H = 520, TOP = 116, FIGHT = 52;
-const LOOK = { gingerdread: ['b-body', '#ff9fe4', 0xff8fe0], mallowmaw: ['m-body', '#ffc56a', 0xffab3d], ramen: ['r-body', '#ffb4d4', 0xff6aa8], frostbite: ['q-idle', '#a8dcff', 0x6ab8ff] } as const;
+const LOOK = { gingerdread: ['b-body', '#ff9fe4', 0xff8fe0], mallowmaw: ['m-body', '#ffc56a', 0xffab3d], ramen: ['r-body', '#ffb4d4', 0xff6aa8], frostbite: ['q-idle', '#a8dcff', 0x6ab8ff], bitter: ['x-idle', '#c8b0ff', 0x9a7aff] } as const;
 /** While building, ?cards=7 shows what the page will look like with more levels. */
 const shown = (): Level[] => { const n = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('cards')) : 0; return n ? Array.from({ length: n }, (_, i) => LEVELS[i % LEVELS.length]) : LEVELS; };
 export const clockText = (s: number, exact = false): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}${exact ? '.' + Math.floor((s * 10) % 10) : ''}`;
@@ -25,7 +26,7 @@ export class LevelScene extends Phaser.Scene {
   constructor() { super('levels'); }
   private get room(): number { return view.w - view.left - view.right - 32; }
   create(data: { pick?: number; ask?: string }): void {
-    this.t = 0; this.drag = null; this.menu = null; showButton(false); this.all = shown();
+    this.t = 0; this.drag = null; this.menu = null; showButton(false); this.all = shown(); darkBackdrop(this);
     const beaten = this.all.map((l) => !!loadSave(l.id)), any = anyLevel(); this.open = this.all.map((_, i) => isOpen(i, beaten, any));
     // start on a level you are in the middle of, or else the newest one you can play
     const asked = this.all.findIndex((l) => l.id === data.ask), half = this.all.findIndex((l) => loadRun(l)), fresh = beaten.lastIndexOf(true) + 1;
@@ -85,7 +86,7 @@ export class LevelScene extends Phaser.Scene {
     const l = this.all[this.pick]; audio.unlock(); this.goal = slideTo(this.pick, this.all.length, this.room);
     if (!this.open[this.pick]) { audio.sfx.warn(); this.hint.setText(`Beat Level ${this.pick} first, or turn on "Play any level"`).setColor('#ffe04d'); return; }
     audio.sfx.check(); const run = loadRun(l), fresh = () => this.scene.start('select', { level: l.id }); if (!run) { fresh(); return; }
-    const got = l.petals.length ? `   ${l.goal === 'folk' ? 'Villagers' : 'Petals'} ${run.petals}/${l.petals.length}` : '', shut = () => { this.menu?.close(); this.menu = null; };
+    const got = l.petals.length ? `   ${l.goal === 'colour' ? 'Colours' : l.goal === 'folk' ? 'Villagers' : 'Petals'} ${run.petals}/${l.petals.length}` : '', shut = () => { this.menu?.close(); this.menu = null; };
     this.menu = new Menu(this, 'WELCOME BACK!', `${l.name}\nStars ${run.stars}${got}   Time ${clockText(run.time)}`, [
       { text: 'Continue', go: () => this.scene.start('game', { hero: run.hero, level: l.id, resume: true }) },
       { text: 'Change Hero', go: () => this.scene.start('select', { level: l.id, swap: true }) },

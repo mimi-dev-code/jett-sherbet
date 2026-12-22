@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { volcanoArt } from './volcano';
 import { sakuraArt } from './sakura';
+import { darkArt, darkBackdrop, greyTex, GREY } from './darkart';
 import { frostArt, glass } from './frost';
 import { glintArt } from './glint';
 import type { Theme } from './level';
@@ -200,9 +201,9 @@ function backgrounds(s: Phaser.Scene): void {
 const SPRINKLES = ['#7df3ff', '#ffe66b', '#ffffff', '#a98bff', '#8dffb0', '#ff5f8f'];
 /** A slab of layered cake with dripping icing. Drawn 12px taller than its solid part for the icing. */
 /** Picks a value for each kind of level. */
-const by = <V>(t: Theme, peaks: V, volcano: V, sakura: V, frost: V): V => ({ peaks, volcano, sakura, frost })[t];
+const by = <V>(t: Theme, peaks: V, volcano: V, sakura: V, frost: V): V => ({ peaks, volcano, sakura, frost, dark: peaks })[t];
 /** What each level's scenery names start with. */
-export const PREFIX: Record<Theme, string> = { peaks: '', volcano: 'v-', sakura: 's-', frost: 'f-' };
+export const PREFIX: Record<Theme, string> = { peaks: '', volcano: 'v-', sakura: 's-', frost: 'f-', dark: 'k-' };
 export function groundTex(s: Phaser.Scene, key: string, w: number, h: number, seed: number, theme: Theme = 'peaks', island = false, ice = false): void {
   tex(s, key, w + 16, h + 12, 1, (c) => {
     const r = rng(seed);
@@ -352,16 +353,20 @@ function props(s: Phaser.Scene): void {
     c.font = `900 38px ${FONT}`; c.lineWidth = 12; c.strokeStyle = '#2a0a4e'; c.strokeText('AND THE SHATTERED WORLDS', 450, 198); c.fillStyle = lin(c, 0, 180, 0, 216, '#ffe9a0', '#ff9a3d'); c.fillText('AND THE SHATTERED WORLDS', 450, 198);
   });
 }
-export function paintAll(s: Phaser.Scene): void { backgrounds(s); heroArt(s); moreHeroes(s); bossArt(s); props(s); volcanoArt(s); sakuraArt(s); frostArt(s); glintArt(s); void TILE; }
+export function paintAll(s: Phaser.Scene): void { backgrounds(s); heroArt(s); moreHeroes(s); bossArt(s); props(s); volcanoArt(s); sakuraArt(s); frostArt(s); darkArt(s); glintArt(s); void TILE; }
 
 /** The parallax sky: each layer slides at its own speed to give depth. */
 export class Backdrop {
-  private layers: { a: Phaser.GameObjects.Image; b: Phaser.GameObjects.Image; k: number; y: () => number; lift: number }[] = [];
+  private layers: { a: Phaser.GameObjects.Image; b: Phaser.GameObjects.Image; k: number; y: () => number; lift: number; drift: boolean }[] = []; private lit: Phaser.GameObjects.Image[] = []; private grey: Phaser.GameObjects.Image | null = null; private glow = 0;
   private sky: Phaser.GameObjects.Image; private shade: Phaser.GameObjects.Image;
   constructor(s: Phaser.Scene, theme: Theme = 'peaks') {
     const hot = theme === 'volcano', sakura = theme === 'sakura', frost = theme === 'frost', p = PREFIX[theme];
-    this.sky = s.add.image(0, 0, p + 'sky').setScrollFactor(0).setDepth(-100);
-    const add = (key: string, k: number, y: () => number, d: number, lift: number) => { const m = () => s.add.image(0, 0, key).setOrigin(0).setScrollFactor(0).setDepth(d).setTint(hot && key === 'front' ? 0xb05a3c : 0xffffff); this.layers.push({ a: m(), b: m(), k, y, lift }); };
+    const dark = theme === 'dark'; if (dark) { darkBackdrop(s); this.grey = s.add.image(0, 0, greyTex(s, 'k-sky')).setScrollFactor(0).setDepth(-101); }
+    this.sky = s.add.image(0, 0, p + 'sky').setScrollFactor(0).setDepth(-100); if (dark) this.lit.push(this.sky);
+    const add = (key: string, k: number, y: () => number, d: number, lift: number) => { const m = () => s.add.image(0, 0, key).setOrigin(0).setScrollFactor(0).setDepth(d).setTint(hot && key === 'front' ? 0xb05a3c : 0xffffff), drift = key.endsWith('syrup');
+      // in the Faded World every layer has a grey twin underneath, and the colour fades in on top
+      if (dark) { const q = () => s.add.image(0, 0, greyTex(s, key)).setOrigin(0).setScrollFactor(0).setDepth(d).setScale(1 / GREY).setAlpha(key === 'front' ? 0.45 : 1); this.layers.push({ a: q(), b: q(), k, y, lift, drift }); }
+      const l = { a: m(), b: m(), k, y, lift, drift }; this.layers.push(l); if (dark) this.lit.push(l.a, l.b); };
     const top = () => view.top;
     add(p + 'far', 0.12, top, -90, 0.06); add(p + 'mid', 0.28, top, -80, 0.12); add(p + 'near', 0.5, top, -70, 0.22); add(p + 'syrup', 1.05, () => view.top + 632, -5, 1); add(sakura || frost ? p + 'front' : 'front', 1.35, () => view.h - 130, 60, 1.35);
     if (hot || sakura || frost) add(p + 'cloud', 0.36, () => view.top - 420, -65, 0.36);
@@ -373,13 +378,18 @@ export class Backdrop {
     }
     // snow falls close by and far away
     if (frost) for (const [k, z] of [[0.5, -62], [1, -3]] as const) s.add.particles(0, 0, 'snowball', { x: { min: 0, max: 2200 }, y: -20, lifespan: 11000, speedY: { min: 70 * k + 25, max: 150 * k + 30 }, speedX: { min: -130, max: -30 }, scale: { min: 0.05 * k, max: 0.16 * k + 0.02 }, alpha: { start: 0.95, end: 0.5 }, frequency: 60, advance: 9000 }).setScrollFactor(0).setDepth(z);
+    if (dark) this.colour(0);
     if (!sakura && !frost) s.add.particles(0, 0, 'dot', { x: { min: 0, max: 1690 }, y: { min: 0, max: 960 }, lifespan: 6000, speedY: hot ? { min: -95, max: -25 } : { min: -22, max: 14 }, speedX: { min: -30, max: -6 }, scale: { start: 0.45, end: 0 }, alpha: { start: 0.75, end: 0 }, tint: hot ? [0xffb52e, 0xff7a3a, 0xfff0a8] : [0xffc2ea, 0x9ff6ff, 0xfff0a8], frequency: hot ? 60 : 110, blendMode: 'ADD' }).setScrollFactor(0).setDepth(-60);
     this.shade = s.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(70);
     this.fit();
   }
+  /** How much colour has come back, from 0 to 1. */
+  colour(k: number): void { this.glow = k; for (const i of this.lit) i.setAlpha(k).setVisible(k > 0.01); }
+  get colourful(): number { return this.glow; }
   /** Stretches the scenery to cover whatever shape the screen is. */
   fit(): void {
     this.sky.setPosition(view.w / 2, view.h / 2).setScale(Math.max(view.w / VIEW_W, view.h / VIEW_H));
+    this.grey?.setPosition(view.w / 2, view.h / 2).setScale(Math.max(view.w / VIEW_W, view.h / VIEW_H) / GREY);
     this.shade.setDisplaySize(view.w, view.h);
     for (const l of this.layers) l.a.y = l.b.y = l.y();
   }
@@ -387,6 +397,6 @@ export class Backdrop {
   update(scroll: number, time: number, scrollY = -view.top): void {
     const rise = -(scrollY + view.top);
     for (const l of this.layers) l.a.y = l.b.y = l.y() + rise * l.lift;
-    this.layers.forEach((l, i) => { const x = -((((scroll * l.k + (i === 3 ? time * 40 : 0)) % LW) + LW) % LW); l.a.x = x; l.b.x = x + LW; });
+    this.layers.forEach((l) => { const x = -((((scroll * l.k + (l.drift ? time * 40 : 0)) % LW) + LW) % LW); l.a.x = x; l.b.x = x + LW; });
   }
 }

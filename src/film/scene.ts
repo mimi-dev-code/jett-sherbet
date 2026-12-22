@@ -2,11 +2,13 @@ import Phaser from 'phaser';
 import { type HeroDef, heroById } from '../heroes';
 import * as audio from '../audio';
 import { filmById } from './films';
+import { darkBackdrop } from '../darkart';
 import { remember } from './library';
 import { Projector, screen } from './player';
 import { useArt } from './sets';
 
 export interface FilmData { ids: string[]; hero: string; next?: { scene: string; data?: object }; /** or something to do afterwards */ done?: () => void }
+const NEEDS_GREY = ['dark-in', 'ending', 'credits'];
 /** Plays films one after another, then carries on with the game. */
 export class FilmScene extends Phaser.Scene {
   private ids: string[] = []; private hero!: HeroDef; private info!: FilmData; projector: Projector | null = null;
@@ -14,6 +16,7 @@ export class FilmScene extends Phaser.Scene {
   create(data: FilmData): void {
     this.info = data; this.ids = [...data.ids]; this.hero = heroById(data.hero); this.projector = null;
     useArt((k) => this.textures.get(k).getSourceImage() as HTMLCanvasElement);
+    if (this.ids.some((i) => NEEDS_GREY.includes(i))) darkBackdrop(this);
     audio.unlock(); audio.openFilm(); screen().open(() => this.finish(), () => this.projector?.hurry());
     this.events.once('shutdown', () => { if (this.projector) { this.projector = null; screen().close(); audio.closeFilm(); } });
     this.load1();
