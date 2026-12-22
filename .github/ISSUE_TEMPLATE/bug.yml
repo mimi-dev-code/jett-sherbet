@@ -1,0 +1,43 @@
+name: "🐞 I found a bug"
+description: Something in the game is broken or looks wrong
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make the game better! 🍭
+        **Everyone can see this**, so please don't include your real name, age, school, address or phone number.
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+      placeholder: Jett got stuck in a wafer platform near the second checkpoint.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: What were you doing when it happened?
+      placeholder: I did a double jump, then used Pop Dash.
+  - type: dropdown
+    id: hero
+    attributes:
+      label: Which hero were you playing?
+      options: ["Jett Sherbet", "Luna Floss", "Pip Popsicle", "Bruno Brittle", "Not sure, or it happens with everyone"]
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: It's in the bottom right corner of the title screen.
+      placeholder: v1.3.0
+  - type: input
+    id: device
+    attributes:
+      label: What are you playing on?
+      placeholder: iPad, Android phone, laptop...
+  - type: textarea
+    id: picture
+    attributes:
+      label: Got a screenshot?
+      description: Optional. Check it only shows the game.

@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-1.2.1-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.3.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,8 +18,9 @@
 
 </div>
 
-## 🆕 What's new in v1.2
+## 🆕 What's new in v1.3
 
+- A **Found a bug?** button, and forms for reporting bugs and sharing ideas
 - The game now **fills the whole screen** on phones, tablets and computers
 - Three new heroes, including **two wizards with magic wands** and aim assist
 - **4 hearts** for the boss fight
@@ -132,6 +133,18 @@ Then **turn your device sideways** and play! 🍭
 **Opened the link inside another app**, like Instagram or TikTok? Open it in Safari or Chrome first.
 **Got an old icon, or just a letter?** Delete it from your home screen, open the game again and add it once more.
 **On a computer?** Just press `F` for full screen.
+
+## 🐞 Found a bug? Got an idea?
+
+Tell me and I'll try to fix it! You need a free GitHub account.
+
+| | |
+|---|---|
+| 🐞 **Something's broken** | [Report a bug](https://github.com/mimi-dev-code/jett-sherbet/issues/new?template=bug.yml) |
+| 💡 **I have an idea** | [Share an idea](https://github.com/mimi-dev-code/jett-sherbet/issues/new?template=idea.yml) |
+| 👀 **Has someone already said it?** | [See all the bugs and ideas](https://github.com/mimi-dev-code/jett-sherbet/issues), and add a comment |
+
+Please be kind, and **don't share personal details**, because everyone can see what you write.
 
 ## 🚀 Run the code on your computer
 

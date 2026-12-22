@@ -1,5 +1,9 @@
 # What's new
 
+## v1.3.0: Tell me about bugs
+- A **Found a bug?** button on the title screen
+- Simple forms for reporting bugs and sharing ideas
+
 ## v1.2.1: Fills the screen
 - The game now fills the whole screen on phones, tablets and computers, with nothing cut off
 - Buttons and hearts stay clear of camera notches and rounded corners

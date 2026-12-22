@@ -1,4 +1,6 @@
-/** The full screen button, and the guide for adding the game to a home screen. */
+import { VERSION } from './config';
+
+/** The full screen button, the bug report link, and the guide for adding the game to a home screen. */
 export type Device = 'iphone' | 'ipad' | 'android' | 'computer';
 interface InstallPrompt extends Event { prompt(): Promise<unknown> }
 
@@ -14,6 +16,13 @@ export function steps(d: Device): string[] {
   return ['Open this page in <b>Safari</b>.', 'Tap <b>Share</b> (the square with an arrow pointing up). If you can\'t see it, tap <b>•••</b> first.', 'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.', 'Tap the <b>Jett Sherbet</b> icon and turn your device sideways.'];
 }
 
+/** Opens the bug form with the version and kind of device already filled in. */
+export function bugLink(d: Device, w: number, h: number): string {
+  const name = { iphone: 'iPhone', ipad: 'iPad', android: 'Android', computer: 'Computer' }[d];
+  return 'https://github.com/mimi-dev-code/jett-sherbet/issues/new?' + new URLSearchParams({ template: 'bug.yml', version: VERSION, device: `${name}, screen ${w} x ${h}` });
+}
+
+let bug: HTMLAnchorElement | null = null;
 let offer: InstallPrompt | null = null;
 let button: HTMLButtonElement | null = null;
 const standalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
@@ -43,6 +52,11 @@ export function setupInstall(): void {
   button.className = 'full'; button.textContent = '⛶ Full screen'; button.hidden = true;
   button.onclick = () => { button!.blur(); if (document.fullscreenElement) toggleFullscreen(); else openGuide(); };
   document.body.append(button);
+  bug = document.createElement('a');
+  bug.className = 'bug'; bug.textContent = '🐞 Found a bug?'; bug.target = '_blank'; bug.rel = 'noopener'; bug.hidden = true;
+  const link = () => { bug!.href = bugLink(detect(navigator.userAgent, navigator.maxTouchPoints), innerWidth, innerHeight); };
+  link(); bug.addEventListener('pointerdown', link);
+  document.body.append(bug);
 }
-/** Only the title screen shows the button, so it never gets in the way of playing. */
-export function showButton(on: boolean): void { if (button) button.hidden = !on || standalone(); }
+/** Only the title screen shows the buttons, so they never get in the way of playing. */
+export function showButton(on: boolean): void { if (button) button.hidden = !on || standalone(); if (bug) bug.hidden = !on; }

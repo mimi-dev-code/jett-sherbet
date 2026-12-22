@@ -1,0 +1,19 @@
+name: "💡 I have an idea"
+description: Suggest a hero, a world, a boss or anything else
+title: "Idea: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everyone can see this**, so please don't include your real name, age, school, address or phone number.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's your idea?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it make the game more fun?
