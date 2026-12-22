@@ -47,6 +47,14 @@ describe.each(L.LEVELS)('level $name', (l) => {
   });
 });
 
+it('lets a ball fly right under a floating island, but not through one', () => {
+  const l = L.levelById('sakura'), island = l.ground.find((g) => g.x === 219 && g.h)!;
+  const fly = (y: number) => { let x = island.x - 1; while (x < island.x + island.w + 1 && !L.insideGround(l, x, y)) x += 0.2; return x >= island.x + island.w; };
+  expect(fly(island.y + island.h! + 1)).toBe(true);
+  expect(fly(island.y + island.h! / 2)).toBe(false);
+  // the places where Luna's shots used to vanish
+  for (const [x, y] of [[221, -1], [226, -1], [230, 4], [235, 4]]) expect(L.insideGround(l, x + 0.5, y - 1)).toBe(false);
+});
 it('gives every level its own boss, look and story', () => {
   for (const k of ['id', 'name', 'boss', 'theme', 'piece'] as const) expect(new Set(L.LEVELS.map((l) => l[k])).size).toBe(L.LEVELS.length);
 });

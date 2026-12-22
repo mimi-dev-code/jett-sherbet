@@ -1,5 +1,9 @@
 # What's new
 
+## v1.7.0
+- **Shogun Ramen is tougher**: more health, faster attacks, more chopsticks, a stronger slurp and less time to hit him
+- Added another test for wand shots flying underneath floating islands
+
 ## v1.6.2
 - Flickering Fizz Beams never drop you halfway: if you're already inside, they carry you to the top. They only stop new riders from stepping in
 
