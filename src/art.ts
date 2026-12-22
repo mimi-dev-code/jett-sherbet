@@ -361,8 +361,13 @@ export class Backdrop {
     const top = () => view.top;
     add(p + 'far', 0.12, top, -90, 0.06); add(p + 'mid', 0.28, top, -80, 0.12); add(p + 'near', 0.5, top, -70, 0.22); add(p + 'syrup', 1.05, () => view.top + 632, -5, 1); add(sakura ? 's-front' : 'front', 1.35, () => view.h - 130, 60, 1.35);
     if (hot || sakura) add(p + 'cloud', 0.36, () => view.top - 420, -65, 0.36);
-    if (sakura) s.add.particles(0, 0, 'petalbit', { x: { min: 0, max: 2100 }, y: -20, lifespan: 11000, speedY: { min: 60, max: 130 }, speedX: { min: -130, max: -30 }, rotate: { start: 0, end: 540 }, scale: { min: 0.5, max: 1.25 }, alpha: { start: 1, end: 0.5 }, frequency: 130, advance: 9000 }).setScrollFactor(0).setDepth(-3);
-    else s.add.particles(0, 0, 'dot', { x: { min: 0, max: 1690 }, y: { min: 0, max: 960 }, lifespan: 6000, speedY: hot ? { min: -95, max: -25 } : { min: -22, max: 14 }, speedX: { min: -30, max: -6 }, scale: { start: 0.45, end: 0 }, alpha: { start: 0.75, end: 0 }, tint: hot ? [0xffb52e, 0xff7a3a, 0xfff0a8] : [0xffc2ea, 0x9ff6ff, 0xfff0a8], frequency: hot ? 60 : 110, blendMode: 'ADD' }).setScrollFactor(0).setDepth(-60);
+    // petals tumble as they fall, turning their thin edge towards you
+    if (sakura) for (let i = 0; i < 3; i++) {
+      const spin = 2.2 + i * 0.7;
+      s.add.particles(0, 0, 'petalbit' + i, { x: { min: 0, max: 2100 }, y: -20, lifespan: 12000, speedY: { min: 50, max: 110 }, speedX: { min: -120, max: -25 }, rotate: { start: i * 50, end: 420 + i * 130 }, alpha: { start: 1, end: 0.6 }, frequency: 340, advance: 9000,
+        scaleY: { min: 0.42, max: 0.85 }, scaleX: { onEmit: () => 0.6, onUpdate: (p) => p.scaleY * Math.cos((p.life - p.lifeCurrent) * 0.001 * spin + p.velocityY) } }).setScrollFactor(0).setDepth(-3);
+    }
+    if (!sakura) s.add.particles(0, 0, 'dot', { x: { min: 0, max: 1690 }, y: { min: 0, max: 960 }, lifespan: 6000, speedY: hot ? { min: -95, max: -25 } : { min: -22, max: 14 }, speedX: { min: -30, max: -6 }, scale: { start: 0.45, end: 0 }, alpha: { start: 0.75, end: 0 }, tint: hot ? [0xffb52e, 0xff7a3a, 0xfff0a8] : [0xffc2ea, 0x9ff6ff, 0xfff0a8], frequency: hot ? 60 : 110, blendMode: 'ADD' }).setScrollFactor(0).setDepth(-60);
     this.shade = s.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(70);
     this.fit();
   }

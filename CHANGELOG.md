@@ -1,5 +1,8 @@
 # What's new
 
+## v1.7.1
+- More realistic cherry blossom petals, with veins, notched tips and curled edges. They flutter and tumble as they fall
+
 ## v1.7.0
 - **Shogun Ramen is tougher**: more health, faster attacks, more chopsticks, a stronger slurp and less time to hit him
 - Added another test for wand shots flying underneath floating islands

@@ -7,6 +7,21 @@ function petal(c: C, x: number, y: number, q: number, rot: number, fill: string 
   c.save(); c.translate(x, y); c.rotate(rot); c.scale(q, q); c.fillStyle = fill;
   c.beginPath(); c.moveTo(0, 1); c.bezierCurveTo(-0.95, 0.35, -0.75, -0.75, -0.22, -1); c.lineTo(0, -0.72); c.lineTo(0.22, -1); c.bezierCurveTo(0.75, -0.75, 0.95, 0.35, 0, 1); c.fill(); c.restore();
 }
+/** A lifelike petal: pale and thin at the notched tip, deep pink at the base, with veins and a curled edge. */
+function realPetal(c: C, x: number, y: number, q: number, rot: number, curl = 1): void {
+  const edge = new Path2D('M0 1 C-.2 .82 -.72 .42 -.76 -.14 C-.79 -.56 -.5 -.9 -.2 -.98 C-.12 -.99 -.06 -.9 0 -.78 C.07 -.9 .15 -.97 .24 -.95 C.56 -.86 .8 -.5 .74 -.08 C.68 .44 .2 .84 0 1 Z');
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(q, q);
+  c.fillStyle = lin(c, 0, -1, 0, 1, '#fffafc', '#ffe9f1', '#fdc9dc', '#f190b6', '#c9527f'); c.fill(edge); c.clip(edge);
+  // one side catches the light, the other falls into shade
+  c.fillStyle = lin(c, -0.8, -0.2, 0.8, 0.2, 'rgba(255,255,255,.65)', 'rgba(255,255,255,0)', 'rgba(190,70,125,0)', 'rgba(190,70,125,.38)'); c.fillRect(-1, -1, 2, 2);
+  // veins fan out from the base
+  c.lineCap = 'round';
+  for (let i = -4; i <= 4; i++) { const k = i / 4; c.strokeStyle = `rgba(205,85,135,${0.34 - Math.abs(k) * 0.12})`; c.lineWidth = i ? 0.018 : 0.03; c.beginPath(); c.moveTo(k * 0.03, 0.92); c.bezierCurveTo(k * 0.42, 0.4, k * 0.72, -0.1, k * 0.56, -0.74 + Math.abs(k) * 0.16); c.stroke(); }
+  // the curled edge: a soft shadow, then a bright fold
+  c.lineWidth = 0.15; c.strokeStyle = 'rgba(200,85,135,.2)'; c.beginPath(); c.moveTo(0.52 * curl, -0.8); c.quadraticCurveTo(0.74 * curl, -0.2, 0.28 * curl, 0.56); c.stroke();
+  c.lineWidth = 0.07; c.strokeStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.moveTo(0.58 * curl, -0.74); c.quadraticCurveTo(0.8 * curl, -0.2, 0.34 * curl, 0.56); c.stroke();
+  c.restore();
+}
 /** A cloud of blossom: dark puffs behind, bright ones on top. */
 function blossom(c: C, x: number, y: number, w: number, h: number, seed: number): void {
   const r = rng(seed);
@@ -98,10 +113,13 @@ export function sakuraArt(s: Phaser.Scene): void {
   });
   tex(s, 'seal', 120, 700, 1, (c) => {
     c.fillStyle = lin(c, 0, 0, 120, 0, 'rgba(255,150,205,0)', 'rgba(255,175,220,.8)', 'rgba(255,255,255,.95)', 'rgba(255,175,220,.8)', 'rgba(255,150,205,0)'); c.fillRect(0, 0, 120, 700);
-    for (let y = 60; y < 700; y += 120) for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; petal(c, 60 + Math.sin(a) * 19, y - Math.cos(a) * 19, 18, a, '#ff5fa6'); }
+    for (let y = 60; y < 700; y += 120) for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; realPetal(c, 60 + Math.sin(a) * 21, y - Math.cos(a) * 21, 20, a); }
   });
-  tex(s, 'petal', 60, 60, SS, (c) => { circle(c, 30, 30, 29, rad(c, 30, 30, 29, 'rgba(255,255,255,.95)', 'rgba(255,130,200,.55)', 'rgba(255,130,200,0)')); petal(c, 30, 30, 20, 0.35, '#b02a78'); petal(c, 30, 30, 17.5, 0.35, lin(c, 0, 12, 0, 48, '#fff2f8', '#ff9ccb', '#f0509c')); });
-  tex(s, 'petalbit', 16, 16, 1, (c) => petal(c, 8, 8, 7, 0, lin(c, 0, 1, 0, 15, '#fff0f6', '#ff9cc8')));
+  tex(s, 'petal', 84, 84, SS, (c) => { circle(c, 42, 42, 41, rad(c, 42, 42, 41, 'rgba(255,255,255,1)', 'rgba(255,225,240,.7)', 'rgba(255,120,190,0)')); c.shadowColor = 'rgba(120,30,90,.55)'; c.shadowBlur = 6; c.shadowOffsetY = 3; realPetal(c, 42, 42, 29, 0.35); });
+  tex(s, 'petalbit0', 26, 26, SS, (c) => realPetal(c, 13, 13, 12, 0));
+  tex(s, 'petalbit1', 26, 26, SS, (c) => { c.translate(13, 13); c.scale(0.72, 1); realPetal(c, 0, 0, 12, 0.2, -1); });
+  // one seen nearly edge-on, folded like a little boat
+  tex(s, 'petalbit2', 26, 26, SS, (c) => { c.fillStyle = lin(c, 6, 0, 20, 0, '#fff4f8', '#f7b2cd', '#d9739f'); c.beginPath(); c.moveTo(13, 1); c.bezierCurveTo(4, 8, 6, 19, 13, 25); c.bezierCurveTo(17, 18, 17, 8, 13, 1); c.fill(); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(13, 2); c.quadraticCurveTo(10, 13, 13, 24); c.stroke(); });
   tex(s, 'shuriken', 34, 34, SS, (c) => { c.translate(17, 17); for (let i = 0; i < 4; i++) { c.rotate(TAU / 4); poly(c, [0, -16, 6, -4, -4, -5], lin(c, -5, -16, 5, 0, '#ffffff', '#6a78b0')); } circle(c, 0, 0, 7, '#8a96c8'); circle(c, 0, 0, 3, '#2a2454'); });
   tex(s, 'ninja', 76, 84, SS, (c) => {
     // knotted headband tails, legs, body, mask and eyes

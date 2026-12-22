@@ -150,7 +150,7 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < HERO.bossHearts; i++) this.hearts.push(top(this.add.image(50 + i * 48, 44, 'heart')).setScale(1 / SS));
     this.popText = text(28, 98, 'POP', 15);
     this.starIcon = top(this.add.image(1130, 44, 'star')).setScale(0.6); this.starText = text(1156, 29, '0', 27);
-    for (let i = 0; i < this.lv.petals.length; i++) this.petalIcons.push(top(this.add.image(0, 0, 'petal')).setScale(0.55 / SS).setAngle(i * 72));
+    for (let i = 0; i < this.lv.petals.length; i++) this.petalIcons.push(top(this.add.image(0, 0, 'petal')).setScale(0.44 / SS).setAngle(-20));
     this.bossText = text(640, 640, '', 20).setOrigin(0.5).setVisible(false);
     const shade = this.add.rectangle(640, 360, 2000, 1200, 0x14052e, 0.7);
     const t = this.add.text(640, 340, 'PAUSED\n\nPress P to keep playing', { fontFamily: FONT, fontSize: '40px', color: '#ffe3f4', align: 'center' }).setOrigin(0.5);
@@ -416,6 +416,7 @@ export class GameScene extends Phaser.Scene {
     const z = this.zone;
     this.pickups = this.pickups.filter((p) => {
       p.img.y = p.y + Math.sin(time / 300 + p.x) * 4;
+      if (p.kind === 'petal') p.img.setRotation(Math.sin(time / 700 + p.x) * 0.4).setScale((1.02 + Math.cos(time / 520 + p.x) * 0.26) / SS, 1.3 / SS);
       if (p.kind === 'star') p.img.scaleX = Math.cos(time / 380 + p.x * 0.01) / SS;
       if (p.kind === 'star' && this.magnet > 0) { const d = Math.hypot(z.x - p.x, z.y - p.y); if (d < 300) { const k = Math.min(1, (900 * dt) / (d || 1)); p.x += (z.x - p.x) * k; p.y += (z.y - p.y) * k; p.img.x = p.x; } }
       if (Math.abs(z.x - p.x) > 36 || Math.abs(z.y - p.y) > 56 || (p.kind === 'heart' && this.lives >= this.maxHearts)) return true;
