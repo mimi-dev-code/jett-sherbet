@@ -1,0 +1,277 @@
+import Phaser from 'phaser';
+import { Backdrop, SS, groundTex, waferTex } from './art';
+import { BOSS_HP, FONT, HERO, MOVE, TILE as T, VIEW_H, VIEW_W } from './config';
+import * as L from './level';
+import { Jumper, stepVx } from './movement';
+import { Boss } from './boss';
+import { HeroRig } from './rigs';
+import * as audio from './audio';
+import { type Save, loadSave } from './title';
+
+const { sfx } = audio;
+interface Foe { img: Phaser.GameObjects.Image; wings: Phaser.GameObjects.Image[]; kind: L.Foe['kind']; x: number; y: number; x0: number; range: number; dir: number; hp: number; t: number; stun: number }
+interface Pickup { img: Phaser.GameObjects.Image; x: number; y: number; heart: boolean }
+interface Pads { left: boolean; right: boolean; jump: boolean; hit: boolean; pow: boolean }
+const BUTTONS = { left: [105, 610, 'glow', '<'], right: [255, 610, 'glow', '>'], jump: [1175, 590, 'glow', 'JUMP'], hit: [1030, 635, 'glow', 'HIT'], pow: [1080, 485, 'glow', 'POP'] } as const;
+
+export class GameScene extends Phaser.Scene {
+  private bg!: Backdrop; private rig!: HeroRig; private zone!: Phaser.GameObjects.Rectangle; private body!: Phaser.Physics.Arcade.Body;
+  private jumper!: Jumper; private keys!: Record<string, Phaser.Input.Keyboard.Key>; private prev!: Pads;
+  private foes: Foe[] = []; private pickups: Pickup[] = []; private flags: { img: Phaser.GameObjects.Image; x: number; y: number; on: boolean }[] = [];
+  private jellies: Phaser.GameObjects.Image[] = []; private emitters!: Record<string, Phaser.GameObjects.Particles.ParticleEmitter>;
+  private boss: Boss | null = null; private spawn = { x: 0, y: 0 };
+  private face = 1; private attackT = -1; private struck = new Set<object>(); private invuln = 0; private dashT = 0; private flatT = 0; private knock = 0;
+  private lives: number = HERO.hearts; private fizz = 0; private starCount = 0; private clock = 0; private dead = 0; private won = false; private paused = false;
+  private hearts: Phaser.GameObjects.Image[] = []; private hud!: Phaser.GameObjects.Graphics; private starText!: Phaser.GameObjects.Text; private popText!: Phaser.GameObjects.Text;
+  private bossText!: Phaser.GameObjects.Text; private pauseUi!: Phaser.GameObjects.Container; private touchUi: Partial<Record<keyof Pads, Phaser.GameObjects.Image>> = {};
+  constructor() { super('game'); }
+  get hx(): number { return this.zone.x; }
+
+  create(): void {
+    Object.assign(this, { foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: HERO.hearts, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
+    this.prev = { left: false, right: false, jump: false, hit: false, pow: false };
+    this.jumper = new Jumper();
+    this.bg = new Backdrop(this);
+    this.physics.world.resume();
+    this.buildLevel();
+    const q = new URLSearchParams(location.search), at = q.has('boss') ? 143 : Number(q.get('at') ?? 3);
+    this.spawn = { x: at * T, y: L.ground.find((g) => at >= g.x && at < g.x + g.w)!.y * T };
+    this.zone = this.add.rectangle(this.spawn.x, this.spawn.y - 40, 34, 78).setVisible(false);
+    this.physics.add.existing(this.zone);
+    this.body = this.zone.body as Phaser.Physics.Arcade.Body;
+    this.body.setMaxVelocityY(MOVE.maxFall).setGravityY(MOVE.gravity);
+    this.physics.add.collider(this.zone, this.solids);
+    this.rig = new HeroRig(this); this.rig.place(this.spawn.x, this.spawn.y);
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, L.LEVEL_W * T, VIEW_H).startFollow(this.zone, true, 0.1, 0.1).fadeIn(500, 27, 11, 58);
+    this.emitters = {
+      dot: this.add.particles(0, 0, 'dot', { speed: { min: 60, max: 340 }, lifespan: 550, scale: { start: 0.9, end: 0 }, tint: [0x7df3ff, 0xff6fc0, 0xffe66b, 0xffffff], blendMode: 'ADD', emitting: false }).setDepth(30),
+      crumb: this.add.particles(0, 0, 'crumb', { speed: { min: 80, max: 420 }, angle: { min: 200, max: 340 }, gravityY: 1100, rotate: { min: 0, max: 360 }, lifespan: 800, scale: { start: 1, end: 0.4 }, emitting: false }).setDepth(30),
+    };
+    this.buildHud();
+    const kb = this.input.keyboard!;
+    this.keys = kb.addKeys('A,D,W,J,K,X,C,LEFT,RIGHT,UP,SPACE') as Record<string, Phaser.Input.Keyboard.Key>;
+    const pause = () => this.setPaused(!this.paused), mute = () => { audio.toggleMute(); };
+    kb.on('keydown-P', pause); kb.on('keydown-ESC', pause); kb.on('keydown-M', mute);
+    kb.on('keydown', () => { audio.unlock(); }); this.input.on('pointerdown', () => audio.unlock());
+    this.events.once('shutdown', () => { kb.removeAllListeners(); kb.removeAllKeys(true); });
+    audio.unlock(); audio.music('calm');
+    this.banner('CANDY WORLD: THE SUGAR PEAKS', '#ffe9a0');
+  }
+
+  private solids!: Phaser.Physics.Arcade.StaticGroup;
+  private buildLevel(): void {
+    this.solids = this.physics.add.staticGroup();
+    const solid = (x: number, y: number, w: number, h: number, oneWay: boolean) => {
+      const r = this.add.rectangle(x + w / 2, y + h / 2, w, h).setVisible(false);
+      this.solids.add(r);
+      if (oneWay) { const c = (r.body as Phaser.Physics.Arcade.StaticBody).checkCollision; c.down = c.left = c.right = false; }
+    };
+    L.ground.forEach((g, i) => { const x = g.x * T, y = g.y * T, w = g.w * T; groundTex(this, 'ground' + i, w, VIEW_H - y, i * 17 + 5); this.add.image(x - 8, y - 12, 'ground' + i).setOrigin(0); solid(x, y, w, 400, false); });
+    L.platforms.forEach((p) => { const k = 'wafer' + p.w; waferTex(this, k, p.w * T); this.add.image(p.x * T - 6, p.y * T - 8, k).setOrigin(0); solid(p.x * T, p.y * T, p.w * T, 24, true); });
+    L.spikes.forEach((s) => { for (let i = 0; i < s.w; i++) this.add.image((s.x + i + 0.5) * T, s.y * T - 4, 'spike').setOrigin(0.5, 1).setScale(1 / SS).setDepth(4); });
+    this.jellies = L.jellies.map((j) => this.add.image(j.x * T, j.y * T, 'jelly').setOrigin(0.5, 1).setScale(1 / SS).setDepth(4));
+    this.flags = L.checkpoints.map((c) => ({ img: this.add.image(c.x * T, c.y * T, 'check').setOrigin(0.5, 1).setScale(1 / SS).setDepth(3), x: c.x * T, y: c.y * T, on: false }));
+    const pick = (p: { x: number; y: number }, heart: boolean) => { this.pickups.push({ img: this.add.image(p.x * T, p.y * T, heart ? 'heart' : 'star').setScale(1 / SS).setDepth(6), x: p.x * T, y: p.y * T, heart }); };
+    L.stars().forEach((p) => pick(p, false)); L.hearts.forEach((p) => pick(p, true));
+    L.foes.forEach((f, i) => {
+      const x = f.x * T, y = f.y * T, sour = f.kind === 'sour';
+      const wings = sour ? [-1, 1].map((d) => this.add.image(x, y, 'wing').setOrigin(0.95, 0.8).setScale(-d / SS, 1 / SS).setDepth(9)) : [];
+      const img = this.add.image(x, y, sour ? 'sour' : 'gummy-' + ['red', 'green', 'orange'][i % 3]).setOrigin(0.5, sour ? 0.5 : 1).setScale(1 / SS).setDepth(10);
+      this.foes.push({ img, wings, kind: f.kind, x, y, x0: x, range: f.range * T, dir: 1, hp: 2, t: i, stun: 0 });
+    });
+  }
+
+  private buildHud(): void {
+    const top = <O extends Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Graphics>(o: O, d = 101): O => { o.setScrollFactor(0).setDepth(d); return o; };
+    const text = (x: number, y: number, s: string, size: number) => top(this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color: '#fff', stroke: '#2a0a4e', strokeThickness: 5 }));
+    this.hud = top(this.add.graphics(), 100);
+    for (let i = 0; i < HERO.hearts; i++) this.hearts.push(top(this.add.image(50 + i * 48, 44, 'heart')).setScale(1 / SS));
+    this.popText = text(28, 98, 'POP', 15);
+    top(this.add.image(1130, 44, 'star')).setScale(0.6); this.starText = text(1156, 29, '0', 27);
+    this.bossText = text(640, 640, 'LORD GINGERDREAD', 20).setOrigin(0.5).setVisible(false);
+    const shade = this.add.rectangle(640, 360, VIEW_W, VIEW_H, 0x14052e, 0.7);
+    const t = this.add.text(640, 340, 'PAUSED\n\nPress P to keep playing', { fontFamily: FONT, fontSize: '40px', color: '#ffe3f4', align: 'center' }).setOrigin(0.5);
+    this.pauseUi = this.add.container(0, 0, [shade, t]).setScrollFactor(0, 0, true).setDepth(200).setVisible(false);
+    if (this.sys.game.device.input.touch) for (const k of Object.keys(BUTTONS) as (keyof Pads)[]) {
+      const [x, y, key, label] = BUTTONS[k];
+      this.touchUi[k] = top(this.add.image(x, y, key), 110).setTint(k === 'pow' ? 0x7df3ff : 0xff8fd0).setAlpha(0.5);
+      top(this.add.text(x, y, label, { fontFamily: FONT, fontSize: '24px', color: '#fff', stroke: '#2a0a4e', strokeThickness: 5 }), 111).setOrigin(0.5);
+    }
+  }
+  private setPaused(p: boolean): void {
+    if (this.won) return;
+    this.paused = p; this.pauseUi.setVisible(p);
+    if (p) this.physics.world.pause(); else this.physics.world.resume();
+  }
+  banner(s: string, color: string): void {
+    const t = this.add.text(640, 190, s, { fontFamily: FONT, fontSize: '42px', color, stroke: '#2a0a4e', strokeThickness: 9 }).setOrigin(0.5).setScrollFactor(0).setDepth(120).setScale(0.6).setAlpha(0);
+    this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 260, ease: 'Back.out', hold: 1400, yoyo: true, onComplete: () => t.destroy() });
+  }
+  burst(kind: 'dot' | 'crumb', x: number, y: number, n: number): void { this.emitters[kind].explode(n, x, y); }
+  /** A second chance, halfway through the boss fight. */
+  dropHeart(): void {
+    const x = (L.ARENA.x + L.ARENA.w / 2) * T, y = 8 * T;
+    if (!this.pickups.some((p) => p.heart && p.x === x)) this.pickups.push({ img: this.add.image(x, y, "heart").setScale(1 / SS).setDepth(6), x, y, heart: true });
+  }
+  /** Does this box overlap Jett? */
+  touches(x: number, y: number, w: number, h: number): boolean {
+    const z = this.zone;
+    return z.x + 14 > x && z.x - 14 < x + w && z.y + 36 > y && z.y - 34 < y + h;
+  }
+
+  private read(): Pads {
+    const k = this.keys, d = (...n: string[]) => n.some((i) => k[i].isDown);
+    const p: Pads = { left: d('A', 'LEFT'), right: d('D', 'RIGHT'), jump: d('SPACE', 'W', 'UP'), hit: d('J', 'X'), pow: d('K', 'C') };
+    for (const t of this.input.manager.pointers) if (t.isDown && t.wasTouch) {
+      if (t.x < VIEW_W / 2) p[t.x < 180 ? 'left' : 'right'] = true;
+      else p[(['jump', 'hit', 'pow'] as const).reduce((a, b) => (Math.hypot(t.x - BUTTONS[a][0], t.y - BUTTONS[a][1]) < Math.hypot(t.x - BUTTONS[b][0], t.y - BUTTONS[b][1]) ? a : b))] = true;
+    }
+    return p;
+  }
+
+  update(time: number, ms: number): void {
+    const dt = Math.min(ms / 1000, 0.033), now = this.read(), old = this.prev;
+    this.prev = now;
+    this.bg.update(this.cameras.main.scrollX, time / 1000);
+    if (this.paused) return;
+    if (!this.won) this.clock += dt;
+    if (this.dead > 0) { this.dead -= dt; if (this.dead <= 0) this.respawn(true); this.draw(dt); return; }
+    this.moveHero(dt, now, old);
+    this.updateFoes(dt);
+    this.updateThings(dt, time);
+    if (!this.boss && !this.won && this.hx > (L.ARENA.x + 4) * T) this.startBoss();
+    this.boss?.update(dt);
+    this.fight();
+    this.draw(dt);
+  }
+
+  private moveHero(dt: number, now: Pads, old: Pads): void {
+    const b = this.body, grounded = b.blocked.down || b.touching.down;
+    this.invuln -= dt; this.knock -= dt;
+    if (this.flatT > 0) { this.flatT -= dt; if (this.flatT <= 0) this.burst('dot', this.hx, this.zone.y, 14); }
+    const dir = this.won ? 0 : Number(now.right) - Number(now.left), flat = this.flatT > 0;
+    if (this.dashT > 0) {
+      this.dashT -= dt; b.setVelocity(this.face * HERO.dashSpeed, 0); this.burst('dot', this.hx - this.face * 20, this.zone.y, 5);
+      if (this.dashT <= 0) { this.flatT = HERO.flatTime; b.setVelocityX(this.face * MOVE.flatSpeed); }
+    } else {
+      if (this.knock <= 0) { if (dir) this.face = dir; b.setVelocityX(stepVx(b.velocity.x, dir, flat ? MOVE.flatSpeed : MOVE.speed, grounded, dt)); }
+      const j = this.jumper.update(dt, grounded, !this.won && now.jump && !old.jump, !flat);
+      if (j === 'jump') { b.setVelocityY(-MOVE.jump); sfx.jump(); this.burst('dot', this.hx, this.zone.y + 38, 5); }
+      if (j === 'double') { b.setVelocityY(-MOVE.doubleJump); sfx.double(); this.burst('dot', this.hx, this.zone.y + 38, 16); }
+      if (!now.jump && old.jump && b.velocity.y < -200) b.setVelocityY(b.velocity.y * MOVE.jumpCut);
+      if (now.pow && !old.pow && this.fizz >= HERO.fizzMax && !flat && !this.won) { this.fizz = 0; this.dashT = HERO.dashTime; this.attackT = -1; this.struck.clear(); sfx.pop(); this.cameras.main.shake(160, 0.006); this.burst('dot', this.hx, this.zone.y, 40); }
+    }
+    if (this.attackT >= 0) { this.attackT += dt / HERO.attackTime; if (this.attackT >= 1) this.attackT = -1; }
+    else if (now.hit && !old.hit && this.dashT <= 0 && !this.won) {
+      this.attackT = 0; this.struck.clear(); sfx.swing();
+      const s = this.add.image(this.hx + this.face * 34, this.zone.y - 6, 'slash').setBlendMode('ADD').setDepth(26).setScale(this.face * 0.8, 0.8);
+      this.tweens.add({ targets: s, alpha: 0, x: s.x + this.face * 26, duration: 210, onComplete: () => s.destroy() });
+    }
+    const z = this.zone, lo = this.boss ? L.ARENA.x * T + 24 : 24, hi = this.boss ? (L.ARENA.x + L.ARENA.w) * T - 24 : L.LEVEL_W * T - 24;
+    if (z.x < lo || z.x > hi) { const c = Phaser.Math.Clamp(z.x, lo, hi), vy = b.velocity.y; b.x = c - b.halfWidth; z.x = c; b.velocity.set(0, vy); }
+    if (z.y > VIEW_H + 80) { this.lives--; sfx.hurt(); if (this.lives <= 0) this.die(); else this.respawn(false); }
+  }
+
+  /** Works out what Jett's blade or dash is hitting. */
+  private fight(): void {
+    const dash = this.dashT > 0, swing = this.attackT >= 0 && this.attackT < 0.65;
+    if (!dash && !swing) return;
+    const r = dash ? new Phaser.Geom.Rectangle(this.hx - 55, this.zone.y - 50, 110, 95) : new Phaser.Geom.Rectangle(this.face > 0 ? this.hx - 12 : this.hx + 12 - HERO.attackReach, this.zone.y - 58, HERO.attackReach, 100);
+    const dmg = dash ? HERO.dashDamage : 1, hit = Phaser.Geom.Intersects.RectangleToRectangle;
+    const gain = () => { if (!dash) this.fizz = Math.min(HERO.fizzMax, this.fizz + HERO.fizzPerHit); };
+    for (const f of [...this.foes]) if (!this.struck.has(f) && hit(r, this.foeRect(f))) { this.struck.add(f); this.hitFoe(f, dmg); gain(); }
+    if (this.boss?.alive && !this.struck.has(this.boss) && hit(r, this.boss.rect())) { this.struck.add(this.boss); this.boss.hurt(dmg); gain(); }
+  }
+  private foeRect(f: Foe): Phaser.Geom.Rectangle { return f.kind === 'gummy' ? new Phaser.Geom.Rectangle(f.x - 25, f.y - 58, 50, 58) : new Phaser.Geom.Rectangle(f.img.x - 24, f.img.y - 22, 48, 44); }
+  private hitFoe(f: Foe, n: number): void {
+    f.hp -= n; f.stun = 0.35; sfx.hit(); this.burst('dot', f.img.x, f.img.y - 20, 12);
+    f.img.setTintFill(0xffffff); this.time.delayedCall(70, () => f.img.active && f.img.clearTint());
+    if (f.hp <= 0) { this.burst('dot', f.img.x, f.img.y - 20, 26); f.img.destroy(); f.wings.forEach((w) => w.destroy()); this.foes = this.foes.filter((o) => o !== f); this.cameras.main.shake(80, 0.003); }
+  }
+  private updateFoes(dt: number): void {
+    for (const f of [...this.foes]) {
+      f.t += dt; f.stun -= dt;
+      if (f.stun <= 0) { f.x += f.dir * (f.kind === 'gummy' ? 75 : 110) * dt; if (Math.abs(f.x - f.x0) > f.range) { f.x = f.x0 + Math.sign(f.x - f.x0) * f.range; f.dir *= -1; } }
+      if (f.kind === 'gummy') { const h = Math.abs(Math.sin(f.t * 6)); f.img.setPosition(f.x, f.y - h * 7).setScale((f.dir * (1.06 - h * 0.1)) / SS, (0.94 + h * 0.12) / SS); }
+      else { f.img.setPosition(f.x, f.y + Math.sin(f.t * 2.4) * 55); f.wings.forEach((w, i) => w.setPosition(f.img.x + (i ? 13 : -13), f.img.y - 6).setRotation(Math.sin(f.t * 24) * 0.55 * (i ? -1 : 1))); }
+      const r = this.foeRect(f), z = this.zone;
+      if (this.dashT > 0 || !this.touches(r.x, r.y, r.width, r.height)) continue;
+      if (this.body.velocity.y > 60 && z.y + 38 < r.centerY + 10) { this.body.setVelocityY(-620); this.jumper.refresh(); this.hitFoe(f, 1); }
+      else if (f.stun <= 0) this.hurt(r.centerX);
+    }
+  }
+
+  private updateThings(dt: number, time: number): void {
+    const z = this.zone;
+    this.pickups = this.pickups.filter((p) => {
+      p.img.y = p.y + Math.sin(time / 300 + p.x) * 4;
+      if (!p.heart) p.img.scaleX = Math.cos(time / 380 + p.x * 0.01) / SS;
+      if (Math.abs(z.x - p.x) > 36 || Math.abs(z.y - p.y) > 56 || (p.heart && this.lives >= HERO.hearts)) return true;
+      if (p.heart) { this.lives++; sfx.check(); } else { this.starCount++; this.fizz = Math.min(HERO.fizzMax, this.fizz + HERO.fizzPerStar); sfx.star(); }
+      this.burst('dot', p.x, p.y, 8); p.img.destroy();
+      return false;
+    });
+    for (const f of this.flags) if (!f.on && Math.abs(z.x - f.x) < 40 && Math.abs(z.y - f.y) < 160) { f.on = true; f.img.setTexture('check-on'); this.spawn = { x: f.x, y: f.y }; sfx.check(); this.burst('dot', f.x, f.y - 100, 30); this.banner('CHECKPOINT!', '#a8ffd8'); }
+    for (const j of this.jellies) if (Math.abs(z.x - j.x) < 50 && z.y + 39 > j.y - 38 && z.y < j.y && this.body.velocity.y >= 0) {
+      this.body.setVelocityY(-1180); this.jumper.refresh(); sfx.boing(); j.setScale(1.25 / SS, 0.5 / SS); this.tweens.add({ targets: j, scaleX: 1 / SS, scaleY: 1 / SS, duration: 600, ease: 'Elastic.out' });
+    }
+    for (const s of L.spikes) if (this.touches(s.x * T + 8, s.y * T - 26, s.w * T - 16, 26)) this.hurt(z.x + this.face * 10);
+    void dt;
+  }
+
+  hurt(fromX: number): void {
+    if (this.invuln > 0 || this.dashT > 0 || this.dead > 0 || this.won) return;
+    this.lives--; this.invuln = HERO.invuln; this.knock = 0.22; this.attackT = -1; sfx.hurt();
+    this.body.setVelocity(this.hx < fromX ? -330 : 330, -420);
+    this.cameras.main.shake(180, 0.009); this.cameras.main.flash(120, 255, 90, 140);
+    if (this.lives <= 0) this.die();
+  }
+  private die(): void { this.lives = 0; this.dead = 1.1; this.rig.c.setVisible(false); this.body.setVelocity(0, 0); this.body.enable = false; this.burst('dot', this.hx, Math.min(this.zone.y, 690), 60); sfx.pop(); }
+  private respawn(full: boolean): void {
+    if (full) {
+      this.lives = HERO.hearts;
+      if (this.boss) { this.boss.destroy(); this.boss = null; this.cameras.main.setBounds(0, 0, L.LEVEL_W * T, VIEW_H); audio.music('calm'); }
+    }
+    this.body.enable = true; this.body.reset(this.spawn.x, this.spawn.y - 40); this.rig.place(this.spawn.x, this.spawn.y); this.rig.c.setVisible(true);
+    this.invuln = 1.5; this.flatT = this.dashT = 0; this.attackT = -1;
+    this.cameras.main.fadeIn(300, 27, 11, 58);
+  }
+
+  private startBoss(): void { this.boss = new Boss(this); this.cameras.main.setBounds(L.ARENA.x * T, 0, VIEW_W, VIEW_H); audio.music('boss'); }
+  bossDown(): void {
+    const b = this.boss!; this.won = true; this.invuln = 99;
+    for (let i = 0; i < 6; i++) this.time.delayedCall(i * 230, () => { this.burst('crumb', b.x + Phaser.Math.Between(-60, 60), b.y - Phaser.Math.Between(20, 200), 24); sfx.slam(); this.cameras.main.shake(200, 0.01); });
+    this.tweens.add({ targets: b.rig.c, angle: 80, alpha: 0, y: b.y + 30, duration: 1500, ease: 'Quad.in' });
+    this.time.delayedCall(1900, () => this.showWin());
+  }
+  private showWin(): void {
+    audio.music('calm'); sfx.win();
+    const old = loadSave(), time = this.clock;
+    const best: Save = { stars: Math.max(old?.stars ?? 0, this.starCount), time: Math.min(old?.time ?? Infinity, time) };
+    try { localStorage.setItem('jett-world1', JSON.stringify(best)); } catch { /* private browsing: play on without saving */ }
+    const shade = this.add.rectangle(640, 360, VIEW_W, VIEW_H, 0x14052e, 0.65);
+    const t = (y: number, s: string, size: number, color: string) => this.add.text(640, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#2a0a4e', strokeThickness: 8 }).setOrigin(0.5);
+    const total = L.stars().length;
+    const ui = this.add.container(0, 0, [shade, t(210, 'CANDY WORLD SAVED!', 66, '#ffe04d'), t(310, 'You won the first piece of the Shattered Star', 28, '#ffc2ea'), t(395, `Stars ${this.starCount} / ${total}      Time ${time.toFixed(1)}s`, 34, '#ffffff'), t(520, 'Press SPACE or tap', 28, '#a8ffd8')]).setScrollFactor(0, 0, true).setDepth(150).setAlpha(0);
+    this.tweens.add({ targets: ui, alpha: 1, duration: 500 });
+    this.time.delayedCall(700, () => { const go = () => this.scene.start('title'); this.input.keyboard!.once('keydown-SPACE', go); this.input.once('pointerup', go); });
+  }
+
+  private draw(dt: number): void {
+    const b = this.body, flat = this.flatT > 0;
+    if (this.dead <= 0) {
+      this.rig.c.setAlpha(this.invuln > 0 && !this.won && Math.floor(this.invuln * 14) % 2 ? 0.35 : 1);
+      this.rig.update(dt, this.hx, this.zone.y + 39, { vx: b.velocity.x, vy: b.velocity.y, grounded: b.blocked.down || b.touching.down, face: this.face, attack: this.attackT, flat, dash: this.dashT > 0 });
+    }
+    this.hearts.forEach((h, i) => h.setTexture(i < this.lives ? 'heart' : 'heart-off'));
+    this.starText.setText(String(this.starCount));
+    const full = this.fizz >= HERO.fizzMax, g = this.hud.clear();
+    g.fillStyle(0x1f0b45, 0.72).fillRoundedRect(16, 14, 176, 112, 20).fillRoundedRect(1104, 14, 160, 60, 20);
+    g.fillStyle(0x12042c).fillRoundedRect(28, 76, 152, 16, 8).fillStyle(flat ? 0x8a7a9a : full ? 0x7df3ff : 0xff5fb4).fillRoundedRect(28, 76, Math.max(16, 152 * (flat ? this.flatT / HERO.flatTime : this.fizz / HERO.fizzMax)), 16, 8).fillStyle(0xffffff, 0.45).fillRoundedRect(34, 79, 140, 4, 2);
+    this.popText.setText(flat ? 'FLAT...' : full ? 'POP DASH READY!' : 'FIZZ').setColor(full ? '#7df3ff' : '#ffc2ea');
+    this.touchUi.pow?.setAlpha(full ? 0.95 : 0.3);
+    const boss = this.boss?.alive ? this.boss : null; this.bossText.setVisible(!!boss);
+    if (boss) g.fillStyle(0x12042c, 0.85).fillRoundedRect(336, 658, 608, 26, 13).fillStyle(boss.angry ? 0xff3a2e : 0xff9a3d).fillRoundedRect(340, 662, Math.max(18, (600 * boss.hp) / BOSS_HP), 18, 9).fillStyle(0xffffff, 0.35).fillRoundedRect(350, 665, 580, 4, 2);
+  }
+}
