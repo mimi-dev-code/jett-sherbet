@@ -4,6 +4,8 @@
 
 ### One popping-candy ninja. A broken star. A whole lot of worlds to save.
 
+### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
+
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -82,7 +84,7 @@ At half health he gets **furious** and faster, but a heart appears too.
 | Pause | `P` or `Esc` | |
 | Mute | `M` | |
 
-## 🚀 Play it on your computer
+## 🚀 Run the code on your computer
 
 You need [Node.js](https://nodejs.org) 22 or newer. Download the code, open a terminal in its folder, then:
 
@@ -125,6 +127,11 @@ the music and sound effects are made live while you play.
 
 Inspired by [**The Six Heroes**](https://github.com/brooklynkray/the-six-heroes). Go and play it!
 Built with [Phaser](https://phaser.io), [TypeScript](https://www.typescriptlang.org) and [Vite](https://vite.dev), with help from Claude.
+
+## 🔒 Licence
+
+Copyright (c) 2026 mimi-dev-code. **All rights reserved.** Play it and share the link as much as you like, but please
+don't copy, re-upload, sell or reuse the game, its characters, art, music or code. See [LICENSE](LICENSE).
 
 <div align="center">
 
