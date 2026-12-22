@@ -1,5 +1,13 @@
 # What's new
 
+## v2.4.0: Two new heroes, and bosses with weaknesses
+- **Ziggy Zest**, a sour-lemon speedster with a boomerang that hits on the way out and on the way back. Special move: Lemon Lightning
+- **Coco Truffle**, a chocolate knight with an extra heart and a golden cocoa spoon. Special move: Cocoa Shield, which gives you a bubble
+- **Every boss is weak to two heroes.** Super hits do one and a half times the damage. Look for the SUPER HERE badge when you choose
+- If you lose to a boss, Glint whispers who might be good against them
+- Both new heroes have their own voices and lines in every film
+- **A new hero page** with room for six, and bigger words that are easier to read on phones
+
 ## v2.3.0: Free the villagers
 **Play your way**
 - **A proper pause menu**: Keep Playing, Restart Level or Back to Levels. It works with keys, a mouse or your finger

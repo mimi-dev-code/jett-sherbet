@@ -16,6 +16,7 @@ import { type HeroDef, heroById } from './heroes';
 import { pickTarget, steer } from './aim';
 import { savedHero } from './select';
 import { view } from './view';
+import { experts, power, weakness } from './weak';
 import * as audio from './audio';
 import { PULSE, pulseOn } from './beam';
 import { clearBonus } from './bonus';
@@ -48,7 +49,7 @@ export class GameScene extends Phaser.Scene {
   bossBeams = false; private bubble!: Phaser.GameObjects.Image; private shield = false; private magnet = 0;
   private boss: BossLike | null = null; private spawn = { x: 0, y: 0 };
   private face = 1; private attackT = -1; private struck = new Set<object>(); private invuln = 0; private dashT = 0; private flatT = 0; private knock = 0;
-  private hero!: HeroDef; private balls: Ball[] = []; private reticle!: Phaser.GameObjects.Image; private maxHearts: number = HERO.hearts;
+  private hero!: HeroDef; private balls: Ball[] = []; private disc: { img: Phaser.GameObjects.Image; vx: number; back: boolean } | null = null; private superT = 0; private reticle!: Phaser.GameObjects.Image; private maxHearts: number = HERO.hearts;
   private lives: number = HERO.hearts; private fizz = 0; private starCount = 0; private clock = 0; private dead = 0; private won = false; private paused = false;
   private hearts: Phaser.GameObjects.Image[] = []; private starIcon!: Phaser.GameObjects.Image; private hud!: Phaser.GameObjects.Graphics; private starText!: Phaser.GameObjects.Text; private popText!: Phaser.GameObjects.Text;
   private bossText!: Phaser.GameObjects.Text; private menu: Menu | null = null; private pauseBtn: Phaser.GameObjects.Graphics | null = null; private flag = -1; private taken: number[] = []; private run: Run | null = null; private touchText: Partial<Record<keyof Pads, Phaser.GameObjects.Text>> = {}; private winUi: Phaser.GameObjects.Container | null = null; private touchUi: Partial<Record<keyof Pads, Phaser.GameObjects.Image>> = {};
@@ -68,7 +69,7 @@ export class GameScene extends Phaser.Scene {
   create(data: { hero?: string; level?: string; /** carry on from the last checkpoint */ resume?: boolean; /** just show the boss arriving */ movie?: boolean }): void {
     this.lv = L.levelById(data.level ?? new URLSearchParams(location.search).get('level'));
     this.hero = heroById(data.hero ?? savedHero()); this.run = data.resume ? loadRun(this.lv) : null;
-    Object.assign(this, { menu: null, pauseBtn: null, flag: -1, taken: [], icicles: [], igloos: [], cone: null, cocoa: 0, frozenFloor: false, sheet: null, slid: false, intro: null, met: false, movie: !!data.movie, hidden: [], wasStuck: false, note: null, wind: 0, darts: [], petals: 0, petalIcons: [], seal: null, lost: 0, told: 0, sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], maxHearts: this.lv.lives, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: this.lv.lives, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
+    Object.assign(this, { menu: null, pauseBtn: null, flag: -1, taken: [], icicles: [], igloos: [], cone: null, cocoa: 0, frozenFloor: false, sheet: null, slid: false, intro: null, met: false, movie: !!data.movie, hidden: [], wasStuck: false, note: null, wind: 0, darts: [], petals: 0, petalIcons: [], seal: null, lost: 0, told: 0, sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], disc: null, superT: 0, maxHearts: this.lv.lives + this.hero.extra, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: this.lv.lives, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
     this.prev = { left: false, right: false, jump: false, hit: false, pow: false };
     this.jumper = new Jumper();
     this.bg = new Backdrop(this, this.lv.theme);
@@ -185,7 +186,7 @@ export class GameScene extends Phaser.Scene {
     const top = <O extends Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Graphics>(o: O, d = 101): O => { o.setScrollFactor(0).setDepth(d); return o; };
     const text = (x: number, y: number, s: string, size: number) => top(this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color: '#fff', stroke: '#2a0a4e', strokeThickness: 5 }));
     this.hud = top(this.add.graphics(), 100);
-    for (let i = 0; i < Math.max(this.lv.lives, this.lv.bossLives); i++) this.hearts.push(top(this.add.image(50 + i * 48, 44, 'heart')).setScale(1 / SS));
+    for (let i = 0; i < Math.max(this.lv.lives, this.lv.bossLives) + this.hero.extra; i++) this.hearts.push(top(this.add.image(50 + i * 48, 44, 'heart')).setScale(1 / SS));
     this.popText = text(28, 98, 'POP', 15);
     this.starIcon = top(this.add.image(1130, 44, 'star')).setScale(0.6); this.starText = text(1156, 29, '0', 27);
     for (let i = 0; i < this.lv.petals.length; i++) this.petalIcons.push(top(this.add.image(0, 0, this.folky ? 'folk' + (i % 4) : 'petalbit0')).setScale((this.folky ? 0.42 : 1) / SS).setAngle(this.folky ? 0 : -20));
@@ -275,7 +276,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.boss && !this.won && this.hx > (this.lv.arena + 4) * T) { this.startBoss(); if (this.intro) return; }
     this.boss?.update(dt);
     this.fight();
-    this.updateBalls(dt);
+    this.updateBalls(dt); this.updateDisc(dt); this.superT -= dt;
     this.friend(dt, time);
     this.draw(dt);
   }
@@ -291,7 +292,7 @@ export class GameScene extends Phaser.Scene {
   private bossX(): number { return (this.lv.arena + L.ARENA.w / 2) * T; }
   /** Everything stops while the boss makes his entrance: nothing can hurt you, and the clock waits. */
   private startIntro(): void {
-    this.met = true; this.note?.destroy(); this.note = null; this.glint.hush(); this.physics.world.pause(); this.body.setVelocity(0, 0); this.darts.forEach((d) => d.img.destroy()); this.darts = []; this.balls.forEach((b) => b.img.destroy()); this.balls = []; this.attackT = -1; this.dashT = 0; this.reticle.setVisible(false);
+    this.met = true; this.note?.destroy(); this.note = null; this.glint.hush(); this.physics.world.pause(); this.body.setVelocity(0, 0); this.darts.forEach((d) => d.img.destroy()); this.darts = []; this.balls.forEach((b) => b.img.destroy()); this.balls = []; this.dropDisc(); this.attackT = -1; this.dashT = 0; this.reticle.setVisible(false);
     this.hidden = this.children.list.filter((o) => { const q = o as Phaser.GameObjects.Image; return q.scrollFactorX === 0 && q.depth >= 100 && q.visible; }) as unknown as { setVisible(v: boolean): unknown }[]; this.hidden.forEach((o) => o.setVisible(false));
     this.intro = new Entrance(this.lv.boss, { cam: this.cameras.main, boss: this.boss!, heroX: this.hx, floor: L.ARENA.floor * T, middle: this.bossX(), crumbs: (x, y, n) => this.burst('crumb', x, y, n) }, this.hero.id);
   }
@@ -353,9 +354,9 @@ export class GameScene extends Phaser.Scene {
       if (now.pow && !old.pow && this.fizz >= HERO.fizzMax && !flat && !this.won) { this.special(); }
     }
     if (this.attackT >= 0) { this.attackT += dt / this.hero.cooldown; if (this.attackT >= 1) this.attackT = -1; }
-    else if (now.hit && !old.hit && this.dashT <= 0 && !this.won) {
+    else if (now.hit && !old.hit && this.dashT <= 0 && !this.won && !this.disc) {
       this.attackT = 0; this.struck.clear();
-      if (this.hero.wand) { this.hero.wand.freeze ? sfx.ice() : sfx.zap(); this.shoot(0); } else this.swoosh();
+      if (this.hero.wand) { this.hero.wand.freeze ? sfx.ice() : sfx.zap(); this.shoot(0); } else if (this.hero.disc) this.throwDisc(); else this.swoosh();
     }
     const z = this.zone, lo = this.boss ? this.lv.arena * T + 24 : 24, shut = this.petals < this.lv.petals.length, hi = this.boss ? (this.lv.arena + L.ARENA.w) * T - 24 : shut ? (this.lv.arena - 2) * T : this.lv.len * T - 24;
     if (shut && z.x > hi - 30) this.gateShut();
@@ -399,6 +400,34 @@ export class GameScene extends Phaser.Scene {
     this.balls.push({ img, vx: Math.cos(a + spread) * w.speed, vy: Math.sin(a + spread) * w.speed, life: 1.15, target: t ? t.foe ?? 'boss' : null });
     this.burst('dot', from.x, from.y, 4);
   }
+  private throwDisc(): void {
+    sfx.swing(); this.rig.holding(false);
+    this.disc = { img: this.add.image(this.hx + this.face * 30, this.zone.y - 8, 'lemon').setScale(1 / SS).setDepth(27), vx: this.face * this.hero.disc!.speed, back: false };
+  }
+  private dropDisc(): void { this.disc?.img.destroy(); this.disc = null; this.rig.holding(true); }
+  /** Out, round and home again, hitting everything on the way there and everything on the way back. */
+  private updateDisc(dt: number): void {
+    const d = this.disc, w = this.hero.disc; if (!d || !w) return;
+    if (this.dead > 0) { this.dropDisc(); return; }
+    const i = d.img; i.rotation += Math.sign(d.vx || 1) * 22 * dt; if (Math.random() < 0.5) this.burst('dot', i.x, i.y, 1);
+    if (!d.back) {
+      const was = Math.sign(d.vx); d.vx -= was * w.slow * dt; i.x += d.vx * dt;
+      if (Math.sign(d.vx) !== was || L.insideGround(this.lv, i.x / T, (i.y - 4) / T)) { d.back = true; this.struck.clear(); }
+    } else {
+      const dx = this.hx - i.x, dy = this.zone.y - 8 - i.y, far = Math.hypot(dx, dy), go = w.home * dt; if (far < go + 26) { this.dropDisc(); return; }
+      d.vx = dx; i.x += (dx / far) * go; i.y += (dy / far) * go;
+    }
+    this.strike(new Phaser.Geom.Rectangle(i.x - 26, i.y - 26, 52, 52), this.hero.damage, 9);
+  }
+  /** Hurts the boss, and hurts them more if they are weak to this hero. */
+  private hitBoss(n: number): void {
+    const b = this.boss!; if (weakness(this.lv.boss, this.hero.id) && this.superT <= 0 && b.state !== 'drop') {
+      this.superT = 0.45; this.burst('gold', b.x, b.y - 120, 10);
+      const t = this.add.text(b.x + Phaser.Math.Between(-50, 50), b.y - 215, 'SUPER!', { fontFamily: FONT, fontSize: '34px', color: '#ffe04d', stroke: '#5a1a6e', strokeThickness: 8 }).setOrigin(0.5).setDepth(60).setScale(0.5);
+      this.tweens.add({ targets: t, scale: 1, duration: 160, ease: 'Back.out' }); this.tweens.add({ targets: t, y: t.y - 50, alpha: 0, delay: 260, duration: 380, onComplete: () => t.destroy() });
+    }
+    b.hurt(power(this.lv.boss, this.hero.id, n));
+  }
   private updateBalls(dt: number): void {
     const w = this.hero.wand;
     if (!w) return;
@@ -417,7 +446,7 @@ export class GameScene extends Phaser.Scene {
       let landed = false;
       const foe = gone ? undefined : this.foes.find((f) => hit(r, this.foeRect(f)));
       if (foe) { gone = true; foe.stun = Math.max(foe.stun, w.freeze); landed = this.hitFoe(foe, this.hero.damage); }
-      else if (!gone && this.boss?.alive && hit(r, this.boss.rect())) { gone = landed = true; this.boss.hurt(this.hero.damage); if (w.freeze) this.boss.chill = 1.2; }
+      else if (!gone && this.boss?.alive && hit(r, this.boss.rect())) { gone = landed = true; this.hitBoss(this.hero.damage); if (w.freeze) this.boss.chill = 1.2; }
       if (gone) { if (landed) this.fizz = Math.min(HERO.fizzMax, this.fizz + 9); this.burst('dot', b.img.x, b.img.y, 10); b.img.destroy(); }
       return !gone;
     });
@@ -429,14 +458,27 @@ export class GameScene extends Phaser.Scene {
     if (this.hero.id === 'jett') { this.dashT = HERO.dashTime; cam.shake(160, 0.006); return; }
     this.flatT = HERO.flatTime; this.attackT = 0; this.invuln = Math.max(this.invuln, 0.5);
     if (this.hero.id === 'luna') { for (let i = 0; i < 7; i++) this.shoot((i - 3) * 0.42); return; }
+    if (this.hero.id === 'ziggy') { this.lightning(); return; }
+    const cocoa = this.hero.id === 'coco'; if (cocoa) { this.shield = true; sfx.power(); }
     const ice = this.hero.id === 'pip', range = ice ? VIEW_W : 290;
     const ring = this.add.image(this.hx, y, 'ring').setTint(this.hero.color).setBlendMode('ADD').setDepth(29).setScale(0.1);
     this.tweens.add({ targets: ring, scale: ice ? 6 : 2, alpha: 0, duration: ice ? 650 : 380, onComplete: () => ring.destroy() });
     cam.shake(260, ice ? 0.005 : 0.014); if (!ice) sfx.slam();
     for (const t of this.targets()) if (Math.hypot(t.x - this.hx, t.y - y) < range) {
-      if (t.foe) { if (ice) t.foe.stun = 3; this.hitFoe(t.foe, ice ? 1 : HERO.dashDamage); }
-      else { this.boss!.hurt(ice ? 3 : 5); if (ice) this.boss!.chill = 4; }
+      if (t.foe) { if (ice) t.foe.stun = 3; this.hitFoe(t.foe, ice ? 1 : cocoa ? 2 : HERO.dashDamage); }
+      else { this.hitBoss(ice ? 3 : cocoa ? 2 : 5); if (ice) this.boss!.chill = 4; }
     }
+  }
+
+  /** A bolt of sour lightning jumps from Ziggy to everybody on screen. */
+  private lightning(): void {
+    const g = this.add.graphics().setDepth(40).setBlendMode('ADD'), y = this.zone.y - 20; sfx.bolt(); this.cameras.main.shake(200, 0.007);
+    for (const t of this.targets().filter((o) => Math.hypot(o.x - this.hx, o.y - y) < 640)) {
+      const pts = Array.from({ length: 9 }, (_, i) => new Phaser.Math.Vector2(Phaser.Math.Linear(this.hx, t.x, i / 8) + (i % 8 ? Phaser.Math.Between(-16, 16) : 0), Phaser.Math.Linear(y, t.y, i / 8) + (i % 8 ? Phaser.Math.Between(-26, 26) : 0)));
+      for (const [w, c, a] of [[16, 0x9cff2a, 0.3], [7, 0xe8ff5a, 0.8], [3, 0xffffff, 1]]) g.lineStyle(w, c, a).strokePoints(pts);
+      this.burst('gold', t.x, t.y, 12); if (t.foe) { t.foe.stun = Math.max(t.foe.stun, 1); this.hitFoe(t.foe, 2); } else this.hitBoss(4);
+    }
+    this.tweens.add({ targets: g, alpha: 0, duration: 420, onComplete: () => g.destroy() });
   }
 
   /** Igloo roofs are bouncy. The first time you pass one, somebody pops out to help. */
@@ -478,14 +520,17 @@ export class GameScene extends Phaser.Scene {
 
   /** Works out what a blade or dash is hitting. */
   private fight(): void {
-    const dash = this.dashT > 0, swing = !this.hero.wand && this.attackT >= 0 && this.attackT < 0.65;
+    const dash = this.dashT > 0, swing = !this.hero.wand && !this.hero.disc && this.attackT >= 0 && this.attackT < 0.65;
     if (!dash && !swing) return;
     const r = dash ? new Phaser.Geom.Rectangle(this.hx - 55, this.zone.y - 50, 110, 95) : new Phaser.Geom.Rectangle(this.face > 0 ? this.hx - 12 : this.hx + 12 - this.hero.reach, this.zone.y - 58, this.hero.reach, 100);
+    this.strike(r, dash ? HERO.dashDamage : this.hero.damage, dash ? 0 : HERO.fizzPerHit);
+  }
+  /** Hits everything inside a box, once each. */
+  private strike(r: Phaser.Geom.Rectangle, dmg: number, fizz: number): void {
+    const hit = Phaser.Geom.Intersects.RectangleToRectangle, gain = () => { this.fizz = Math.min(HERO.fizzMax, this.fizz + fizz); };
     this.darts = this.darts.filter((d) => { if (d.wave || !r.contains(d.img.x, d.img.y)) return true; sfx.hit(); this.burst('dot', d.img.x, d.img.y, 8); d.img.destroy(); return false; });
-    const dmg = dash ? HERO.dashDamage : this.hero.damage, hit = Phaser.Geom.Intersects.RectangleToRectangle;
-    const gain = () => { if (!dash) this.fizz = Math.min(HERO.fizzMax, this.fizz + HERO.fizzPerHit); };
     for (const f of [...this.foes]) if (!this.struck.has(f) && hit(r, this.foeRect(f))) { this.struck.add(f); if (this.hitFoe(f, dmg)) gain(); }
-    if (this.boss?.alive && !this.struck.has(this.boss) && hit(r, this.boss.rect())) { this.struck.add(this.boss); this.boss.hurt(dmg); gain(); }
+    if (this.boss?.alive && !this.struck.has(this.boss) && hit(r, this.boss.rect())) { this.struck.add(this.boss); this.hitBoss(dmg); gain(); }
   }
   private foeRect(f: Foe): Phaser.Geom.Rectangle { if (f.kind === 'cone' && this.cone) return this.cone.rect(); if (f.kind === 'samurai') return new Phaser.Geom.Rectangle(f.img.x - 28, f.img.y - 40, 56, 82); return L.walks(f.kind) ? new Phaser.Geom.Rectangle(f.x - 25, f.img.y - 58, 50, 58) : new Phaser.Geom.Rectangle(f.img.x - 24, f.img.y - 22, 48, 44); }
   private hitFoe(f: Foe, n: number): boolean {
@@ -625,21 +670,21 @@ export class GameScene extends Phaser.Scene {
   private die(): void { this.lives = 0; this.shield = false; this.dead = 1.1; this.rig.c.setVisible(false); this.body.setVelocity(0, 0); this.body.enable = false; this.burst('dot', this.hx, Math.min(this.zone.y, 690), 60); sfx.pop(); }
   private respawn(full: boolean): void {
     this.wind = 0; this.frozenFloor = false; this.cone?.reset(); this.darts.forEach((d) => d.img.destroy()); this.darts = [];
-    const again = full && !!this.boss;
+    const again = full && !!this.boss; this.dropDisc();
     if (full) {
-      this.maxHearts = this.lives = this.lv.lives;
+      this.maxHearts = this.lives = this.lv.lives + this.hero.extra;
       this.pickups = clearBonus(this.pickups, (p) => p.img.destroy());
       if (this.boss) { this.boss.destroy(); this.boss = null; this.bossBeams = false; this.dropMinis(); }
     }
     // losing to a boss puts you straight back into the fight
     const at = again || this.boss ? { x: (this.lv.arena + 5) * T, y: L.ARENA.floor * T } : this.spawn;
-    this.body.enable = true; this.body.reset(at.x, at.y - 40); this.rig.place(at.x, at.y); this.rig.c.setVisible(true); if (again) this.startBoss();
+    this.body.enable = true; this.body.reset(at.x, at.y - 40); this.rig.place(at.x, at.y); this.rig.c.setVisible(true); if (again) { this.startBoss(); if (!weakness(this.lv.boss, this.hero.id)) this.glint.say('boss', { now: true, mood: 'look', text: `Psst! Try ${experts(this.lv.boss).map((h) => h.name[0] + h.name.split(' ')[0].slice(1).toLowerCase()).join(' or ')} here!` }); }
     this.invuln = 1.5; this.flatT = this.dashT = 0; this.attackT = -1;
     this.cameras.main.fadeIn(300, 27, 11, 58);
   }
 
   private dropMinis(): void { for (const f of this.foes.filter((o) => o.mini)) { f.img.destroy(); this.foes.splice(this.foes.indexOf(f), 1); } }
-  private startBoss(): void { this.boss = this.lv.boss === 'frostbite' ? new Frostbite(this) : this.lv.boss === 'ramen' ? new Ramen(this) : this.lv.boss === 'mallowmaw' ? new Mallowmaw(this) : new Boss(this); this.bossText.setText(this.boss.name); this.maxHearts = this.lives = this.lv.bossLives; this.burst('dot', this.hx, this.zone.y - 30, 24); if (!this.movie && (this.met || !filmsOn())) { this.met = true; this.boss.ready(); this.setBounds(); audio.music(this.lv.boss); } else this.startIntro(); }
+  private startBoss(): void { this.boss = this.lv.boss === 'frostbite' ? new Frostbite(this) : this.lv.boss === 'ramen' ? new Ramen(this) : this.lv.boss === 'mallowmaw' ? new Mallowmaw(this) : new Boss(this); this.bossText.setText(this.boss.name + (weakness(this.lv.boss, this.hero.id) ? '  ★  WEAK TO ' + this.hero.name.split(' ')[0] + '!' : '')); this.maxHearts = this.lives = this.lv.bossLives + this.hero.extra; this.burst('dot', this.hx, this.zone.y - 30, 24); if (!this.movie && (this.met || !filmsOn())) { this.met = true; this.boss.ready(); this.setBounds(); audio.music(this.lv.boss); } else this.startIntro(); }
   bossDown(): void {
     const b = this.boss!; this.won = true; this.invuln = 99; this.bossBeams = false; this.wind = 0; this.frozenFloor = false; this.dropMinis();
     for (let i = 0; i < 6; i++) this.time.delayedCall(i * 230, () => { this.burst('crumb', b.x + Phaser.Math.Between(-60, 60), b.y - Phaser.Math.Between(20, 200), 24); sfx.slam(); this.cameras.main.shake(200, 0.01); });

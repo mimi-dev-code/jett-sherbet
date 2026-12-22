@@ -61,6 +61,7 @@ export const sfx = {
   double: () => { tone(520, 0.18, 'triangle', 0.25, 2); noise(0.12, 0.2, 5000); },
   star: () => { tone(1050, 0.1, 'sine', 0.18); tone(1570, 0.16, 'sine', 0.14, 1, ctx ? ctx.currentTime + 0.05 : 0); },
   swing: () => noise(0.14, 0.35, 2600),
+  bolt: () => { noise(0.3, 0.4, 3200); tone(1500, 0.3, 'sawtooth', 0.09, 0.2); },
   zap: () => { tone(760, 0.2, 'sine', 0.22, 2.2); tone(1140, 0.16, 'triangle', 0.1, 1.8); },
   ice: () => { tone(1500, 0.22, 'sine', 0.16, 0.5); noise(0.12, 0.2, 7000); },
   clue: () => { tone(622, 0.5, 'sine', 0.12, 0.94); tone(440, 0.8, 'sine', 0.1, 0.9, ctx ? ctx.currentTime + 0.12 : 0); },

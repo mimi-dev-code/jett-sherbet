@@ -29,9 +29,9 @@ export class Companion {
     this.back = s.add.graphics(); this.words = s.add.text(0, 0, '', { fontFamily: FONT, fontSize: '29px', color: '#3a1450' }).setOrigin(0.5); this.bubble = s.add.container(0, 0, [this.back, this.words]).setDepth(96).setVisible(false);
   }
   /** once means she only ever says it one time in each go. */
-  say(m: Moment, o: { now?: boolean; once?: string; mood?: string } = {}): void {
+  say(m: Moment, o: { now?: boolean; once?: string; mood?: string; text?: string } = {}): void {
     if (o.once && this.told.has(o.once)) return; if (this.asleep && m !== 'petal') return; if (!o.now && (this.wait > 0 || this.showing > 0)) return; if (o.once) this.told.add(o.once);
-    const all = CHAT[m].filter((q) => q !== this.last), text = this.last = m === 'clue' && o.once ? CHAT.clue[Number(o.once.slice(-1))] : Phaser.Utils.Array.GetRandom(all);
+    const all = CHAT[m].filter((q) => q !== this.last), text = this.last = o.text ?? (m === 'clue' && o.once ? CHAT.clue[Number(o.once.slice(-1))] : Phaser.Utils.Array.GetRandom(all));
     this.words.setText(text); const w = this.words.width + 34, h = this.words.height + 20; this.back.clear().fillStyle(0x3a1450, 0.35).fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, 18).fillStyle(0xfffbe8, 0.95).fillRoundedRect(-w / 2, -h / 2, w, h, 18).fillTriangle(-9, h / 2 - 2, 9, h / 2 - 2, 0, h / 2 + 13);
     this.showing = 1.5 + text.length * 0.05; this.wait = 6; this.bubble.setVisible(true).setScale(0.5); this.s.tweens.add({ targets: this.bubble, scale: 1, duration: 180, ease: 'Back.out' }); this.feel(o.mood ?? 'talk', this.showing * 0.7); mumble('glint', text, 0.5);
   }

@@ -18,7 +18,7 @@ export class HeroRig {
   private scarf: Phaser.GameObjects.Graphics;
   private pts: { x: number; y: number; px: number; py: number }[] = [];
   private legA: Img; private legB: Img; private torso: Img; private head: Img; private armB: Img;
-  private arm: Phaser.GameObjects.Container; private aura: Img;
+  private arm: Phaser.GameObjects.Container; private aura: Img; private blade: Img;
   private t = 0; private run = 0; private squash = 1; private wasGrounded = true;
   constructor(s: Phaser.Scene, private def: HeroDef, private scale = 1, depth = 20) {
     this.scarf = s.add.graphics().setDepth(depth - 1);
@@ -31,10 +31,12 @@ export class HeroRig {
     this.torso = part(s, c, def.id + '-torso', 0, -46);
     this.head = part(s, c, def.id + '-head', -2, -64, 0.5, 0.82);
     this.arm = s.add.container(7, -57);
-    const blade = s.add.image(-4, 23, def.id + '-weapon').setOrigin(0.12, 0.5).setScale(1 / SS), a = s.add.image(0, 0, def.id + '-arm').setOrigin(0.5, 0.1).setScale(1 / SS);
+    const blade = this.blade = s.add.image(-4, 23, def.id + '-weapon').setOrigin(0.12, 0.5).setScale(1 / SS), a = s.add.image(0, 0, def.id + '-arm').setOrigin(0.5, 0.1).setScale(1 / SS);
     this.arm.add([blade, a]);
     c.add(this.arm);
   }
+  /** Shows or hides what the hero is holding, for when it has been thrown. */
+  holding(on: boolean): void { this.blade.setVisible(on); }
   /** Keeps the hero inside a picture frame. */
   setMask(m: Phaser.Display.Masks.GeometryMask): void { this.c.setMask(m); this.scarf.setMask(m); }
   destroy(): void { this.c.destroy(); this.scarf.destroy(); }

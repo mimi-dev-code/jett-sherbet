@@ -4,11 +4,11 @@
 
 # 🍭 Jett Sherbet and the Shattered Worlds ⚡
 
-### Four sugary heroes. A broken star. A whole lot of worlds to save.
+### Six sugary heroes. A broken star. A whole lot of worlds to save.
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-2.3.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.4.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,7 +18,16 @@
 
 </div>
 
-## 🆕 What's new in v2.3: free the villagers
+## 🆕 What's new in v2.4: two new heroes
+
+- 🍋 **Ziggy Zest** throws a lemon boomerang that hits on the way out *and* on the way back
+- 🍫 **Coco Truffle** is a chocolate knight with an extra heart and a shield
+- 💥 **Bosses have weaknesses!** Each one is weak to two heroes. Pick the right one for **SUPER** hits
+- 🤫 Stuck on a boss? Glint whispers who to try
+
+<div align="center"><img src="docs/screenshots/super.jpg" alt="Ziggy Zest's Lemon Lightning landing a SUPER hit on Shogun Ramen" width="85%"></div>
+
+### Also new in v2.3: free the villagers
 
 - 🧊 **Free five frozen villagers** in The Frozen Sundae to melt the ice gate. It's now the hardest level in the game!
 - 💾 **Your place is saved** at every checkpoint, so you can close the game and carry on later
@@ -92,7 +101,7 @@ has their own things to say, so try them all!
 
 ## 🦸 Choose your hero
 
-<div align="center"><img src="docs/screenshots/heroes.jpg" alt="Choose your hero: Jett, Luna, Pip and Bruno" width="100%"></div>
+<div align="center"><img src="docs/screenshots/heroes.jpg" alt="Choose your hero: Jett, Luna, Pip, Bruno, Ziggy and Coco" width="100%"></div>
 
 | Hero | Weapon | Special | 💪 Pros | 😬 Cons |
 |---|---|---|---|---|
@@ -100,10 +109,23 @@ has their own things to say, so try them all!
 | 🧙 **Luna Floss** | Star wand | **Floss Storm**: seven homing balls at once | Aim assist, long range | Slower attacks |
 | 🧊 **Pip Popsicle** | Ice wand | **Blizzard**: freeze everything nearby | Aim assist, freezes enemies | Weak up close, slightly slower snowballs |
 | 🔨 **Bruno Brittle** | Rock-candy hammer | **Toffee Quake**: a giant shockwave | Double damage | Slowest runner, lowest jump |
+| 🍋 **Ziggy Zest** | Lemon boomerang | **Lemon Lightning**: zaps everybody nearby | Hits twice, highest jump | No aim assist, has to wait for it to come back |
+| 🍫 **Coco Truffle** | Golden cocoa spoon | **Cocoa Shield**: a splash and a bubble shield | One extra heart | Gentle hits, not very quick |
+
+### 💥 Who is super against who?
+
+Super hits do **one and a half times** the damage. You can still beat every boss with every hero!
+
+| Boss | Weak to | Why? |
+|---|---|---|
+| 🍪 **Lord Gingerdread** | Bruno and Coco | Hammers crumble biscuits, and cocoa makes them soggy |
+| 🔥 **King Mallowmaw** | Pip and Jett | Ice puts out his fire, and popping candy bursts marshmallows |
+| 🍜 **Shogun Ramen** | Luna and Ziggy | Candyfloss ruins his soup, and lemon turns it sour |
+| ❄️ **Queen Frostbite** | Coco and Jett | Hot cocoa melts ice, and popping candy cracks it |
 
 **Aim assist:** a spinning ring shows who a wand is locked on to, and the balls curve towards them.
 
-**Hearts:** everyone has 3, and gets **4 for the boss fight**. In Sakura Valley and The Frozen Sundae you have **5** all the way through.
+**Hearts:** everyone has 3, and gets **4 for the boss fight**. In Sakura Valley and The Frozen Sundae you have **5** all the way through. Coco always has one more.
 
 <div align="center"><img src="docs/screenshots/wand.jpg" alt="Luna Floss firing homing sugar balls" width="85%"></div>
 
@@ -360,7 +382,8 @@ Add `&nofilm` to skip the films while you're testing.
 - [x] Level 3: Sakura Valley, and Shogun Ramen
 - [x] Level 2: The Cocoa Volcano, and King Mallowmaw
 - [x] Power-ups, medals and level select
-- [x] Four heroes, with wands and aim assist
+- [x] Six heroes, with wands, aim assist and a boomerang
+- [x] Bosses with weaknesses
 - [x] Checkpoints, best times and touch controls
 - [x] Saved games, a pause menu and levels that open one at a time
 - [ ] World 2: **???**
@@ -375,6 +398,7 @@ the music and sound effects are made live while you play.
 |---|---|
 | `src/config.ts` | Speeds, jump heights, hearts and boss health. Great for experimenting! |
 | `src/heroes.ts` | Every hero's speed, jump, power, pros and cons |
+| `src/weak.ts` | Which heroes each boss is weak to |
 | `src/aim.ts` | Aim assist |
 | `src/save.ts` | Best scores, saved games and which levels are open |
 | `src/menu.ts` | The pause menu, and "Continue?" |

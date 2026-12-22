@@ -12,8 +12,8 @@ export interface Frame { hero: HeroId; /** 0 to 1: how far open this character's
 export interface Shot { d: number; draw(c: C, t: number, f: Frame): void; say?: Line[]; cues?: [number, () => void][]; /** seconds of fading from, or to, black */ fadeIn?: number; fadeOut?: number }
 export interface Film { id: string; name: string; shots: Shot[]; /** which moment makes the best picture for the Movies page: [shot, seconds] */ still: [number, number] }
 
-const COLOR: Record<Who, string> = { glint: '#ffe66b', bitter: '#c3d2ff', jett: '#8ff6ff', luna: '#ffb4ec', pip: '#c4f6ff', bruno: '#ffd28a', gingerdread: '#ffb47a', mallowmaw: '#ffd9c4', ramen: '#ff9f8f', frostbite: '#a8d4ff' };
-const NAME: Record<Who, string> = { glint: 'Glint', bitter: 'Bitter', jett: 'Jett', luna: 'Luna', pip: 'Pip', bruno: 'Bruno', gingerdread: 'Gingerdread', mallowmaw: 'Mallowmaw', ramen: 'Shogun Ramen', frostbite: 'Queen Frostbite' };
+const COLOR: Record<Who, string> = { glint: '#ffe66b', bitter: '#c3d2ff', jett: '#8ff6ff', luna: '#ffb4ec', pip: '#c4f6ff', bruno: '#ffd28a', ziggy: '#e4ff6a', coco: '#ffd79a', gingerdread: '#ffb47a', mallowmaw: '#ffd9c4', ramen: '#ff9f8f', frostbite: '#a8d4ff' };
+const NAME: Record<Who, string> = { glint: 'Glint', bitter: 'Bitter', jett: 'Jett', luna: 'Luna', pip: 'Pip', bruno: 'Bruno', ziggy: 'Ziggy', coco: 'Coco', gingerdread: 'Gingerdread', mallowmaw: 'Mallowmaw', ramen: 'Shogun Ramen', frostbite: 'Queen Frostbite' };
 /** Long enough for a slow reader. */
 export const readTime = (text: string): number => Math.max(1.9, 1 + text.length / 14);
 export const words = (l: Line, h: HeroId): string => (typeof l.text === 'string' ? l.text : l.text[h]);

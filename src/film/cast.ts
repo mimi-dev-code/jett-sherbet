@@ -93,6 +93,8 @@ const LOOKS: Record<HeroId, Look> = {
   luna: { skin: ['#fff0e6', '#ecaaa8'], iris: ['#c98aff', '#5a1fa8'], suit: ['#a878f5', '#4a2499'], trim: '#ffd75e', boot: '#ff7fc8', glove: '#ffe2d4', scarf: ['#c79aff', '#5a2aa8'], wide: 1, brow: '#8a48b8' },
   pip: { skin: ['#f4fdff', '#9cc6ee'], iris: ['#54d6ff', '#0f5aa0'], suit: ['#6fd3ff', '#1e63b8'], trim: '#ffffff', boot: '#ff5a6e', glove: '#e4faff', scarf: ['#5cc6f8', '#1a5a9a'], wide: 1, brow: '#2a5aa0' },
   bruno: { skin: ['#ffdca8', '#cf8248'], iris: ['#5ad69a', '#0f6a48'], suit: ['#c97a35', '#6e3420'], trim: '#4fe0a0', boot: '#4a2a38', glove: '#ffd08a', scarf: ['#46d69a', '#1a6a4a'], wide: 1.42, brow: '#7a3018' },
+  ziggy: { skin: ['#fff2c4', '#e8b868'], iris: ['#b6f03a', '#2f7a12'], suit: ['#ffd92e', '#d98a12'], trim: '#5fd62a', boot: '#3f9a1c', glove: '#8fdc2a', scarf: ['#a6ec3a', '#2f7a12'], wide: 0.94, brow: '#5a8a12' },
+  coco: { skin: ['#c98a62', '#8a4a34'], iris: ['#ffc46b', '#8a4a12'], suit: ['#7a4230', '#351612'], trim: '#ffcf6a', boot: '#5a2a20', glove: '#ffe3b0', scarf: ['#f0485c', '#8a1230'], wide: 1.14, brow: '#3a1610' },
 };
 /** A big, detailed head, about 200 across. */
 export function head(c: C, id: HeroId, p: HeroPose2): void {
@@ -105,6 +107,14 @@ export function head(c: C, id: HeroId, p: HeroPose2): void {
   else if (id === 'pip') {
     const hood = () => { c.beginPath(); c.moveTo(-104, 88); c.bezierCurveTo(-134, -30, -84, -120, -40, -164); c.quadraticCurveTo(-4, -196 + sin(t, 3, 3), 34, -160); c.bezierCurveTo(92, -100, 118, -20, 98, 92); c.closePath(); };
     glow(c, -10, -40, 190, '140,230,255', 0.32); hood(); c.save(); c.clip(); c.fillStyle = '#ff5a6e'; c.fillRect(-150, -200, 300, 120); c.fillStyle = '#fff3e0'; c.fillRect(-150, -98, 300, 50); c.fillStyle = '#3fb4f0'; c.fillRect(-150, -50, 300, 160); c.fillStyle = lin(c, -120, 0, 110, 0, 'rgba(255,255,255,.5)', 'rgba(255,255,255,0)', 'rgba(10,20,90,.42)'); c.fillRect(-150, -200, 300, 320); c.restore(); oval(c, -56, -104, 10, 40, 0.5, 'rgba(255,255,255,.8)');
+  } else if (id === 'ziggy') {
+    // hair like a lemon-lime thunderstorm
+    glow(c, -10, -60, 170, '215,255,70', 0.4);
+    for (const [i, [a, r]] of ([[-2.85, 146], [-2.5, 176], [-2.12, 190], [-1.72, 200], [-1.32, 184], [-0.95, 164], [-0.62, 136]] as P[]).entries()) at(c, 0, 0, 1, a + sway(i) - w * 0.1, () => { const j = sin(t, 6 + i, 5); poly(c, [56, -34, 112, -24, 104, -8, r, j, 118, 20, 122, 6, 56, 36], lin(c, 56, 0, r, 0, i % 2 ? '#e8a81a' : '#4fae1e', i % 2 ? '#ffe83a' : '#a6ec3a', '#ffffe0')); poly(c, [62, -20, 108, -14, 102, -6, 62, 0], 'rgba(255,255,255,.35)'); });
+  } else if (id === 'coco') {
+    // a chocolate helmet with a plume of gold foil
+    for (let i = 0; i < 6; i++) at(c, -8, -112, 1, -1.75 - i * 0.24 - w * 0.2 + sway(i) * 1.6, () => { poly(c, [0, -11, 62, -21, 116 - i * 7, sin(t, 4 + i, 6), 62, 19, 0, 11], lin(c, 0, -20, 110, 20, '#b8720f', '#ffcf5a', '#fff6cc')); line(c, 2.5, 'rgba(255,255,255,.6)', 12, 0, 92 - i * 7, sin(t, 4 + i, 5)); });
+    c.beginPath(); c.moveTo(-116, 74); c.bezierCurveTo(-138, -60, -78, -132, 0, -134); c.bezierCurveTo(82, -132, 134, -62, 112, 74); c.closePath(); c.fillStyle = rad(c, -36, -84, 230, '#b06a48', '#6e3826', '#3a1812'); c.fill(); oval(c, -58, -86, 14, 34, 0.7, 'rgba(255,235,215,.5)');
   } else for (const [i, [a, r]] of ([[-2.75, 150], [-2.35, 166], [-1.95, 172], [-1.55, 164], [-1.15, 150], [-0.8, 136]] as P[]).entries()) at(c, 0, 0, 1, a + sway(i) * 0.7, () => { poly(c, [60, -36, r, sin(t, 4 + i, 4), 60, 36], lin(c, 60, 0, r, 0, '#8a3a1a', '#f09a2e', '#fff0a8')); });
   // the face
   const R = id === 'bruno' ? 104 : 96; dot(c, 0, 0, R, rad(c, 26, -34, R * 1.55, L.skin[0], L.skin[0], L.skin[1], '#8a4a7a'));
@@ -125,6 +135,17 @@ export function head(c: C, id: HeroId, p: HeroPose2): void {
     for (const [hx, hy, q, k] of [[-52, -64, 30, 0], [-10, -76, 32, 1], [34, -70, 27, 0]] as const) dot(c, hx + 8, hy, q, rad(c, hx - 2, hy - 12, q * 1.35, '#fff', k ? '#a5d8ff' : '#ff9fdc', k ? '#7a6ad8' : '#c95ac0'));
     at(c, 0, -82, 1, -0.16 + sway(1) * 0.3, () => { const f = sin(t, 2.4, 10) - w * 34; c.beginPath(); c.moveTo(-82, 0); c.bezierCurveTo(-50, -70, -34, -112, -36 + f, -152); c.bezierCurveTo(16 + f * 0.4, -124, 52, -70, 82, 0); c.closePath(); c.fillStyle = lin(c, -80, 0, 80, 0, '#b98aff', '#6a35c8', '#371678'); c.fill(); oval(c, 0, 2, 124, 25, 0, lin(c, -120, 0, 120, 0, '#c49aff', '#4a2499')); oval(c, 0, -4, 82, 14, 0, '#ffd75e'); oval(c, 0, -11, 78, 11, 0, '#5a2ab0'); for (const [sx, sy] of [[-22, -52], [16, -40], [0, -90]]) at(c, sx, sy, 1, sx, () => star5(c, 9, '#ffe98a')); glow(c, -36 + f, -152, 40, '255,240,160', 0.8); dot(c, -36 + f, -152, 15, rad(c, -40 + f, -157, 20, '#ffffff', '#fff0a0', '#ffb83d')); });
   } else if (id === 'pip') mouth(c, tx + 4, 47, 13, m, '#3a3a78');
+  else if (id === 'ziggy') {
+    mouth(c, tx, 48, 19, m, '#7a3a12', true); for (const d of [-1, 1]) for (const [fx, fy] of [[50, 26], [60, 32], [52, 38]]) dot(c, tx + d * fx, fy, 3, 'rgba(200,120,30,.6)');
+    // goggles made from two lemon slices
+    line(c, 17, '#2f7a12', -95, -44, tx, -74, 96, -48); for (const d of [-1, 1]) at(c, tx + d * 33, -76, 1, d * 0.12, () => { dot(c, 0, 0, 31, '#2f7a12'); dot(c, 0, 0, 27, '#ffe83a'); dot(c, 0, 0, 22, '#fffbd0'); for (let i = 0; i < 6; i++) at(c, 0, 0, 1, (i / 6) * TAU, () => poly(c, [4, -2, 19, -8, 19, 8, 4, 2], '#ffd92e')); oval(c, -9, -10, 8, 4, -0.7, 'rgba(255,255,255,.85)'); });
+  } else if (id === 'coco') {
+    mouth(c, tx, 50, 15, m, '#4a1a18');
+    // cream dripping over the brow of the helmet, with a gold band and cheek guards
+    for (const d of [-1, 1]) { c.beginPath(); c.moveTo(d * 114, -40); c.quadraticCurveTo(d * 78, 14, d * 84, 78); c.quadraticCurveTo(d * 106, 74, d * 114, 44); c.closePath(); c.fillStyle = lin(c, d * 76, 0, d * 116, 0, '#8a4a34', '#4a2018'); c.fill(); line(c, 5, '#ffcf6a', d * 104, -34, d * 80, 16, d * 84, 76); }
+    c.beginPath(); c.moveTo(-116, -44); c.quadraticCurveTo(tx, -112, 116, -48); c.quadraticCurveTo(108, -88, 74, -112); c.quadraticCurveTo(0, -140, -74, -110); c.quadraticCurveTo(-108, -86, -116, -44); c.closePath(); c.fillStyle = lin(c, 0, -130, 0, -50, '#ffffff', '#ffe9d0', '#e8bf98'); c.fill(); for (const [dx, dy, q] of [[-84, -62, 13], [-44, -72, 17], [4, -76, 12], [44, -72, 18], [84, -62, 12]]) dot(c, dx, dy, q, '#ffe6cb');
+    dot(c, tx - 6, -92, 17, '#8a5a12'); dot(c, tx - 6, -93, 14, rad(c, tx - 11, -99, 20, '#fff7c8', '#ffc53d', '#b8690f'));
+  }
   else {
     c.beginPath(); c.moveTo(-100, 14); c.bezierCurveTo(-60, 44, -20, 28, tx, 36); c.bezierCurveTo(48, 26, 78, 40, 102, 10); c.bezierCurveTo(112, 80, 84, 128 + o * 8, 58, 140 + o * 10); for (const [bx, by] of [[36, 122], [10, 164], [-14, 126], [-42, 150], [-60, 112]]) c.lineTo(bx + sway(bx) * 18, by + o * 10); c.quadraticCurveTo(-104, 86, -100, 14); c.fillStyle = lin(c, -60, 20, 50, 150, '#ffd060', '#e08430', '#7a3018'); c.fill();
     for (let i = 0; i < 6; i++) line(c, 4, 'rgba(255,240,170,.4)', -70 + i * 27, 56, -66 + i * 25, 82, -56 + i * 22, 104); mouth(c, tx, 58, 21, m, '#5a1a18', true); oval(c, tx, 34, 17, 12, 0, rad(c, tx - 5, 28, 20, '#ffe0b0', '#e89a5a', '#b0603a'));

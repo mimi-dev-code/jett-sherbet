@@ -20,6 +20,8 @@ function body(s: Phaser.Scene, id: string, a: string, b: string, trim: string, b
 export function moreHeroes(s: Phaser.Scene): void {
   body(s, 'luna', '#a878f5', '#4a2499', '#ffd75e', '#ff7fc8', '#ffd9c9', 1, true);
   body(s, 'pip', '#6fd3ff', '#1e63b8', '#ffffff', '#ff5a6e', '#d8f7ff', 1, true);
+  body(s, 'ziggy', '#ffd92e', '#d9870f', '#5fd62a', '#3f9a1c', '#8fdc2a', 0.94, false);
+  body(s, 'coco', '#8a4a34', '#351612', '#ffcf6a', '#5a2a20', '#ffe3b0', 1.18, false);
   body(s, 'bruno', '#c97a35', '#6e3420', '#4fe0a0', '#3a2030', '#ffd08a', 1.4, false);
 
   tex(s, 'luna-head', 84, 84, SS, (c) => {
@@ -79,6 +81,38 @@ export function moreHeroes(s: Phaser.Scene): void {
     c.shadowColor = '#ff9a3d'; c.shadowBlur = 7;
     poly(c, [54, 6, 64, 0, 86, 2, 94, 10, 93, 36, 85, 43, 62, 43, 53, 35], lin(c, 54, 0, 94, 43, '#ffe9a0', '#ff8a3d', '#b02a6a')); c.shadowBlur = 0;
     poly(c, [54, 6, 64, 0, 74, 18, 60, 24], 'rgba(255,255,255,.5)'); poly(c, [64, 0, 86, 2, 74, 18], 'rgba(255,255,255,.28)'); poly(c, [74, 18, 93, 36, 85, 43, 66, 40], 'rgba(90,10,60,.22)'); swirl(c, 74, 22, 9, '#fff', '#ff3f86', 5);
+  });
+  tex(s, 'ziggy-head', 84, 84, SS, (c) => {
+    // lemon-lime lightning hair and lemon-slice goggles
+    c.shadowColor = '#d8ff3d'; c.shadowBlur = 9;
+    for (const [i, a] of [-2.9, -2.5, -2.1, -1.7, -1.3, -0.95].entries()) { c.save(); c.translate(43, 50); c.rotate(a); const r = [31, 38, 43, 44, 39, 32][i]; poly(c, [11, -9, 25, -7, 23, -2, r, 0, 27, 6, 28, 2, 11, 9], lin(c, 11, 0, r, 0, i % 2 ? '#e8a81a' : '#4fae1e', i % 2 ? '#ffe83a' : '#a6ec3a', '#ffffe0')); c.restore(); } c.shadowBlur = 0;
+    circle(c, 44, 51, 20, rad(c, 50, 42, 30, '#fff8d8', '#f6d68c', '#c98a4a'));
+    c.strokeStyle = '#2f7a12'; c.lineWidth = 4; c.beginPath(); c.moveTo(24, 43); c.quadraticCurveTo(46, 31, 64, 41); c.stroke();
+    for (const x of [40, 55]) { circle(c, x, 35, 7.6, '#2f7a12'); circle(c, x, 35, 6.4, '#ffe83a'); circle(c, x, 35, 5, '#fffbd0'); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; poly(c, [x, 35, x + Math.cos(a - 0.36) * 4.6, 35 + Math.sin(a - 0.36) * 4.6, x + Math.cos(a + 0.36) * 4.6, 35 + Math.sin(a + 0.36) * 4.6], '#ffd01e'); } }
+    eyes(c, '#58b81e', '#5a8a12', -0.8); c.fillStyle = '#7a2a12'; c.beginPath(); c.arc(51, 59, 5.6, 0, Math.PI); c.fill(); rr(c, 46.6, 59, 8.8, 2.2, 1, '#fff');
+  });
+  /** A slice of lemon, big enough to throw. */
+  const slice = (c: C, x: number, y: number, r: number): void => {
+    c.shadowColor = '#d8ff3d'; c.shadowBlur = 8; circle(c, x, y, r, rad(c, x, y, r, '#ffe83a', '#ffd01e', '#8fc41a')); c.shadowBlur = 0; circle(c, x, y, r * 0.82, '#fffde0');
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, p = (q: number, k: number): [number, number] => [x + Math.cos(a + q) * r * k, y + Math.sin(a + q) * r * k]; poly(c, [...p(0, 0.12), ...p(-0.32, 0.74), ...p(0.32, 0.74)], lin(c, x - r, y - r, x + r, y + r, '#fff27a', '#ffc81a')); }
+    oval(c, x - r * 0.35, y - r * 0.5, r * 0.3, r * 0.12, -0.7, 'rgba(255,255,255,.85)');
+  };
+  tex(s, 'ziggy-weapon', 96, 44, SS, (c) => slice(c, 34, 22, 19));
+  tex(s, 'lemon', 64, 64, SS, (c) => slice(c, 32, 32, 25));
+
+  tex(s, 'coco-head', 84, 84, SS, (c) => {
+    // a chocolate helmet, cream drips and a gold foil plume
+    for (let i = 0; i < 5; i++) { c.save(); c.translate(42, 27); c.rotate(-1.9 - i * 0.27); poly(c, [0, -3, 13, -5, 25 - i * 1.6, 0, 13, 5, 0, 3], lin(c, 0, 0, 25, 0, '#b8720f', '#ffcf5a', '#fff6cc')); c.restore(); }
+    c.beginPath(); c.moveTo(19, 68); c.bezierCurveTo(15, 36, 28, 23, 45, 23); c.bezierCurveTo(61, 23, 71, 38, 67, 68); c.closePath(); c.fillStyle = rad(c, 36, 32, 50, '#b8704c', '#6e3826', '#351612'); c.fill();
+    circle(c, 47, 52, 18, rad(c, 53, 44, 28, '#dba078', '#b4734e', '#74402c'));
+    c.beginPath(); c.moveTo(22, 45); c.quadraticCurveTo(46, 31, 67, 44); c.quadraticCurveTo(62, 27, 45, 26); c.quadraticCurveTo(27, 27, 22, 45); c.closePath(); c.fillStyle = lin(c, 0, 26, 0, 44, '#fff', '#ffe2c0'); c.fill(); for (const [x, q] of [[29, 3], [38, 3.8], [47, 2.8], [56, 3.8], [63, 2.6]]) circle(c, x, 39 + Math.abs(x - 46) * 0.13, q, '#ffe9d2');
+    gloss(c, 48, 31.5, 4, '#fff7c8', '#ffc53d', '#a85f0c'); c.strokeStyle = '#ffcf6a'; c.lineWidth = 2; c.beginPath(); c.moveTo(26, 45); c.quadraticCurveTo(30, 58, 28, 68); c.stroke();
+    eyes(c, '#c8801e', '#3a1610', 0.4); c.strokeStyle = '#4a1a18'; c.lineWidth = 2; c.beginPath(); c.arc(51, 57, 4.5, 0.3, 2.7); c.stroke();
+  });
+  tex(s, 'coco-weapon', 96, 44, SS, (c) => {
+    // a golden cocoa spoon
+    rr(c, 2, 19, 56, 6, 3, lin(c, 0, 19, 0, 25, '#fff3b0', '#ffc53d', '#a85f0c')); circle(c, 6, 22, 5, '#ffcf6a'); c.shadowColor = '#ffc46b'; c.shadowBlur = 6;
+    oval(c, 74, 22, 21, 16, 0, lin(c, 54, 6, 94, 38, '#fff6c8', '#ffc53d', '#a85f0c')); c.shadowBlur = 0; oval(c, 75, 22, 16, 11.5, 0, rad(c, 70, 17, 20, '#9a5638', '#5a2a1c', '#2e120c')); oval(c, 70, 17, 6, 2.6, -0.3, 'rgba(255,240,220,.8)'); circle(c, 80, 24, 3.4, '#fff4ea');
   });
   for (const [k, a, b, d] of [['orb-luna', '#fff6c0', '#ff7fd8', '#8a3ae0'], ['orb-pip', '#ffffff', '#8ff0ff', '#2f7fe0']]) tex(s, k, 56, 56, SS, (c) => { circle(c, 28, 28, 27, rad(c, 28, 28, 27, b, 'rgba(255,255,255,.15)', 'rgba(255,255,255,0)')); gloss(c, 28, 28, 13, a, b, d); });
   tex(s, 'aim', 60, 60, SS, (c) => { c.strokeStyle = '#fff'; c.lineWidth = 3; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(30, 30, 24, i * (TAU / 4) + 0.35, (i + 1) * (TAU / 4) - 0.35); c.stroke(); } });
