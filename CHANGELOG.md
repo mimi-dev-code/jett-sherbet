@@ -1,5 +1,9 @@
 # What's new
 
+## v1.8.0
+- The five petals you collect look much more real, with natural light, shadow and veins
+- **Hearts burst out of bosses** and bounce towards you. Shogun Ramen throws out three in each fight, and the other bosses throw out one
+
 ## v1.7.2
 - You now have **five hearts** in Sakura Valley, including the fight with Shogun Ramen
 

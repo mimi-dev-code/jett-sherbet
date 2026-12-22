@@ -1,12 +1,15 @@
 import { expect, it } from 'vitest';
-import { type Bonus, clearBonus, hasBonus } from '../src/bonus';
+import { type Bonus, clearBonus, heartsDue } from '../src/bonus';
 
-it('takes away the leftover bonus heart when you respawn, so a new one can drop', () => {
-  const removed: Bonus[] = [], star = {}, levelHeart = {}, heart = { bonus: true };
-  let things: Bonus[] = [star, levelHeart, heart];
-  expect(hasBonus(things)).toBe(true);
-  things = clearBonus(things, (p) => removed.push(p));
-  expect(removed).toEqual([heart]);
-  expect(things).toEqual([star, levelHeart]);
-  expect(hasBonus(things)).toBe(false);
+it('takes away leftover bonus hearts when you respawn, and nothing else', () => {
+  const removed: Bonus[] = [], star = {}, levelHeart = {}, a = { bonus: true }, b = { bonus: true };
+  expect(clearBonus<Bonus>([star, a, levelHeart, b], (p) => removed.push(p))).toEqual([star, levelHeart]);
+  expect(removed).toEqual([a, b]);
+});
+it('throws out three hearts in a whole fight, however hard you hit', () => {
+  for (const hit of [1, 2, 4, 10, 30]) {
+    let hp = 85, hearts = 0;
+    while (hp > 0) { const now = Math.max(0, hp - hit); hearts += heartsDue(hp, now, 85); hp = now; }
+    expect(hearts, `hits of ${hit}`).toBe(3);
+  }
 });

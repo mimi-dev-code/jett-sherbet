@@ -13,7 +13,7 @@ import { savedHero } from './select';
 import { view } from './view';
 import * as audio from './audio';
 import { PULSE, pulseOn } from './beam';
-import { clearBonus, hasBonus } from './bonus';
+import { clearBonus } from './bonus';
 import { loadSave, medal, storeSave } from './save';
 
 const { sfx } = audio;
@@ -22,7 +22,7 @@ interface Dart { img: Phaser.GameObjects.Image; vx: number; vy: number; life: nu
 interface Target { x: number; y: number; foe: Foe | null }
 interface Ball { img: Phaser.GameObjects.Image; vx: number; vy: number; life: number; target: Foe | 'boss' | null }
 type Prize = 'petal' | 'star' | 'heart' | 'shield' | 'magnet';
-interface Pickup { img: Phaser.GameObjects.Image; x: number; y: number; kind: Prize; bonus?: boolean }
+interface Pickup { img: Phaser.GameObjects.Image; x: number; y: number; kind: Prize; bonus?: boolean; /** Set while it is flying out of a boss. */ fly?: { vx: number; vy: number; t: number } }
 interface Slider { r: Phaser.GameObjects.Rectangle; img: Phaser.GameObjects.Image; lo: number; hi: number; up: boolean }
 interface FizzBeam { img: Phaser.GameObjects.Image; arrows: Phaser.GameObjects.Image[]; l: number; r: number; top: number; bottom: number; pulse: boolean; boss: boolean; t: number; power: number; riding: boolean }
 interface Geyser { img: Phaser.GameObjects.Image; x: number; y: number; t: number; hot: boolean }
@@ -189,10 +189,11 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 260, ease: 'Back.out', hold: 1400, yoyo: true, onComplete: () => t.destroy() });
   }
   burst(kind: 'dot' | 'crumb', x: number, y: number, n: number): void { this.emitters[kind].explode(n, x, y); }
-  /** A second chance, halfway through the boss fight. */
+  /** A heart bursts out of the boss and bounces towards Jett. */
   dropHeart(): void {
-    const x = (this.lv.arena + L.ARENA.w / 2) * T, y = 8 * T;
-    if (!hasBonus(this.pickups)) this.pickups.push({ img: this.add.image(x, y, "heart").setScale(1 / SS).setDepth(6), x, y, kind: 'heart', bonus: true });
+    const b = this.boss!, x = b.x, y = Math.min(b.y, L.ARENA.floor * T) - 170;
+    this.pickups.push({ img: this.add.image(x, y, 'heart').setScale(1 / SS).setDepth(26), x, y, kind: 'heart', bonus: true, fly: { vx: (Math.sign(this.hx - x) || 1) * Phaser.Math.Between(150, 260), vy: -520, t: 0 } });
+    this.burst('dot', x, y, 24); sfx.check();
   }
   /** Does this box overlap Jett? */
   touches(x: number, y: number, w: number, h: number): boolean {
@@ -415,7 +416,14 @@ export class GameScene extends Phaser.Scene {
   private updateThings(dt: number, time: number): void {
     const z = this.zone;
     this.pickups = this.pickups.filter((p) => {
-      p.img.y = p.y + Math.sin(time / 300 + p.x) * 4;
+      if (p.fly) {
+        const f = p.fly, floor = L.ARENA.floor * T - 28, lo = this.lv.arena * T + 40, hi = (this.lv.arena + L.ARENA.w) * T - 40;
+        f.t += dt; f.vy += 1300 * dt; p.x += f.vx * dt; p.y += f.vy * dt;
+        if (p.x < lo || p.x > hi) { p.x = Phaser.Math.Clamp(p.x, lo, hi); f.vx *= -1; }
+        if (p.y > floor) { p.y = floor; f.vy *= -0.55; f.vx *= 0.6; if (f.vy > -90) p.fly = undefined; }
+        p.img.setPosition(p.x, p.y);
+        if (f.t < 0.4) return true;
+      } else p.img.y = p.y + Math.sin(time / 300 + p.x) * 4;
       if (p.kind === 'petal') p.img.setRotation(Math.sin(time / 700 + p.x) * 0.4).setScale((1.02 + Math.cos(time / 520 + p.x) * 0.26) / SS, 1.3 / SS);
       if (p.kind === 'star') p.img.scaleX = Math.cos(time / 380 + p.x * 0.01) / SS;
       if (p.kind === 'star' && this.magnet > 0) { const d = Math.hypot(z.x - p.x, z.y - p.y); if (d < 300) { const k = Math.min(1, (900 * dt) / (d || 1)); p.x += (z.x - p.x) * k; p.y += (z.y - p.y) * k; p.img.x = p.x; } }

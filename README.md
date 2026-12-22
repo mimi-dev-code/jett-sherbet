@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-1.7.2-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.8.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -23,6 +23,7 @@
 - 🌸 **Level 3: Sakura Valley**, more than twice as long as the others
 - 🗻 Find **five cherry blossom petals** under Mount Fuji to open the gate. In v1.7.1 they look and flutter like real petals
 - 🍜 A new boss: **Shogun Ramen**, with chopstick spears. In v1.7 he's even tougher!
+- 💗 **Hearts burst out of bosses** when you hurt them enough (new in v1.8)
 - 🥷 **Ninjas** and **samurai ghosts**
 - 🧊 **Pip is stronger**, with faster snowballs
 - 🪄 Fixed in v1.6.1: wand attacks work everywhere, even underneath floating islands
@@ -187,7 +188,7 @@ A giant ramen pot in a samurai helmet, with noodle arms and two **sharpened chop
 | **Big Slurp** | He sucks everything towards him | Run away until he **burps** |
 
 When he's stuck or burping, your hits do **double damage**. At half health he boils over and calls two
-ninjas, but a heart appears too.
+ninjas. Hearts burst out of him three times during the fight, so grab them!
 
 </details>
 

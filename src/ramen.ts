@@ -4,6 +4,7 @@ import { sfx } from './audio';
 import type { BossLike } from './boss';
 import { TILE } from './config';
 import type { GameScene } from './game';
+import { heartsDue } from './bonus';
 import { ARENA } from './level';
 
 type State = 'drop' | 'idle' | 'spearWind' | 'spear' | 'pinchWind' | 'pinch' | 'soupWind' | 'soup' | 'slurpWind' | 'slurp' | 'stun' | 'recover' | 'dead';
@@ -35,11 +36,12 @@ export class Ramen implements BossLike {
   private to(s: State): void { this.state = s; this.t = 0; }
   hurt(n: number): void {
     if (!this.alive || this.state === 'drop') return;
-    const was = this.angry;
+    const was = this.angry, before = this.hp;
     this.hp = Math.max(0, this.hp - (this.state === 'stun' ? n * 2 : n)); this.flash = 0.08; sfx.hit(); this.g.burst('dot', this.x, this.y - 110, 8);
+    if (this.hp > 0) for (let i = heartsDue(before, this.hp, this.maxHp); i > 0; i--) this.g.dropHeart();
     if (this.hp === 0) { this.to('dead'); this.clear(); this.g.bossDown(); }
     else if (!was && this.angry) {
-      this.g.banner('SHOGUN RAMEN IS BOILING!', '#ff9a5a'); this.g.cameras.main.shake(400, 0.008); this.g.dropHeart(); sfx.geyser();
+      this.g.banner('SHOGUN RAMEN IS BOILING!', '#ff9a5a'); this.g.cameras.main.shake(400, 0.008); sfx.geyser();
       for (const d of [6, 20]) this.g.addFoe({ kind: 'ninja', x: this.g.arena + d, y: ARENA.floor, range: 3 }, true);
     }
   }

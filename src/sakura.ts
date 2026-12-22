@@ -22,6 +22,31 @@ function realPetal(c: C, x: number, y: number, q: number, rot: number, curl = 1)
   c.lineWidth = 0.07; c.strokeStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.moveTo(0.58 * curl, -0.74); c.quadraticCurveTo(0.8 * curl, -0.2, 0.34 * curl, 0.56); c.stroke();
   c.restore();
 }
+const PETAL_EDGE = 'M0 1 C-.16 .84 -.7 .46 -.77 -.1 C-.82 -.55 -.56 -.88 -.27 -.96 C-.16 -.99 -.09 -.9 -.02 -.76 C.06 -.9 .16 -.98 .28 -.94 C.6 -.84 .84 -.5 .77 -.06 C.69 .46 .18 .84 0 1 Z';
+/** The petal you collect, lit pixel by pixel like a real one: cupped, veined, and thin enough for light to glow through. */
+function litPetal(size: number): HTMLCanvasElement {
+  const out = document.createElement('canvas'); out.width = out.height = size;
+  const c = out.getContext('2d')!, img = c.createImageData(size, size), r = rng(77), grain = Array.from({ length: 64 }, () => r());
+  const smooth = (t: number) => { const i = Math.floor(t), f = t - i, k = f * f * (3 - 2 * f); return grain[((i % 64) + 64) % 64] * (1 - k) + grain[(((i + 1) % 64) + 64) % 64] * k; };
+  const vein = (x: number, y: number) => { const a = Math.atan2(x, 1.12 - y) * (1 + 0.25 * (y + 1) * Math.abs(x)); return Math.pow(0.5 + 0.5 * Math.cos(a * 38 + smooth(y * 5 + 9) * 1.4), 7) * Math.min(1, (1.05 - y) * 1.1); };
+  // the shape of the surface: cupped in the middle, rippled at the rim, with one side curling up
+  const height = (x: number, y: number) => 0.62 * x * x + 0.24 * (y + 0.1) ** 2 - 0.0035 * vein(x, y) + 0.035 * Math.sin(x * 6 + y * 3) * Math.max(0, -y) + 0.3 * Math.max(0, x - 0.34) ** 2 * 3 - 0.035 * Math.exp(-((x / 0.13) ** 2)) * (y + 1) * 0.5;
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const x = (px / size) * 2 - 1, y = (py / size) * 2 - 1, e = 0.012, nx = -(height(x + e, y) - height(x - e, y)) / (2 * e), ny = -(height(x, y + e) - height(x, y - e)) / (2 * e), n = Math.hypot(nx, ny, 1);
+    const lit = Math.max(0, (nx * -0.42 + ny * -0.5 + 0.76) / n), shine = Math.pow(Math.max(0, (nx * -0.22 + ny * -0.3 + 0.93) / n), 34) * 0.16;
+    const d = Math.min(1, Math.max(0, (y + 0.95) / 1.95)), deep = Math.pow(d, 1.9), fleck = smooth(Math.atan2(x, 1.12 - y) * 60) * 0.05, v = vein(x, y);
+    const light = 0.7 + 0.38 * lit - fleck * 0.6, i = (py * size + px) * 4;
+    // pale at the tip, flushing to deep pink at the base; shadows go warm because light passes through
+    const col = [255 - 26 * deep - 4 * v, 226 - 128 * deep - 20 * v, 238 - 84 * deep - 12 * v], glow = [30, 4, 14];
+    for (let k = 0; k < 3; k++) img.data[i + k] = Math.min(255, col[k] * light + glow[k] * (1 - lit) + 255 * shine);
+    img.data[i + 3] = 255;
+  }
+  c.putImageData(img, 0, 0);
+  // cut out the shape, then soften the thin rim
+  c.globalCompositeOperation = 'destination-in'; c.translate(size / 2, size / 2); c.scale(size / 2, size / 2); c.fill(new Path2D(PETAL_EDGE));
+  c.globalCompositeOperation = 'source-atop'; c.lineWidth = 0.035; c.strokeStyle = 'rgba(255,248,252,.45)'; c.stroke(new Path2D(PETAL_EDGE));
+  return out;
+}
 /** A cloud of blossom: dark puffs behind, bright ones on top. */
 function blossom(c: C, x: number, y: number, w: number, h: number, seed: number): void {
   const r = rng(seed);
@@ -115,7 +140,11 @@ export function sakuraArt(s: Phaser.Scene): void {
     c.fillStyle = lin(c, 0, 0, 120, 0, 'rgba(255,150,205,0)', 'rgba(255,175,220,.8)', 'rgba(255,255,255,.95)', 'rgba(255,175,220,.8)', 'rgba(255,150,205,0)'); c.fillRect(0, 0, 120, 700);
     for (let y = 60; y < 700; y += 120) for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; realPetal(c, 60 + Math.sin(a) * 21, y - Math.cos(a) * 21, 20, a); }
   });
-  tex(s, 'petal', 84, 84, SS, (c) => { circle(c, 42, 42, 41, rad(c, 42, 42, 41, 'rgba(255,255,255,1)', 'rgba(255,225,240,.7)', 'rgba(255,120,190,0)')); c.shadowColor = 'rgba(120,30,90,.55)'; c.shadowBlur = 6; c.shadowOffsetY = 3; realPetal(c, 42, 42, 29, 0.35); });
+  tex(s, 'petal', 100, 100, SS, (c) => {
+    const p = litPetal(280), put = () => { c.save(); c.translate(50, 50); c.rotate(0.3); c.drawImage(p, -35, -35, 70, 70); c.restore(); };
+    // a halo that hugs the petal's own shape, so it stands out against the sunset
+    c.shadowColor = 'rgba(255,240,250,.95)'; c.shadowBlur = 26; put(); put(); c.shadowColor = 'rgba(110,20,80,.6)'; c.shadowBlur = 7; c.shadowOffsetY = 4; put(); c.shadowColor = 'transparent'; put();
+  });
   tex(s, 'petalbit0', 26, 26, SS, (c) => realPetal(c, 13, 13, 12, 0));
   tex(s, 'petalbit1', 26, 26, SS, (c) => { c.translate(13, 13); c.scale(0.72, 1); realPetal(c, 0, 0, 12, 0.2, -1); });
   // one seen nearly edge-on, folded like a little boat
