@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Backdrop, groundTex } from './art';
 import { FONT, VERSION } from './config';
 import { HEROES } from './heroes';
+import { LEVELS } from './level';
 import { BossRig, HeroRig } from './rigs';
 import { view } from './view';
 import * as audio from './audio';
@@ -30,7 +31,7 @@ export class TitleScene extends Phaser.Scene {
     const g = this.add.graphics().setDepth(80);
     g.fillStyle(0x1f0b45, 0.78).fillRoundedRect(435, 268, 410, 218, 24).lineStyle(3, 0xff8fd0, 0.9).strokeRoundedRect(435, 268, 410, 218, 24);
     text(640, 298, 'WORLD 1: CANDY WORLD', 25, '#ffe9a0');
-    text(640, 366, '4 levels, 4 bosses\nand 4 heroes to choose from', 19, '#a8ffd8');
+    text(640, 366, `${LEVELS.length} levels, ${LEVELS.length} bosses, ${HEROES.length} heroes\nand a Star Shop to spend stars in`, 19, '#a8ffd8');
     text(640, 436, 'Win back the pieces of\nthe Shattered Star!', 19, '#ffb0c8');
     const go = text(640, 530, 'PRESS SPACE OR TAP TO PLAY', 30, '#ffffff');
     this.tweens.add({ targets: go, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });

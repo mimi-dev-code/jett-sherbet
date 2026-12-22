@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-2.4.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.5.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,7 +18,16 @@
 
 </div>
 
-## 🆕 What's new in v2.4: two new heroes
+## 🆕 What's new in v2.5: the Star Shop
+
+- ⭐ **Stars are worth something!** Every one you find goes in your jar, and each boss you beat adds 25 more
+- 💪 **Upgrade your heroes** with more power, faster fizz, a star magnet and an extra heart
+- 🌈 **Scarves and sparkly trails**, just for fun
+- 🔄 **Change hero after you win, or half way through a level**, without losing your place
+
+<div align="center"><img src="docs/screenshots/shop.jpg" alt="The Star Shop: Ziggy trying on a rainbow scarf" width="85%"></div>
+
+### Also new in v2.4: two new heroes
 
 - 🍋 **Ziggy Zest** throws a lemon boomerang that hits on the way out *and* on the way back
 - 🍫 **Coco Truffle** is a chocolate knight with an extra heart and a shield
@@ -128,6 +137,20 @@ Super hits do **one and a half times** the damage. You can still beat every boss
 **Hearts:** everyone has 3, and gets **4 for the boss fight**. In Sakura Valley and The Frozen Sundae you have **5** all the way through. Coco always has one more.
 
 <div align="center"><img src="docs/screenshots/wand.jpg" alt="Luna Floss firing homing sugar balls" width="85%"></div>
+
+### ⭐ The Star Shop
+
+Open it from the level page, the hero page, or after you win.
+
+| Upgrade | What it does | Steps |
+|---|---|---|
+| **Power** | Hits do 10% more each time | 3 |
+| **Fast Fizz** | Your special move fills up quicker | 3 |
+| **Star Pull** | Nearby stars fly to you | 2 |
+| **Extra Heart** | One more heart in every level | 1 |
+
+Upgrades belong to one hero. **Scarves** and **trails** can be worn by everybody. You can only buy things with stars you
+find in the game, never with real money.
 
 ### 🥷 More about Jett
 
@@ -384,6 +407,7 @@ Add `&nofilm` to skip the films while you're testing.
 - [x] Power-ups, medals and level select
 - [x] Six heroes, with wands, aim assist and a boomerang
 - [x] Bosses with weaknesses
+- [x] A Star Shop, with upgrades, scarves and trails
 - [x] Checkpoints, best times and touch controls
 - [x] Saved games, a pause menu and levels that open one at a time
 - [ ] World 2: **???**
@@ -398,6 +422,8 @@ the music and sound effects are made live while you play.
 |---|---|
 | `src/config.ts` | Speeds, jump heights, hearts and boss health. Great for experimenting! |
 | `src/heroes.ts` | Every hero's speed, jump, power, pros and cons |
+| `src/wallet.ts` | The star jar, and everything you can buy |
+| `src/shop.ts` | The Star Shop page |
 | `src/weak.ts` | Which heroes each boss is weak to |
 | `src/aim.ts` | Aim assist |
 | `src/save.ts` | Best scores, saved games and which levels are open |

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SS } from './art';
 import type { HeroDef } from './heroes';
+import { scarfColors, wornScarf } from './wallet';
 
 type Img = Phaser.GameObjects.Image;
 /** Characters are jointed puppets, moved by maths, so they animate smoothly at any frame rate. */
@@ -84,9 +85,11 @@ export class HeroRig {
       if (i > 1) { m.x += dx * f * 0.5; m.y += dy * f * 0.5; n.x -= dx * f * 0.5; n.y -= dy * f * 0.5; } else { n.x -= dx * f; n.y -= dy * f; }
     }
     const g = this.scarf.clear().setVisible(this.c.visible).setAlpha(this.c.alpha);
-    for (const [col, w0, off] of [[this.def.scarf[0], 7, 1.5], [this.def.scarf[1], 5.6, 0], [this.def.scarf[2], 1.4, -2.4]]) {
+    const [dark, main, shine] = scarfColors(this.def), stripes = wornScarf().stripes;
+    for (const [col, w0, off] of [[dark, 7, 1.5], [main, 5.6, 0], [shine, 1.4, -2.4]]) {
       g.fillStyle(col);
       for (let i = 0; i < q.length - 1; i++) {
+        if (stripes && col === main) g.fillStyle(stripes[i % stripes.length]);
         const w = w0 * k * (1 - i / q.length * 0.55), m = q[i], n = q[i + 1], o = off * k;
         g.fillCircle(m.x, m.y + o, w);
         g.fillTriangle(m.x, m.y - w + o, m.x, m.y + w + o, n.x, n.y - w * 0.92 + o).fillTriangle(m.x, m.y + w + o, n.x, n.y - w * 0.92 + o, n.x, n.y + w * 0.92 + o);

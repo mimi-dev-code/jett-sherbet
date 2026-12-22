@@ -1,5 +1,15 @@
 # What's new
 
+## v2.5.0: The Star Shop
+- **Every star you pick up goes in your jar**, and beating a boss adds 25 more. Levels you already beat give you a head start
+- **Upgrade each hero**: Power, Fast Fizz, Star Pull and an Extra Heart
+- **Scarves and trails** for any hero, just for fun. The scarf shows up in the films too
+- **Change hero whenever you like**: after you win, from the pause menu, or when you come back to a saved game. You keep your checkpoint, stars and time
+- **A new menu when you win**: Next Level, Change Hero, Star Shop or All Levels
+
+**Fixed**
+- Coco's extra heart is full at the start of a level. Before, it started empty
+
 ## v2.4.0: Two new heroes, and bosses with weaknesses
 - **Ziggy Zest**, a sour-lemon speedster with a boomerang that hits on the way out and on the way back. Special move: Lemon Lightning
 - **Coco Truffle**, a chocolate knight with an extra heart and a golden cocoa spoon. Special move: Cocoa Shield, which gives you a bubble

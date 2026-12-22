@@ -2,10 +2,12 @@ import Phaser from 'phaser';
 import { Backdrop } from './art';
 import { FONT, VERSION } from './config';
 import { HEROES, type HeroId, heroById } from './heroes';
-import { type Level, levelById } from './level';
+import { LEVELS, type Level, levelById } from './level';
 import { HeroRig } from './rigs';
 import { toLevel } from './film/library';
 import { view } from './view';
+import { loadRun, storeRun } from './save';
+import { wallet } from './wallet';
 import { weakness } from './weak';
 import * as audio from './audio';
 
@@ -19,8 +21,10 @@ const N = HEROES.length, GAP = 12, W = (1240 - GAP * (N - 1)) / N, X0 = 20, TOP 
 export class SelectScene extends Phaser.Scene {
   private bg!: Backdrop; private rigs: HeroRig[] = []; private g!: Phaser.GameObjects.Graphics; private pick = 0; private info!: Record<'name' | 'pros' | 'cons' | 'move' | 'boss', Phaser.GameObjects.Text>; private lv!: Level; private t = 0; private swing = -1;
   constructor() { super('select'); }
-  private level!: string;
-  create(data: { level?: string }): void {
+  private level!: string; private swap = false;
+  /** swap means changing hero half way through a level, and carrying on from your checkpoint. */
+  create(data: { level?: string; swap?: boolean }): void {
+    this.swap = !!data.swap;
     const lv = levelById(data.level ?? new URLSearchParams(location.search).get('level')); this.level = lv.id; this.lv = lv;
     this.t = 0; this.swing = -1;
     // the menu is 1280x720, centred, with scenery filling the rest
@@ -33,7 +37,10 @@ export class SelectScene extends Phaser.Scene {
     this.g = this.add.graphics().setDepth(61);
     const text = (x: number, y: number, s: string, size: number, color: string) => this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#1a0636', strokeThickness: 5, lineSpacing: 3 }).setOrigin(0.5).setDepth(75);
     text(640 + view.w / 2 - view.right - 16, view.h - view.top - 20, VERSION, 18, '#ffe3f4').setOrigin(1, 0.5);
-    text(640, 58, 'CHOOSE YOUR HERO', 48, '#ffe9a0');
+    text(640, 58, this.swap ? 'CHANGE YOUR HERO' : 'CHOOSE YOUR HERO', 44, '#ffe9a0');
+    const l0 = 640 - view.w / 2 + view.left, r0 = 640 + view.w / 2 - view.right, button = (x: number, s: string, color: string, f: () => void) => text(x, 52, s, 22, '#ffffff').setPadding(18, 14, 18, 14).setBackgroundColor(color).setInteractive({ useHandCursor: true }).on('pointerup', f);
+    const back = () => { audio.sfx.star(); this.scene.start('levels', { pick: LEVELS.indexOf(lv) }); }, shop = () => { audio.unlock(); audio.sfx.check(); this.scene.start('shop', { back: 'select', data: { level: lv.id, swap: this.swap } }); };
+    button(l0 + 20, '< BACK', '#d92d86', back).setOrigin(0, 0.5); button(r0 - 20, `★ SHOP ${wallet().stars}`, '#b8720f', shop).setOrigin(1, 0.5);
     this.rigs = HEROES.map((h, i) => {
       const x = this.cx(i), rig = new HeroRig(this, h, 1.3, 74), [first, last] = h.name.split(' ');
       rig.place(x, FEET); text(x, 304, first, 29, h.css); text(x, 334, last, 20, '#ffffff');
@@ -49,6 +56,7 @@ export class SelectScene extends Phaser.Scene {
     const kb = this.input.keyboard!, move = (d: number) => () => this.choose((this.pick + d + HEROES.length) % HEROES.length);
     for (const k of ['LEFT', 'A']) kb.on('keydown-' + k, move(-1));
     for (const k of ['RIGHT', 'D']) kb.on('keydown-' + k, move(1));
+    kb.on('keydown-ESC', back); kb.on('keydown-S', shop);
     for (const k of ['SPACE', 'ENTER']) kb.on('keydown-' + k, () => this.play());
     this.events.once('shutdown', () => kb.removeAllListeners());
   }
@@ -66,7 +74,8 @@ export class SelectScene extends Phaser.Scene {
   private play(): void {
     try { localStorage.setItem('jett-hero', HEROES[this.pick].id); } catch { /* private browsing */ }
     audio.unlock(); audio.sfx.check();
-    toLevel(this, HEROES[this.pick].id, this.level);
+    const run = this.swap ? loadRun(this.lv) : null, hero = HEROES[this.pick].id;
+    if (run) { storeRun(this.lv, { ...run, hero }); this.scene.start('game', { hero, level: this.level, resume: true }); } else toLevel(this, hero, this.level);
   }
   update(time: number, ms: number): void {
     const dt = Math.min(ms / 1000, 0.033); this.t += dt;

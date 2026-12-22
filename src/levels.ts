@@ -7,6 +7,7 @@ import { Menu } from './menu';
 import { anyLevel, isOpen, loadRun, loadSave, medal, setAnyLevel, storeRun } from './save';
 import { showButton } from './install';
 import { view } from './view';
+import { wallet } from './wallet';
 import * as audio from './audio';
 
 const W = CARD.w, H = 480, TOP = 130;
@@ -35,7 +36,8 @@ export class LevelScene extends Phaser.Scene {
     text(640, 70, 'CHOOSE YOUR LEVEL', 44, '#ffe9a0'); text(r0 - 16, view.h - view.top - 20, VERSION, 18, '#ffe3f4').setOrigin(1, 0.5);
     const button = (x: number, s: string, color: string, f: () => void) => { const b = text(x, 70, s, 22, '#ffffff').setPadding(18, 16, 18, 16).setBackgroundColor(color).setInteractive({ useHandCursor: true }); b.on('pointerup', () => { if (!this.menu && !this.drag?.moved) f(); }); return b; };
     const home = () => { audio.sfx.star(); this.scene.start('title'); }, touch = this.sys.game.device.input.touch;
-    button(l0 + 20, '< BACK', '#d92d86', home).setOrigin(0, 0.5);
+    const back = button(l0 + 20, '< BACK', '#d92d86', home).setOrigin(0, 0.5), shop = () => { audio.unlock(); audio.sfx.check(); this.scene.start('shop', { back: 'levels', data: { pick: this.pick } }); };
+    button(l0 + 32 + back.width, `★ SHOP ${wallet().stars}`, '#b8720f', shop).setOrigin(0, 0.5);
     const flip = () => { setAnyLevel(!any); audio.sfx.power(); this.scene.restart({ pick: this.pick }); };
     button(r0 - 20, `Play any level: ${any ? 'ON' : 'OFF'}${touch ? '' : '  (L)'}`, any ? '#1f8a5a' : '#4a2a86', flip).setOrigin(1, 0.5);
     this.row = this.add.container(640, 0).setDepth(70); this.all.forEach((l, i) => this.card(l, i));
@@ -50,7 +52,7 @@ export class LevelScene extends Phaser.Scene {
       if (i >= 0 && y > TOP && y < TOP + H) { this.pick = i; this.go(); }
     });
     const kb = this.input.keyboard!, on = (keys: string[], f: () => void) => { for (const k of keys) kb.on('keydown-' + k, () => { if (!this.menu) f(); }); };
-    on(['LEFT', 'A'], () => this.step(-1, true)); on(['RIGHT', 'D'], () => this.step(1, true)); on(['SPACE', 'ENTER'], () => this.go()); on(['L'], flip); on(['ESC'], home);
+    on(['LEFT', 'A'], () => this.step(-1, true)); on(['RIGHT', 'D'], () => this.step(1, true)); on(['SPACE', 'ENTER'], () => this.go()); on(['L'], flip); on(['S'], shop); on(['ESC'], home);
     this.events.once('shutdown', () => { this.menu?.close(); kb.removeAllListeners(); this.input.removeAllListeners(); this.game.events.off('view', refit); });
     audio.music('menu'); if (asked >= 0) this.go();
   }
@@ -77,6 +79,7 @@ export class LevelScene extends Phaser.Scene {
     const got = l.petals.length ? `   ${l.goal === 'folk' ? 'Villagers' : 'Petals'} ${run.petals}/${l.petals.length}` : '', shut = () => { this.menu?.close(); this.menu = null; };
     this.menu = new Menu(this, 'WELCOME BACK!', `${l.name}\nStars ${run.stars}${got}   Time ${clockText(run.time)}`, [
       { text: 'Continue', go: () => this.scene.start('game', { hero: run.hero, level: l.id, resume: true }) },
+      { text: 'Change Hero', go: () => this.scene.start('select', { level: l.id, swap: true }) },
       { text: 'Start again', go: () => { storeRun(l, null); fresh(); } },
     ], shut);
   }

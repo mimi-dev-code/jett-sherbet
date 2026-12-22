@@ -19,18 +19,19 @@ export class Menu {
   };
   private readonly over = (p: Phaser.Input.Pointer): void => { const i = this.under(p); if (i >= 0 && i !== this.pick) { this.pick = i; this.draw(); } };
   private readonly tap = (p: Phaser.Input.Pointer): void => { const i = this.under(p); if (i >= 0 && !this.young) this.choose(i); };
-  constructor(private s: Phaser.Scene, title: string, about: string, private items: Item[], private back: () => void) {
+  constructor(private s: Phaser.Scene, title: string, about: string, private items: Item[], private back: () => void, /** how long to ignore presses for, so nobody skips it by accident */ private wait = 180) {
     this.born = performance.now();
     const text = (y: number, q: string, size: number, color: string) => s.add.text(0, y, q, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#1a0636', strokeThickness: 6, lineSpacing: 6 }).setOrigin(0.5);
     const sub = text(0, about, 25, '#a8ffd8'), extra = about ? sub.height + 18 : 0; this.h = 112 + extra + items.length * ROW + 16;
     this.first = -this.h / 2 + 112 + extra + BTN / 2 - 6; sub.setY(-this.h / 2 + 100 + extra / 2 - 4).setScale(Math.min(1, (W - 40) / Math.max(1, sub.width)));
     this.shade = s.add.rectangle(0, 0, 2400, 1600, 0x14052e, 0.72); this.g = s.add.graphics(); this.words = items.map((q, i) => text(this.first + i * ROW, q.text, 33, '#ffffff'));
-    this.box = s.add.container(0, 0, [this.shade, this.g, text(-this.h / 2 + 58, title, 48, '#ffe9a0'), sub, ...this.words]).setScrollFactor(0, 0, true).setDepth(200);
+    const head = text(-this.h / 2 + 58, title, 48, '#ffe9a0'); head.setScale(Math.min(1, (W - 40) / head.width));
+    this.box = s.add.container(0, 0, [this.shade, this.g, head, sub, ...this.words]).setScrollFactor(0, 0, true).setDepth(200);
     this.place(); this.draw();
     s.input.keyboard!.on('keydown', this.key); s.input.on('pointermove', this.over); s.input.on('pointerup', this.tap); s.events.once('shutdown', this.close, this);
   }
   /** The press that opened the menu must not choose something too. */
-  private get young(): boolean { return performance.now() - this.born < 180; }
+  private get young(): boolean { return performance.now() - this.born < this.wait; }
   place(): void { this.box.setPosition(view.w / 2, view.h / 2); }
   private under(p: Phaser.Input.Pointer): number { const x = p.x - view.w / 2, y = p.y - view.h / 2; return Math.abs(x) > W / 2 - 40 ? -1 : this.items.findIndex((_, i) => Math.abs(y - this.first - i * ROW) < BTN / 2 + 4); }
   private choose(i: number): void { audio.unlock(); audio.sfx.check(); this.items[i].go(); }

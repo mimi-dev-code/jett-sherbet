@@ -4,6 +4,7 @@ import { paintAll } from './art';
 import { GameScene } from './game';
 import { LevelScene } from './levels';
 import { SelectScene } from './select';
+import { ShopScene } from './shop';
 import { FilmScene } from './film/scene';
 import { MOVIES, filmsOn, seen } from './film/library';
 import { MoviesScene, PosterScene } from './movies';
@@ -26,7 +27,7 @@ const game = new Phaser.Game({
   type: Phaser.AUTO, parent: 'game', width: view.w, height: view.h, backgroundColor: '#1b0b3a',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 } } },
-  input: { activePointers: 4 }, scene: [Boot, TitleScene, LevelScene, SelectScene, FilmScene, MoviesScene, PosterScene, GameScene],
+  input: { activePointers: 4 }, scene: [Boot, TitleScene, LevelScene, SelectScene, ShopScene, FilmScene, MoviesScene, PosterScene, GameScene],
 });
 screen.attach(game);
 if (import.meta.env.DEV) (window as unknown as { game: Phaser.Game }).game = game;

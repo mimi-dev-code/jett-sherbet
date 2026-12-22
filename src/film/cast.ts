@@ -1,4 +1,5 @@
 import type { HeroId } from '../heroes';
+import { wornScarf } from '../wallet';
 import { type C, E, TAU, alpha, at, box, clamp, dot, fog, glow, lerp, lin, line, oval, poly, rad, rnd, seg, sin, wob } from './draw';
 
 /** How somebody feels right now. tilt: -1 is sad, 1 is angry. lid: 0 is wide awake, 1 is shut. */
@@ -157,11 +158,11 @@ export function star5(c: C, r: number, f: string | CanvasGradient, inner = 0.45)
 export function partyHat(c: C): void { poly(c, [-40, 6, 0, -98, 40, 6], lin(c, -40, 0, 40, 0, '#8ff6ff', '#37b8f0', '#1a5ac0')); for (const [x, y, q] of [[-14, -14, 7], [12, -30, 6], [-3, -54, 5], [20, -6, 6]]) dot(c, x, y, q, '#ffe04d'); oval(c, 0, 6, 41, 8, 0, '#ffe9a0'); for (let i = 0; i < 9; i++) at(c, 0, -98, 1, i * 0.7, () => line(c, 5, '#ff6fb8', 0, 0, 0, -18)); }
 /** The whole hero, standing on x, y. About 330 tall at size 1. */
 export function hero(c: C, id: HeroId, x: number, y: number, s: number, p: HeroPose2): void {
-  const { t } = p, L = LOOKS[id], W = L.wide, br = sin(t, 2.6, 2.4), sq = p.sq ?? 1, wind = p.wind ?? 0.3, H = p.hands ?? [[-48 * W, -72], [50 * W, -74]], F = p.feet ?? [[-20 * W, 0], [22 * W, 0]];
+  const { t } = p, worn = wornScarf(), hex = (n: number) => '#' + n.toString(16).padStart(6, '0'), L = worn.colors ? { ...LOOKS[id], scarf: [hex(worn.colors[1]), hex(worn.colors[0])] } : LOOKS[id], W = L.wide, br = sin(t, 2.6, 2.4), sq = p.sq ?? 1, wind = p.wind ?? 0.3, H = p.hands ?? [[-48 * W, -72], [50 * W, -74]], F = p.feet ?? [[-20 * W, 0], [22 * W, 0]];
   at(c, x, y, [((p.face ?? 1) * s) / Math.sqrt(sq), s * sq], 0, () => {
     c.save(); c.rotate(p.lean ?? 0);
     // the scarf streams out behind
-    const n = 9, sx = (i: number) => -14 - i * 21 * (0.55 + wind * 0.75), sy = (i: number) => -150 + br + i * (15 - wind * 11) + sin(t * (3 + wind * 5) - i * 0.75, 1, 2 + i * (1.6 + wind)); for (const [q, w0] of [[1, 27], [0, 19]]) { c.strokeStyle = L.scarf[q]; for (let i = 0; i < n; i++) { c.lineWidth = w0 - i * 1.6; c.beginPath(); c.moveTo(sx(i), sy(i)); c.lineTo(sx(i + 1), sy(i + 1)); c.stroke(); } }
+    const n = 9, sx = (i: number) => -14 - i * 21 * (0.55 + wind * 0.75), sy = (i: number) => -150 + br + i * (15 - wind * 11) + sin(t * (3 + wind * 5) - i * 0.75, 1, 2 + i * (1.6 + wind)); for (const [q, w0] of [[1, 27], [0, 19]]) { c.strokeStyle = L.scarf[q]; for (let i = 0; i < n; i++) { if (!q && worn.stripes) c.strokeStyle = hex(worn.stripes[i % 6]); c.lineWidth = w0 - i * 1.6; c.beginPath(); c.moveTo(sx(i), sy(i)); c.lineTo(sx(i + 1), sy(i + 1)); c.stroke(); } }
     limb(c, -24 * W, -138 + br, H[0][0], H[0][1], 25 * (W > 1 ? 1.25 : 1), L.suit[1], '#120a2a', 0.18); dot(c, H[0][0], H[0][1], W > 1 ? 19 : 14, L.glove); c.restore();
     for (const [i, [fx, fy]] of F.entries()) { const hx = (i ? 15 : -15) * W; limb(c, hx, -62, fx, fy - 16, 27, L.suit[i ? 0 : 1], L.suit[1], i ? -0.12 : 0.05); box(c, fx - 17, fy - 25, 46, 25, 12, L.boot); box(c, fx - 17, fy - 7, 47, 8, 4, L.trim); }
     c.save(); c.rotate(p.lean ?? 0);
