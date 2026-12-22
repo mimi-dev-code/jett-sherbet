@@ -1,28 +1,78 @@
 import { HERO } from './config';
 /** Every level. All positions are in tiles; y counts down from the top (15 rows). */
 /** Somewhere solid to stand. With h it is a floating island that many tiles thick; without, it goes all the way down. */
-export interface Surface { x: number; w: number; y: number; h?: number }
+export interface Surface { x: number; w: number; y: number; h?: number; /** slippery */ ice?: boolean }
 /** A platform that slides: dx tiles sideways, or dy tiles up (negative) and down. */
 export interface Mover extends Surface { dx?: number; dy?: number }
 /** A Fizz Beam floats you from y0 up to y1. Pulsing beams switch off now and then; boss beams wait for the boss. */
 export interface Beam { x: number; w: number; y0: number; y1: number; pulse?: boolean; boss?: boolean }
 export interface Spot { x: number; y: number }
-export interface Foe { kind: 'gummy' | 'mallow' | 'sour' | 'cinder' | 'ninja' | 'samurai'; x: number; y: number; range: number }
-export type Theme = 'peaks' | 'volcano' | 'sakura';
-export type Boss = 'gingerdread' | 'mallowmaw' | 'ramen';
-export interface Decor { kind: 'tree' | 'tree2' | 'torii' | 'lantern' | 'stall'; x: number; y: number }
+export interface Foe { kind: 'gummy' | 'mallow' | 'sour' | 'cinder' | 'ninja' | 'samurai' | 'scoop' | 'flake' | 'cone'; x: number; y: number; range: number }
+export type Theme = 'peaks' | 'volcano' | 'sakura' | 'frost';
+export type Boss = 'gingerdread' | 'mallowmaw' | 'ramen' | 'frostbite';
+export interface Decor { kind: 'tree' | 'tree2' | 'torii' | 'lantern' | 'stall' | 'arch' | 'pine' | 'cone' | 'cup'; x: number; y: number }
 export interface Level {
   id: string; name: string; about: string; theme: Theme; boss: Boss; bossName: string; won: string; piece: string;
   /** The first levels are for learning. */ training: boolean;
   /** How many hearts you have, and how many for the boss. */ lives: number; bossLives: number;
   /** How long the level is, and where its boss arena starts. */ len: number; arena: number;
   /** Collect them all to open the gate to the boss. */ petals: Spot[]; decor: Decor[];
-  ground: Surface[]; platforms: Surface[]; movers: Mover[]; beams: Beam[]; /** the highest row the camera may show */ top: number; jellies: Spot[]; spikes: Surface[]; geysers: Spot[]; checkpoints: Spot[]; foes: Foe[]; hearts: Spot[]; powerups: ({ kind: 'shield' | 'magnet' } & Spot)[];
+  ground: Surface[]; platforms: Surface[]; movers: Mover[]; beams: Beam[]; /** the highest row the camera may show */ top: number; jellies: Spot[]; spikes: Surface[]; geysers: Spot[]; checkpoints: Spot[]; foes: Foe[]; hearts: Spot[]; powerups: ({ kind: 'shield' | 'magnet' | 'cocoa' } & Spot)[];
+  /** The tips of the icicles, waiting to fall. */ icicles?: Spot[]; /** A smaller boss halfway. l and r are the walls of its arena. */ mini?: Spot & { l: number; r: number };
 }
 /** Every level ends in a boss arena exactly one screen wide. x is where the training levels' arenas start. */
 export const ARENA = { x: 150, w: 1280 / 48, floor: 12 };
-export const walks = (k: Foe['kind']): boolean => k === 'gummy' || k === 'mallow' || k === 'ninja';
+export const walks = (k: Foe['kind']): boolean => k === 'gummy' || k === 'mallow' || k === 'ninja' || k === 'scoop' || k === 'cone';
 
+const icy = (all: Surface[]): Surface[] => all.map((s) => ({ ...s, ice: true }));
+/** Level 4. Everything shiny and blue is slippery; everything snowy is safe to stand on. */
+const FROZEN: Level = {
+  id: 'frost', name: 'THE FROZEN SUNDAE', about: 'Slippery ice and falling icicles', theme: 'frost', boss: 'frostbite', bossName: 'QUEEN FROSTBITE', won: 'FROSTBITE THAWED!', piece: 'fourth',
+  training: false, lives: 5, bossLives: 5, len: 331, arena: 304, top: -30, petals: [],
+  ground: [
+    // snowy fields, and the first slippery bit
+    { x: 0, w: 24, y: 12 }, { x: 28, w: 14, y: 11 }, { x: 46, w: 12, y: 12, ice: true }, { x: 62, w: 12, y: 10 },
+    // across the frozen lake, to the foot of the ice cream mountain
+    { x: 102, w: 10, y: 12 }, { x: 114, w: 22, y: 12 },
+    // the summit, where something big and grumpy lives
+    { x: 133, w: 12, y: -11, h: 3 }, { x: 149, w: 10, y: -13, h: 3, ice: true }, { x: 173, w: 26, y: -14, h: 4 },
+    // slide all the way down
+    { x: 203, w: 12, y: -8, h: 3, ice: true }, { x: 218, w: 9, y: -2, h: 2, ice: true }, { x: 230, w: 8, y: 4, h: 2, ice: true },
+    // the wafer woods, then the palace
+    { x: 242, w: 26, y: 11 }, { x: 271, w: 12, y: 12, ice: true }, { x: 286, w: 45, y: 12 },
+  ],
+  platforms: icy([
+    { x: 10, w: 4, y: 9 }, { x: 16, w: 3, y: 6 }, { x: 32, w: 4, y: 8 }, { x: 50, w: 4, y: 9 }, { x: 66, w: 4, y: 7 }, { x: 87, w: 3, y: 10 },
+    { x: 126, w: 5, y: 8 }, { x: 118, w: 5, y: 4 }, { x: 126, w: 5, y: 0 }, { x: 118, w: 5, y: -4 }, { x: 125, w: 4, y: -8 },
+    { x: 179, w: 4, y: -17 }, { x: 189, w: 4, y: -17 }, { x: 247, w: 4, y: 8 }, { x: 253, w: 4, y: 5 }, { x: 259, w: 4, y: 8 },
+    { x: 308, w: 4, y: 9 }, { x: 323, w: 4, y: 9 },
+  ]),
+  movers: [{ x: 77, w: 3, y: 11, dx: 5, ice: true }, { x: 91, w: 3, y: 11, dx: 6, ice: true }, { x: 161, w: 3, y: -13, dx: 6, ice: true }],
+  beams: [], geysers: [], jellies: [{ x: 110.5, y: 12 }],
+  spikes: [{ x: 38.5, w: 2, y: 11 }, { x: 254, w: 2, y: 11 }],
+  icicles: [
+    { x: 33, y: 9.3 }, { x: 35, y: 9.3 }, { x: 67, y: 8.3 }, { x: 69, y: 8.3 }, { x: 106.9, y: 8.6 }, { x: 109.1, y: 8.6 },
+    { x: 127.2, y: 1.3 }, { x: 129.8, y: 1.3 }, { x: 119.2, y: -2.7 }, { x: 121.8, y: -2.7 }, { x: 126.6, y: -6.7 }, { x: 128, y: -6.7 },
+    { x: 152.9, y: -16.4 }, { x: 155.1, y: -16.4 }, { x: 208.4, y: -11.4 }, { x: 210.6, y: -11.4 }, { x: 222.4, y: -5.4 }, { x: 224.6, y: -5.4 },
+    { x: 248, y: 9.3 }, { x: 250, y: 9.3 }, { x: 260, y: 9.3 }, { x: 262, y: 9.3 }, { x: 275.9, y: 8.6 }, { x: 278.1, y: 8.6 }, { x: 291.4, y: 8.6 }, { x: 293.6, y: 8.6 },
+  ],
+  mini: { x: 191, y: -14, l: 173, r: 198.6 },
+  checkpoints: [{ x: 30, y: 11 }, { x: 104, y: 12 }, { x: 135, y: -11 }, { x: 174.6, y: -14 }, { x: 205, y: -8 }, { x: 244, y: 11 }, { x: 297.5, y: 12 }],
+  foes: [
+    { kind: 'scoop', x: 19, y: 12, range: 3 }, { kind: 'scoop', x: 35, y: 11, range: 2 }, { kind: 'scoop', x: 53, y: 12, range: 3 }, { kind: 'scoop', x: 68, y: 7, range: 1.5 }, { kind: 'scoop', x: 68, y: 10, range: 3 },
+    { kind: 'flake', x: 88.5, y: 7, range: 2 }, { kind: 'flake', x: 98, y: 8, range: 2 }, { kind: 'scoop', x: 122, y: 12, range: 3 }, { kind: 'scoop', x: 128.5, y: 0, range: 2 }, { kind: 'flake', x: 122, y: -7, range: 2 },
+    { kind: 'scoop', x: 141, y: -11, range: 2.5 }, { kind: 'scoop', x: 155, y: -13, range: 2.5 }, { kind: 'flake', x: 166, y: -16.5, range: 2 }, { kind: 'flake', x: 201, y: -11, range: 2 }, { kind: 'scoop', x: 211, y: -8, range: 3 },
+    { kind: 'scoop', x: 222.5, y: -2, range: 3 }, { kind: 'flake', x: 229, y: 0, range: 2 }, { kind: 'scoop', x: 234, y: 4, range: 2.5 }, { kind: 'scoop', x: 250, y: 11, range: 3 }, { kind: 'scoop', x: 255, y: 5, range: 1.5 }, { kind: 'flake', x: 266, y: 7, range: 3 },
+    { kind: 'scoop', x: 277, y: 12, range: 4 }, { kind: 'scoop', x: 291, y: 12, range: 3 },
+  ],
+  hearts: [{ x: 17.5, y: 4.6 }, { x: 120.5, y: -5.4 }, { x: 177, y: -15.5 }, { x: 234, y: 2.5 }, { x: 299.5, y: 10.5 }],
+  powerups: [{ kind: 'cocoa', x: 41, y: 9.4 }, { kind: 'magnet', x: 64, y: 8.4 }, { kind: 'cocoa', x: 143, y: -12.6 }, { kind: 'shield', x: 171, y: -16.5 }, { kind: 'magnet', x: 252, y: 3.4 }, { kind: 'cocoa', x: 266.5, y: 9.4 }],
+  decor: [
+    { kind: 'pine', x: 4, y: 12 }, { kind: 'cone', x: 22, y: 12 }, { kind: 'pine', x: 30.5, y: 11 }, { kind: 'cup', x: 41, y: 11 }, { kind: 'pine', x: 63.5, y: 10 }, { kind: 'arch', x: 108, y: 12 }, { kind: 'pine', x: 116, y: 12 }, { kind: 'cup', x: 133, y: 12 },
+    { kind: 'pine', x: 138.5, y: -11 }, { kind: 'arch', x: 154, y: -13 }, { kind: 'pine', x: 176.5, y: -14 }, { kind: 'cone', x: 197, y: -14 }, { kind: 'arch', x: 209.5, y: -8 }, { kind: 'arch', x: 223.5, y: -2 }, { kind: 'pine', x: 236, y: 4 },
+    { kind: 'cone', x: 245.5, y: 11 }, { kind: 'pine', x: 257.8, y: 11 }, { kind: 'cup', x: 264.5, y: 11 }, { kind: 'arch', x: 277, y: 12 }, { kind: 'arch', x: 292.5, y: 12 }, { kind: 'pine', x: 288, y: 12 }, { kind: 'cone', x: 301, y: 12 }, { kind: 'pine', x: 306, y: 12 }, { kind: 'pine', x: 328, y: 12 },
+  ],
+};
 export const LEVELS: Level[] = [
   {
     id: 'world1', name: 'THE SUGAR PEAKS', about: 'Cake cliffs and bouncy jellies', theme: 'peaks', boss: 'gingerdread', bossName: 'LORD GINGERDREAD', won: 'GINGERDREAD CRUMBLED!', piece: 'first',
@@ -130,7 +180,12 @@ export const LEVELS: Level[] = [
       { kind: 'stall', x: 319, y: 12 }, { kind: 'lantern', x: 324, y: 12 }, { kind: 'stall', x: 329, y: 12 }, { kind: 'lantern', x: 334, y: 12 }, { kind: 'tree', x: 339, y: 12 }, { kind: 'tree2', x: 357, y: 12 }, { kind: 'lantern', x: 363.5, y: 12 }, { kind: 'tree', x: 371, y: 12 },
     ],
   },
+  FROZEN,
 ];
+/** Is this spot (in tiles) resting on slippery ice? */
+export const onIce = (l: Level, x: number, y: number): boolean => [...l.ground, ...l.platforms, ...l.movers.map((m) => ({ ...m, w: m.w + (m.dx ?? 0) }))].some((s) => s.ice && x > s.x - 0.4 && x < s.x + s.w + 0.4 && Math.abs(y - s.y) < 0.3);
+/** Where something falling from here would land. */
+export const landing = (l: Level, x: number, y: number): number => Math.min(30, ...[...l.ground, ...l.platforms].filter((s) => s.y > y && x > s.x && x < s.x + s.w).map((s) => s.y));
 export const levelById = (id: string | null | undefined): Level => LEVELS.find((l) => l.id === id) ?? LEVELS[Number(id) - 1] ?? LEVELS[0];
 
 /** Is this spot (in tiles) inside solid ground? Underneath a floating island is open air. */

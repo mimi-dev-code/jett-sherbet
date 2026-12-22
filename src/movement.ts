@@ -1,11 +1,11 @@
 import { MOVE } from './config';
 
 /** Moves the horizontal speed towards where the player is steering. */
-export function stepVx(vx: number, dir: number, speed: number, grounded: boolean, dt: number): number {
+export function stepVx(vx: number, dir: number, speed: number, grounded: boolean, dt: number, /** 1 grips; smaller slides, like ice */ grip = 1): number {
   const target = dir * speed;
   const rate = dir !== 0 ? (grounded ? MOVE.groundAccel : MOVE.airAccel) : grounded ? MOVE.groundDecel : MOVE.airDecel;
-  const d = target - vx;
-  return Math.abs(d) <= rate * dt ? target : vx + Math.sign(d) * rate * dt;
+  const d = target - vx, step = rate * dt * (grounded ? grip : 1);
+  return Math.abs(d) <= step ? target : vx + Math.sign(d) * step;
 }
 
 /** Decides when a jump happens, forgiving slightly early and slightly late presses. */

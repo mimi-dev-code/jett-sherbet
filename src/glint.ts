@@ -15,7 +15,7 @@ export function glintArt(s: Phaser.Scene): void {
   // Bitter, hiding in the scenery
   tex(s, 'clue-eyes', 90, 40, SS, (c) => { for (const d of [-1, 1]) { const x = 45 + d * 17; const g = c.createRadialGradient(x, 20, 0, x, 20, 19); g.addColorStop(0, 'rgba(160,190,255,.8)'); g.addColorStop(1, 'rgba(160,190,255,0)'); c.fillStyle = g; c.fillRect(x - 20, 0, 40, 40); c.fillStyle = '#f4f8ff'; c.beginPath(); c.moveTo(x - 10, 20 - d * 3); c.quadraticCurveTo(x, 9, x + 10, 20 + d * 3); c.quadraticCurveTo(x, 28, x - 10, 20 - d * 3); c.fill(); } });
   tex(s, 'clue-shade', 200, 200, 1, (c) => { c.translate(100, 96); bitter(c, 0, 0, 0.66, { t: 2, eyes: 0, body: 1 }); });
-  for (const [k, wall, roof, trim] of [['peaks', '#a4602e', '#ff8fc8', '#fff4f8'], ['volcano', '#5a2a30', '#2a1024', '#ff9a3d'], ['sakura', '#7a4a3a', '#33408a', '#ffcf5e']]) tex(s, 'clue-hut-' + k, 150, 150, SS, (c) => {
+  for (const [k, wall, roof, trim] of [['peaks', '#a4602e', '#ff8fc8', '#fff4f8'], ['volcano', '#5a2a30', '#2a1024', '#ff9a3d'], ['sakura', '#7a4a3a', '#33408a', '#ffcf5e'], ['frost', '#c98a58', '#f4fbff', '#8fd4ff']]) tex(s, 'clue-hut-' + k, 150, 150, SS, (c) => {
     c.fillStyle = wall; c.beginPath(); c.roundRect(24, 58, 102, 92, 6); c.fill(); c.fillStyle = 'rgba(30,0,40,.25)'; c.fillRect(100, 60, 26, 90); c.fillStyle = roof; c.beginPath(); c.moveTo(6, 66); c.quadraticCurveTo(40, 40, 75, 10); c.quadraticCurveTo(110, 40, 144, 66); c.quadraticCurveTo(75, 52, 6, 66); c.fill(); c.strokeStyle = trim; c.lineWidth = 4; c.stroke(); c.fillStyle = '#0a0320'; c.beginPath(); c.roundRect(42, 78, 66, 46, 8); c.fill(); c.lineWidth = 5; c.stroke();
   });
 }

@@ -7,8 +7,8 @@ import { showButton } from './install';
 import { view } from './view';
 import * as audio from './audio';
 
-const W = 396, H = 480, TOP = 130, GAP = 22;
-const LOOK = { gingerdread: ['b-body', '#ff9fe4', 0xff8fe0], mallowmaw: ['m-body', '#ffc56a', 0xffab3d], ramen: ['r-body', '#ffb4d4', 0xff6aa8] } as const;
+const W = 298, H = 480, TOP = 130, GAP = 14;
+const LOOK = { gingerdread: ['b-body', '#ff9fe4', 0xff8fe0], mallowmaw: ['m-body', '#ffc56a', 0xffab3d], ramen: ['r-body', '#ffb4d4', 0xff6aa8], frostbite: ['q-idle', '#a8dcff', 0x6ab8ff] } as const;
 /** The map: choose which level to play. */
 export class LevelScene extends Phaser.Scene {
   private bg!: Backdrop; private g!: Phaser.GameObjects.Graphics; private pick = 0; private t = 0;
@@ -24,12 +24,13 @@ export class LevelScene extends Phaser.Scene {
     text(640, 70, 'CHOOSE YOUR LEVEL', 46, '#ffe9a0');
     text(640 + view.w / 2 - view.right - 16, view.h - view.top - 20, VERSION, 18, '#ffe3f4').setOrigin(1, 0.5);
     LEVELS.forEach((l, i) => {
-      const x = this.x(i), k = (W - 24) / 1280, p = PREFIX[l.theme], [boss, css] = LOOK[l.boss];
-      for (const key of ['sky', 'far', 'mid']) this.add.image(x - W / 2 + 12, TOP + 12, p + key).setOrigin(0).setScale(k).setCrop(0, 0, 1280, 640).setDepth(70);
-      this.add.image(x + 112, TOP + 206, boss).setOrigin(0.5, 1).setScale(0.27).setDepth(72);
-      text(x, TOP + 240, l.training ? `LEVEL ${i + 1}: TRAINING` : `LEVEL ${i + 1}`, 21, l.training ? '#a8ffd8' : '#ffe04d'); text(x, TOP + 278, l.name, 29, css); text(x, TOP + 320, l.about, 19, '#ffffff'); text(x, TOP + 354, 'Boss: ' + l.bossName, 20, '#a8ffd8');
+      const x = this.x(i), k = 0.29, p = PREFIX[l.theme], [boss, css] = LOOK[l.boss];
+      for (const key of ['sky', 'far', 'mid']) this.add.image(x - W / 2 + 12, TOP + 12, p + key).setOrigin(0).setScale(k).setCrop(0, 0, (W - 24) / k, 640).setDepth(70);
+      this.add.image(x + 74, TOP + 206, boss).setOrigin(0.5, 1).setScale(0.27).setDepth(72);
+      const fit = (q: Phaser.GameObjects.Text) => q.setScale(Math.min(1, (W - 22) / q.width));
+      text(x, TOP + 240, l.training ? `LEVEL ${i + 1}: TRAINING` : `LEVEL ${i + 1}`, 21, l.training ? '#a8ffd8' : '#ffe04d'); fit(text(x, TOP + 278, l.name, 29, css)); fit(text(x, TOP + 320, l.about, 19, '#ffffff')); fit(text(x, TOP + 354, 'Boss: ' + l.bossName, 20, '#a8ffd8'));
       const s = loadSave(l.id), md = s && medal(l, s.stars);
-      text(x, TOP + 420, s ? `Best time ${s.time.toFixed(1)}s     Stars ${s.stars}${md ? '\n' + md.name + ' medal' : ''}` : 'Not beaten yet!', 20, md ? md.css : '#ffb0c8');
+      text(x, TOP + 420, s ? `Best time ${s.time.toFixed(1)}s   Stars ${s.stars}${md ? '\n' + md.name + ' medal' : ''}` : 'Not beaten yet!', 20, md ? md.css : '#ffb0c8');
       this.add.zone(x, TOP + H / 2, W, H).setInteractive({ useHandCursor: true }).on('pointerup', () => { this.pick = i; this.go(l); });
     });
     text(640, 652, 'Tap a level, or use the arrow keys and Space', 22, '#ffffff');

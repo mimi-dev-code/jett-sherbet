@@ -44,7 +44,7 @@ export const fx = {
 const VOICE: Record<Who, { f: number; type: OscillatorType; vowel: number; vol: number; pace: number; wild: number }> = {
   glint: { f: 720, type: 'triangle', vowel: 2600, vol: 0.2, pace: 0.105, wild: 0.32 }, bitter: { f: 82, type: 'sawtooth', vowel: 520, vol: 0.14, pace: 0.19, wild: 0.07 },
   jett: { f: 330, type: 'sawtooth', vowel: 1500, vol: 0.07, pace: 0.105, wild: 0.2 }, luna: { f: 440, type: 'triangle', vowel: 1700, vol: 0.18, pace: 0.16, wild: 0.24 }, pip: { f: 300, type: 'square', vowel: 1100, vol: 0.05, pace: 0.13, wild: 0.07 }, bruno: { f: 150, type: 'sawtooth', vowel: 900, vol: 0.12, pace: 0.16, wild: 0.12 },
-  gingerdread: { f: 125, type: 'sawtooth', vowel: 1000, vol: 0.13, pace: 0.15, wild: 0.16 }, mallowmaw: { f: 98, type: 'sawtooth', vowel: 760, vol: 0.16, pace: 0.18, wild: 0.14 }, ramen: { f: 138, type: 'square', vowel: 860, vol: 0.08, pace: 0.14, wild: 0.18 },
+  gingerdread: { f: 125, type: 'sawtooth', vowel: 1000, vol: 0.13, pace: 0.15, wild: 0.16 }, mallowmaw: { f: 98, type: 'sawtooth', vowel: 760, vol: 0.16, pace: 0.18, wild: 0.14 }, ramen: { f: 138, type: 'square', vowel: 860, vol: 0.08, pace: 0.14, wild: 0.18 }, frostbite: { f: 262, type: 'triangle', vowel: 1500, vol: 0.2, pace: 0.16, wild: 0.2 },
 };
 /** One mumbled noise for each bit of a word. */
 export const syllables = (text: string): number => Math.max(1, (text.toLowerCase().match(/[aeiouy]+/g) ?? []).length);

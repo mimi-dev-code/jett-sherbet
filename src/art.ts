@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { volcanoArt } from './volcano';
 import { sakuraArt } from './sakura';
+import { frostArt, glass } from './frost';
 import { glintArt } from './glint';
 import type { Theme } from './level';
 import { moreHeroes } from './heroart';
@@ -199,22 +200,22 @@ function backgrounds(s: Phaser.Scene): void {
 const SPRINKLES = ['#7df3ff', '#ffe66b', '#ffffff', '#a98bff', '#8dffb0', '#ff5f8f'];
 /** A slab of layered cake with dripping icing. Drawn 12px taller than its solid part for the icing. */
 /** Picks a value for each kind of level. */
-const by = <V>(t: Theme, peaks: V, volcano: V, sakura: V): V => ({ peaks, volcano, sakura })[t];
+const by = <V>(t: Theme, peaks: V, volcano: V, sakura: V, frost: V): V => ({ peaks, volcano, sakura, frost })[t];
 /** What each level's scenery names start with. */
-export const PREFIX: Record<Theme, string> = { peaks: '', volcano: 'v-', sakura: 's-' };
-export function groundTex(s: Phaser.Scene, key: string, w: number, h: number, seed: number, theme: Theme = 'peaks', island = false): void {
+export const PREFIX: Record<Theme, string> = { peaks: '', volcano: 'v-', sakura: 's-', frost: 'f-' };
+export function groundTex(s: Phaser.Scene, key: string, w: number, h: number, seed: number, theme: Theme = 'peaks', island = false, ice = false): void {
   tex(s, key, w + 16, h + 12, 1, (c) => {
     const r = rng(seed);
     c.translate(8, 12);
     c.save(); c.beginPath(); c.roundRect(0, 0, w, island ? h : h + 40, island ? 34 : 16); c.clip();
-    c.fillStyle = lin(c, 0, 0, 0, h, ...by(theme, ['#8a4a3c', '#5f2b38', '#351534'], ['#5a2a3a', '#3a1830', '#1e0c22'], ['#6a5488', '#43356a', '#221a44'])); c.fillRect(0, 0, w, h);
+    c.fillStyle = lin(c, 0, 0, 0, h, ...by(theme, ['#8a4a3c', '#5f2b38', '#351534'], ['#5a2a3a', '#3a1830', '#1e0c22'], ['#6a5488', '#43356a', '#221a44'], ['#a9b8ea', '#6a78c4', '#343a86'])); c.fillRect(0, 0, w, h);
     for (let i = 0; i < w * h / 500; i++) circle(c, r() * w, r() * h, 1 + r() * 3, r() > 0.5 ? 'rgba(30,8,24,.28)' : 'rgba(255,190,150,.13)');
     for (let y = 74; y < h; y += 78) {
-      c.fillStyle = lin(c, 0, y, 0, y + 17, ...by(theme, ['#fff0e0', '#f3b9cf', '#b46a9d'], ['#ffe58a', '#ff9a2e', '#b8401c'], ['#b9a6e0', '#8874ba', '#55478c'])); c.beginPath(); c.moveTo(0, y);
+      c.fillStyle = lin(c, 0, y, 0, y + 17, ...by(theme, ['#fff0e0', '#f3b9cf', '#b46a9d'], ['#ffe58a', '#ff9a2e', '#b8401c'], ['#b9a6e0', '#8874ba', '#55478c'], ['#ffe6f2', '#f4a8cc', '#a86ab4'])); c.beginPath(); c.moveTo(0, y);
       for (let x = 0; x <= w; x += 10) c.lineTo(x, y + Math.sin(x * 0.05 + y) * 3);
       for (let x = w; x >= 0; x -= 10) c.lineTo(x, y + 14 + Math.sin(x * 0.07 + y) * 4); c.fill();
     }
-    for (let i = 0; i < w / 110; i++) gloss(c, 20 + r() * (w - 40), 54 + r() * Math.max(10, h - 60), 7 + r() * 9, ...([['#ffc0de', '#e84a94', '#7c1758'], ...by(theme, [['#b4fbff', '#36b3cf', '#1a4f86'], ['#fff0a8', '#f0a63a', '#9a4a24']], [['#b4fbff', '#36b3cf', '#1a4f86'], ['#fff0a8', '#f0a63a', '#9a4a24']], [['#ffffff', '#f4e6ee', '#a890b8'], ['#e6ffc8', '#8cc870', '#3c7a50']])][i % 3] as [string, string, string]));
+    for (let i = 0; i < w / 110; i++) gloss(c, 20 + r() * (w - 40), 54 + r() * Math.max(10, h - 60), 7 + r() * 9, ...([['#ffc0de', '#e84a94', '#7c1758'], ...by(theme, [['#b4fbff', '#36b3cf', '#1a4f86'], ['#fff0a8', '#f0a63a', '#9a4a24']], [['#b4fbff', '#36b3cf', '#1a4f86'], ['#fff0a8', '#f0a63a', '#9a4a24']], [['#ffffff', '#f4e6ee', '#a890b8'], ['#e6ffc8', '#8cc870', '#3c7a50']], [['#ffffff', '#b8e8ff', '#5a8ad8'], ['#fff0c8', '#f0b46a', '#9a5a3a']])][i % 3] as [string, string, string]));
     c.fillStyle = lin(c, 0, 0, w, 0, 'rgba(255,190,220,.28)', 'rgba(0,0,0,0)', 'rgba(20,0,40,.0)', 'rgba(20,0,40,.5)'); c.fillRect(0, 0, w, h);
     c.restore();
     const drip = () => {
@@ -224,18 +225,20 @@ export function groundTex(s: Phaser.Scene, key: string, w: number, h: number, se
       c.closePath();
     };
     c.save(); c.translate(0, 6); drip(); c.fillStyle = 'rgba(40,5,40,.4)'; c.fill(); c.restore();
-    drip(); c.fillStyle = lin(c, 0, -11, 0, 42, ...by(theme, ['#ffe3f4', '#ff93cf', '#e0489f'], ['#fff6c8', '#ffb83a', '#e06a1e'], ['#e2ffc4', '#7fcf86', '#2f7f6a'])); c.fill();
+    drip(); c.fillStyle = lin(c, 0, -11, 0, 42, ...by(theme, ['#ffe3f4', '#ff93cf', '#e0489f'], ['#fff6c8', '#ffb83a', '#e06a1e'], ['#e2ffc4', '#7fcf86', '#2f7f6a'], ['#ffffff', '#f0f9ff', '#a4cdf0'])); c.fill();
+    if (ice) glass(c, -7, -11, w + 14, 30, 10, seed);
     rr(c, 6, -8, w - 12, 4, 2, 'rgba(255,255,255,.85)');
-    for (let i = 0; i < w / 15; i++) { c.save(); c.translate(6 + r() * (w - 12), r() * 13); c.rotate(r() * 3); rr(c, -5, -1.7, 10, 3.4, 1.7, by(theme, SPRINKLES, ['#7a3a2a', '#ffffff', '#ffe9b0', '#a8503a', '#5a2222', '#fff6d8'], ['#ff9cc8', '#ffffff', '#ffc4dc', '#ff7ab4', '#ffe3ee', '#4fa56c'])[Math.floor(r() * 6)]); c.restore(); }
+    if (!ice) for (let i = 0; i < w / 15; i++) { c.save(); c.translate(6 + r() * (w - 12), r() * 13); c.rotate(r() * 3); rr(c, -5, -1.7, 10, 3.4, 1.7, by(theme, SPRINKLES, ['#7a3a2a', '#ffffff', '#ffe9b0', '#a8503a', '#5a2222', '#fff6d8'], ['#ff9cc8', '#ffffff', '#ffc4dc', '#ff7ab4', '#ffe3ee', '#4fa56c'], ['#ffffff', '#d4ecff', '#ffd0e4', '#ffffff', '#c4e4ff', '#ffe9b0'])[Math.floor(r() * 6)]); c.restore(); }
   });
 }
 export function waferTex(s: Phaser.Scene, key: string, w: number, theme: Theme = 'peaks'): void {
   tex(s, key, w + 12, 62, 1, (c) => {
     c.translate(6, 8);
-    rr(c, 0, 4, w, 30, 9, lin(c, 0, 4, 0, 34, ...by(theme, ['#ffd694', '#d98a4c', '#8d4640'], ['#a8604a', '#6a3034', '#351428'], ['#ff7f62', '#d2342f', '#741629'])));
+    if (theme === 'frost') { const q = rng(w); for (let x = 8; x < w - 8; x += 13 + q() * 12) poly(c, [x - 6, 22, x + 6, 22, x, 32 + q() * 18], lin(c, x - 6, 0, x + 6, 0, '#ffffff', '#8fdcff', '#4a90e0')); glass(c, -4, -6, w + 8, 34, 10, w); return; }
+    rr(c, 0, 4, w, 30, 9, lin(c, 0, 4, 0, 34, ...by(theme, ['#ffd694', '#d98a4c', '#8d4640'], ['#a8604a', '#6a3034', '#351428'], ['#ff7f62', '#d2342f', '#741629'], ['#fff', '#fff', '#fff'])));
     c.save(); c.beginPath(); c.roundRect(0, 4, w, 30, 9); c.clip(); c.strokeStyle = 'rgba(110,45,40,.5)'; c.lineWidth = 2;
     for (let x = -30; x < w + 30; x += 15) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 34, 36); c.moveTo(x + 34, 0); c.lineTo(x, 36); c.stroke(); } c.restore();
-    c.fillStyle = lin(c, 0, -6, 0, 30, ...by(theme, ['#f2ffff', '#8df0f2', '#38a9d2'], ['#ffffff', '#ffc4de', '#e0689a'], ['#fff6fa', '#ffb4d4', '#ee6aa8'])); c.beginPath(); c.moveTo(-4, 4); c.quadraticCurveTo(-4, -6, 8, -6); c.lineTo(w - 8, -6); c.quadraticCurveTo(w + 4, -6, w + 4, 4);
+    c.fillStyle = lin(c, 0, -6, 0, 30, ...by(theme, ['#f2ffff', '#8df0f2', '#38a9d2'], ['#ffffff', '#ffc4de', '#e0689a'], ['#fff6fa', '#ffb4d4', '#ee6aa8'], ['#fff', '#fff', '#fff'])); c.beginPath(); c.moveTo(-4, 4); c.quadraticCurveTo(-4, -6, 8, -6); c.lineTo(w - 8, -6); c.quadraticCurveTo(w + 4, -6, w + 4, 4);
     const r = rng(w + key.length * 7); let x = w + 4; while (x > -4) { const d = Math.min(15 + r() * 16, x + 4), l = 10 + r() * 24; c.lineTo(x, 8); c.bezierCurveTo(x, l, x - d, l, x - d, 8); x -= d; } c.closePath(); c.fill();
     rr(c, 5, -4, w - 10, 3, 1.5, '#fff');
   });
@@ -349,26 +352,28 @@ function props(s: Phaser.Scene): void {
     c.font = `900 38px ${FONT}`; c.lineWidth = 12; c.strokeStyle = '#2a0a4e'; c.strokeText('AND THE SHATTERED WORLDS', 450, 198); c.fillStyle = lin(c, 0, 180, 0, 216, '#ffe9a0', '#ff9a3d'); c.fillText('AND THE SHATTERED WORLDS', 450, 198);
   });
 }
-export function paintAll(s: Phaser.Scene): void { backgrounds(s); heroArt(s); moreHeroes(s); bossArt(s); props(s); volcanoArt(s); sakuraArt(s); glintArt(s); void TILE; }
+export function paintAll(s: Phaser.Scene): void { backgrounds(s); heroArt(s); moreHeroes(s); bossArt(s); props(s); volcanoArt(s); sakuraArt(s); frostArt(s); glintArt(s); void TILE; }
 
 /** The parallax sky: each layer slides at its own speed to give depth. */
 export class Backdrop {
   private layers: { a: Phaser.GameObjects.Image; b: Phaser.GameObjects.Image; k: number; y: () => number; lift: number }[] = [];
   private sky: Phaser.GameObjects.Image; private shade: Phaser.GameObjects.Image;
   constructor(s: Phaser.Scene, theme: Theme = 'peaks') {
-    const hot = theme === 'volcano', sakura = theme === 'sakura', p = PREFIX[theme];
+    const hot = theme === 'volcano', sakura = theme === 'sakura', frost = theme === 'frost', p = PREFIX[theme];
     this.sky = s.add.image(0, 0, p + 'sky').setScrollFactor(0).setDepth(-100);
     const add = (key: string, k: number, y: () => number, d: number, lift: number) => { const m = () => s.add.image(0, 0, key).setOrigin(0).setScrollFactor(0).setDepth(d).setTint(hot && key === 'front' ? 0xb05a3c : 0xffffff); this.layers.push({ a: m(), b: m(), k, y, lift }); };
     const top = () => view.top;
-    add(p + 'far', 0.12, top, -90, 0.06); add(p + 'mid', 0.28, top, -80, 0.12); add(p + 'near', 0.5, top, -70, 0.22); add(p + 'syrup', 1.05, () => view.top + 632, -5, 1); add(sakura ? 's-front' : 'front', 1.35, () => view.h - 130, 60, 1.35);
-    if (hot || sakura) add(p + 'cloud', 0.36, () => view.top - 420, -65, 0.36);
+    add(p + 'far', 0.12, top, -90, 0.06); add(p + 'mid', 0.28, top, -80, 0.12); add(p + 'near', 0.5, top, -70, 0.22); add(p + 'syrup', 1.05, () => view.top + 632, -5, 1); add(sakura || frost ? p + 'front' : 'front', 1.35, () => view.h - 130, 60, 1.35);
+    if (hot || sakura || frost) add(p + 'cloud', 0.36, () => view.top - 420, -65, 0.36);
     // petals tumble as they fall, turning their thin edge towards you
     if (sakura) for (let i = 0; i < 3; i++) {
       const spin = 2.2 + i * 0.7;
       s.add.particles(0, 0, 'petalbit' + i, { x: { min: 0, max: 2100 }, y: -20, lifespan: 12000, speedY: { min: 50, max: 110 }, speedX: { min: -120, max: -25 }, rotate: { start: i * 50, end: 420 + i * 130 }, alpha: { start: 1, end: 0.6 }, frequency: 340, advance: 9000,
         scaleY: { min: 0.42, max: 0.85 }, scaleX: { onEmit: () => 0.6, onUpdate: (p) => p.scaleY * Math.cos((p.life - p.lifeCurrent) * 0.001 * spin + p.velocityY) } }).setScrollFactor(0).setDepth(-3);
     }
-    if (!sakura) s.add.particles(0, 0, 'dot', { x: { min: 0, max: 1690 }, y: { min: 0, max: 960 }, lifespan: 6000, speedY: hot ? { min: -95, max: -25 } : { min: -22, max: 14 }, speedX: { min: -30, max: -6 }, scale: { start: 0.45, end: 0 }, alpha: { start: 0.75, end: 0 }, tint: hot ? [0xffb52e, 0xff7a3a, 0xfff0a8] : [0xffc2ea, 0x9ff6ff, 0xfff0a8], frequency: hot ? 60 : 110, blendMode: 'ADD' }).setScrollFactor(0).setDepth(-60);
+    // snow falls close by and far away
+    if (frost) for (const [k, z] of [[0.5, -62], [1, -3]] as const) s.add.particles(0, 0, 'snowball', { x: { min: 0, max: 2200 }, y: -20, lifespan: 11000, speedY: { min: 70 * k + 25, max: 150 * k + 30 }, speedX: { min: -130, max: -30 }, scale: { min: 0.05 * k, max: 0.16 * k + 0.02 }, alpha: { start: 0.95, end: 0.5 }, frequency: 60, advance: 9000 }).setScrollFactor(0).setDepth(z);
+    if (!sakura && !frost) s.add.particles(0, 0, 'dot', { x: { min: 0, max: 1690 }, y: { min: 0, max: 960 }, lifespan: 6000, speedY: hot ? { min: -95, max: -25 } : { min: -22, max: 14 }, speedX: { min: -30, max: -6 }, scale: { start: 0.45, end: 0 }, alpha: { start: 0.75, end: 0 }, tint: hot ? [0xffb52e, 0xff7a3a, 0xfff0a8] : [0xffc2ea, 0x9ff6ff, 0xfff0a8], frequency: hot ? 60 : 110, blendMode: 'ADD' }).setScrollFactor(0).setDepth(-60);
     this.shade = s.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(70);
     this.fit();
   }

@@ -2,12 +2,12 @@ import type Phaser from 'phaser';
 import type { Boss } from '../level';
 import type { HeroId } from '../heroes';
 
-/** Every movie, in story order. The three boss entrances happen in the real arena. */
-export const MOVIES = ['opening', 'peaks-in', 'gingerdread', 'peaks-out', 'volcano-in', 'mallowmaw', 'volcano-out', 'sakura-in', 'wake', 'ramen', 'finale'] as const;
-export const ENTRANCES: Record<Boss, { level: string; name: string }> = { gingerdread: { level: 'world1', name: 'Lord Gingerdread Arrives' }, mallowmaw: { level: 'volcano', name: 'King Mallowmaw Arrives' }, ramen: { level: 'sakura', name: 'Shogun Ramen Arrives' } };
+/** Every movie, in story order. The boss entrances happen in the real arena. */
+export const MOVIES = ['opening', 'peaks-in', 'gingerdread', 'peaks-out', 'volcano-in', 'mallowmaw', 'volcano-out', 'sakura-in', 'wake', 'ramen', 'finale', 'frost-in', 'frostbite', 'frost-out'] as const;
+export const ENTRANCES: Record<Boss, { level: string; name: string }> = { gingerdread: { level: 'world1', name: 'Lord Gingerdread Arrives' }, mallowmaw: { level: 'volcano', name: 'King Mallowmaw Arrives' }, ramen: { level: 'sakura', name: 'Shogun Ramen Arrives' }, frostbite: { level: 'frost', name: 'Queen Frostbite Arrives' } };
 /** The film before each level, and the one after its boss. */
-export const BEFORE: Record<string, string> = { world1: 'peaks-in', volcano: 'volcano-in', sakura: 'sakura-in' };
-export const AFTER: Record<string, string> = { world1: 'peaks-out', volcano: 'volcano-out', sakura: 'finale' };
+export const BEFORE: Record<string, string> = { world1: 'peaks-in', volcano: 'volcano-in', sakura: 'sakura-in', frost: 'frost-in' };
+export const AFTER: Record<string, string> = { world1: 'peaks-out', volcano: 'volcano-out', sakura: 'finale', frost: 'frost-out' };
 
 const KEY = 'jett-films';
 let list: string[] | null = null;

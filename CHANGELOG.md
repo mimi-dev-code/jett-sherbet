@@ -1,5 +1,16 @@
 # What's new
 
+## v2.1.0: The Frozen Sundae
+- **Level 4: The Frozen Sundae**, a snowy world of ice cream mountains, with a climb to the summit and a slide back down
+- **Slippery ice**: shiny blue ice makes you slide, and snow is safe
+- **Falling icicles** that shake before they drop
+- **Hot Cocoa** power-up: no slipping for 14 seconds
+- **New enemies**: Scoop Troopers, who stamp their feet and then charge, and flying Snowflakes
+- **Mini-boss**: the Abominable Snow Cone, who throws snowballs, stomps the ground and takes three hits to beat
+- **New boss**: Queen Frostbite, an ice skating queen with four new attacks and her own boss entrance
+- **Two new films**, new lines for every hero and Glint, and three more hidden clues
+- Two new tunes
+
 ## v2.0.0: The Animated Adventure
 - **Eight animated films** replace the old comics, with moving cameras, acting, music and mumbling voices, all made with code
 - **Glint**, a tiny piece of the Shattered Star, flies beside you in every level and chats as you play

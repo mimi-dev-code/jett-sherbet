@@ -4,7 +4,7 @@ import { Jumper, stepVx } from '../src/movement';
 import * as L from '../src/level';
 import { medal } from '../src/save';
 
-const under = (l: L.Level, x: number, y: number) => l.ground.some((g) => g.y === y && x >= g.x && x <= g.x + g.w);
+const under = (l: L.Level, x: number, y: number) => [...l.ground, ...l.platforms].some((g) => g.y === y && x >= g.x && x <= g.x + g.w);
 
 describe.each(L.LEVELS)('level $name', (l) => {
   it('can be finished, and every platform can be reached', () => {
@@ -59,12 +59,12 @@ it('gives every level its own boss, look and story', () => {
   for (const k of ['id', 'name', 'boss', 'theme', 'piece'] as const) expect(new Set(L.LEVELS.map((l) => l[k])).size).toBe(L.LEVELS.length);
 });
 it('starts with two training levels, then a much longer one with five petals', () => {
-  expect(L.LEVELS.map((l) => l.training)).toEqual([true, true, false]);
+  expect(L.LEVELS.map((l) => l.training)).toEqual([true, true, false, false]);
   expect(L.LEVELS[2].petals).toHaveLength(5);
   expect(L.LEVELS[2].len).toBeGreaterThan(L.LEVELS[0].len * 2);
 });
-it('gives you five hearts in Sakura Valley, and never fewer for a boss', () => {
-  expect(L.LEVELS.map((l) => [l.lives, l.bossLives])).toEqual([[3, 4], [3, 4], [5, 5]]);
+it('gives you five hearts in the big levels, and never fewer for a boss', () => {
+  expect(L.LEVELS.map((l) => [l.lives, l.bossLives])).toEqual([[3, 4], [3, 4], [5, 5], [5, 5]]);
 });
 it('gives medals for collecting stars', () => {
   const l = L.LEVELS[1], n = L.stars(l).length;
@@ -103,4 +103,28 @@ describe('movement', () => {
 it('keeps the hero balanced: fragile, and slower after the special', () => {
   expect(HERO.hearts).toBeLessThanOrEqual(3);
   expect(MOVE.flatSpeed).toBeLessThan(MOVE.speed * 0.7);
+});
+
+describe('The Frozen Sundae', () => {
+  const l = L.levelById('frost');
+  it('has slippery ice, but always a snowy place to rest at a checkpoint near the boss and the Snow Cone', () => {
+    expect(l.ground.some((g) => g.ice)).toBe(true); expect(l.platforms.every((p) => p.ice)).toBe(true);
+    expect(L.onIce(l, 50, 12)).toBe(true); expect(L.onIce(l, 10, 12)).toBe(false); expect(L.onIce(l, 120, 4)).toBe(true);
+    for (const x of [l.arena + 5, l.mini!.l + 1, l.mini!.x]) expect(l.ground.some((g) => g.ice && x > g.x && x < g.x + g.w && g.y === (x > 200 ? 12 : l.mini!.y))).toBe(false);
+  });
+  it('slides on ice: slower to start, and much slower to stop', () => {
+    const stop = (grip: number) => { let v = MOVE.speed as number, x = 0; while (v > 0) { v = stepVx(v, 0, MOVE.speed, true, 1 / 60, grip); x += v / 60; } return x / TILE; };
+    expect(stop(1)).toBeLessThan(0.6); expect(stop(MOVE.iceGrip)).toBeGreaterThan(1.5); expect(stop(MOVE.iceGrip)).toBeLessThan(4);
+    expect(stepVx(0, 1, MOVE.speed, false, 1 / 60, MOVE.iceGrip)).toBe(stepVx(0, 1, MOVE.speed, false, 1 / 60));
+  });
+  it('hangs every icicle from something, with room to run underneath before it lands', () => {
+    for (const q of l.icicles!) {
+      const top = q.y - 1.05, plat = l.platforms.some((p) => q.x > p.x && q.x < p.x + p.w && top > p.y && top < p.y + 0.7), arch = l.decor.some((d) => d.kind === 'arch' && Math.abs(d.x - q.x) < 2 && d.y - top > 4 && d.y - top < 5.2);
+      expect(plat || arch, `icicle ${q.x},${q.y}`).toBe(true); expect(L.landing(l, q.x, q.y) - q.y, `icicle ${q.x}`).toBeGreaterThan(1.6);
+      for (const c of l.checkpoints) expect(Math.abs(c.x - q.x) > 1.6 || Math.abs(c.y - q.y) > 9, `icicle ${q.x} over checkpoint ${c.x}`).toBe(true);
+    }
+  });
+  it('keeps the Snow Cone on flat ground, with a checkpoint outside his reach', () => {
+    const m = l.mini!, g = l.ground.find((q) => m.x > q.x && m.x < q.x + q.w && q.y === m.y)!; expect(g.x).toBeLessThanOrEqual(m.l); expect(g.x + g.w).toBeGreaterThanOrEqual(m.r); expect(l.checkpoints.some((c) => c.x >= m.l && m.x - c.x > 13 && c.y === m.y)).toBe(true);
+  });
 });

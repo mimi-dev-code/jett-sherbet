@@ -258,3 +258,35 @@ export function chop(c: C): void { poly(c, [-9, 130, 9, 130, 7, -170, 0, -262, -
 /** A large piece of the Shattered Star. */
 export function shard(c: C, x: number, y: number, s: number, r = 0, t = 0): void { glow(c, x, y, 95 * s, '255,220,120', 0.7); at(c, x, y, s, r + sin(t, 1.4, 0.08), () => { poly(c, [0, -62, 27, 6, 9, 50, -22, 34, -28, 4], lin(c, -28, -60, 28, 50, '#fffbe0', '#ffd94f', '#ff9a2a', '#d8641e')); poly(c, [0, -62, 27, 6, 0, 8], 'rgba(200,80,20,.28)'); poly(c, [0, -62, -28, 4, 0, 8], 'rgba(255,255,255,.42)'); c.strokeStyle = 'rgba(255,255,240,.95)'; c.lineWidth = 3; c.beginPath(); for (const [a, b] of [[0, -62], [27, 6], [9, 50], [-22, 34], [-28, 4]]) c.lineTo(a, b); c.closePath(); c.stroke(); }); }
 void E; void lerp; void seg;
+
+/* ---------------------------------------------------------------- Queen Frostbite */
+/** Standing on x, y. About 360 tall at size 1. helmet is her crown: 1 is on, 0 is off. heat melts the frost off her. */
+export function frostbite(c: C, x: number, y: number, s: number, p: BossPose): void {
+  const { t } = p, m: Mood = { ...p, lid: Math.max(p.lid ?? 0, blink(t, 11)) }, sq = p.sq ?? 1 + sin(t, 2.1, 0.01), warm = p.heat ?? 0, H = p.hands ?? [[-84, -128], [96, -150]], low = p.sit ? 44 : 0;
+  at(c, x, y, [((p.face ?? 1) * s) / Math.sqrt(sq), s * sq], p.lean ?? 0, () => {
+    // her cape, edged with snow
+    c.beginPath(); c.moveTo(-34, -196 + low); c.bezierCurveTo(-112, -140, -132 + sin(t, 1.6, 8), -60, -146 + sin(t, 1.6, 12), 0); c.quadraticCurveTo(0, 22, 146 + sin(t, 1.9, 10), 0); c.bezierCurveTo(130, -60, 112, -140, 34, -196 + low); c.closePath(); c.fillStyle = lin(c, 0, -200, 0, 10, '#6a5ae0', '#3c2f9c', '#1d1658'); c.fill(); for (let i = 0; i <= 14; i++) dot(c, -146 + i * 20.8, 2 + Math.sin(i * 1.9) * 5, 13, i % 2 ? '#ffffff' : '#dcefff');
+    // a gown of swirled soft ice cream
+    const n = 6; for (let i = 0; i < n; i++) { const k = i / n, r = 112 - k * 84, gy = -14 - i * (25 - low * 0.12), col = i % 2 ? ['#ffffff', '#cfeaff', '#7fa8e8'] : ['#d4f4ff', '#8fd2fb', '#4a7cd4']; oval(c, sin(t * 2 + i, 1, 1.4), gy + 5, r, 23, -0.05, 'rgba(40,40,120,.35)'); oval(c, sin(t * 2 + i, 1, 1.4), gy, r, 23, -0.05, lin(c, -r, 0, r, 0, ...col)); line(c, 3.5, 'rgba(255,255,255,.75)', -r * 0.82, gy - 6, -r * 0.3, gy - 19, r * 0.3, gy - 17); }
+    for (let i = 0; i < 11; i++) dot(c, -76 + i * 15.2, -26 - ((i * 37) % 70) * (1 - Math.abs(i - 5) / 8), 3.4, ['#ff9cc8', '#ffe27a', '#ffffff'][i % 3]);
+    c.save(); c.translate(0, low);
+    limb(c, -26, -184, H[0][0], H[0][1], 24, '#8fc8f8', '#3a58b8', 0.16); dot(c, H[0][0], H[0][1], 13, '#5a4ad0');
+    box(c, -29, -202, 58, 56, 20, lin(c, -29, 0, 29, 0, '#bfeaff', '#6fa8f0', '#3a52b8')); for (let i = 0; i < 3; i++) dot(c, 0, -190 + i * 15, 4, '#ffe27a');
+    // a fluffy collar
+    for (let i = 0; i < 9; i++) dot(c, -44 + i * 11, -198 + Math.sin((i / 8) * Math.PI) * 12, 14, i % 2 ? '#ffffff' : '#e0f2ff');
+    // head: whipped hair, piled up in a swirl
+    at(c, 0, -250, 1, (p.lift ?? 0) + sin(t, 1.5, 0.014), () => {
+      const hair = ['#ffffff', '#d8f0ff', '#8fb8f4']; for (const d of [-1, 1]) for (let i = 0; i < 4; i++) dot(c, d * (52 - i * 2), 4 + i * 17 + sin(t * 2 + i, 1, 2), 21 - i * 3.4, rad(c, d * (52 - i * 2) - 6, -4 + i * 17, 30, ...hair)); for (let i = 0; i < 4; i++) oval(c, sin(i * 2, 1, 5), -44 - i * 19, 50 - i * 12, 18, -0.12, lin(c, -50, 0, 50, 0, ...hair));
+      const skin = warm > 0.5 ? ['#fff4ee', '#ffdcd4', '#d8a0b8'] : ['#f2fbff', '#c8e6fb', '#7f9fdc']; dot(c, 0, 0, 53, '#5a6ab8'); dot(c, 0, -1, 51, rad(c, -15, -20, 90, ...skin)); for (const d of [-1, 1]) fog(c, d * 32, 20, 16, 11, '255,130,170', 0.5 + warm * 0.35);
+      c.fillStyle = lin(c, 0, -56, 0, -18, ...hair); c.beginPath(); c.moveTo(-54, -4); c.bezierCurveTo(-54, -64, 54, -64, 54, -4); c.quadraticCurveTo(40, -36, 8, -34); c.quadraticCurveTo(-30, -34, -54, -4); c.fill();
+      for (const d of [-1, 1]) eye(c, d * 20, 2, 12.5, 15.5, -d, ['#7ae0ff', '#2a3ab0'], skin[1], m, '#2a2470'); brows(c, -20, 20, -21, 14, 6, '#4a5ab8', m); poly(c, [-3, 14, 3, 14, 0, 19], '#8fa8e0'); mouth(c, 0, 29, 13, m, '#4a2a80');
+      if ((m.smile ?? 0) < 0.3 || (p.cry ?? 0)) { const cry = p.cry ?? 0; if (cry) for (const d of [-1, 1]) { const k = (t * 0.45 + (d > 0 ? 0.5 : 0)) % 1; alpha(c, cry * Math.sin(k * Math.PI), () => tear(c, d * 24, 16 + k * 40, 4.5)); } }
+      if ((p.helmet ?? 1) > 0) at(c, 0, -52, 1, 0, () => crown(c, p.piece ?? 0, t));
+    });
+    // her sceptre: an ice lolly topped with a snowflake
+    if (p.cane !== false) at(c, H[1][0], H[1][1], 1, 0.06 + (p.arms === false ? 0.2 : 0), () => sceptre(c, t));
+    limb(c, 26, -184, H[1][0], H[1][1], 24, '#a8dcff', '#3a58b8', -0.16); dot(c, H[1][0], H[1][1], 13.5, '#6a5ae0'); c.restore();
+  });
+}
+export function crown(c: C, piece: number, t: number): void { poly(c, [-44, 14, -52, -26, -32, -8, -24, -52, -9, -14, 0, -78, 9, -14, 24, -52, 32, -8, 52, -26, 44, 14, 0, 24], lin(c, -46, -60, 46, 20, '#ffffff', '#9fe4ff', '#4a78e0')); line(c, 4, 'rgba(255,255,255,.85)', -42, 8, 0, 18, 42, 8); if (piece) shard(c, 0, -10, 0.34 * piece, 0, t); }
+export function sceptre(c: C, t: number): void { line(c, 10, '#7a4a3a', 0, 140, 0, -60); line(c, 5, '#f0c08a', -1, 140, -1, -60); glow(c, 0, -96, 74 + sin(t, 3, 6), '150,225,255', 0.7); at(c, 0, -96, 1, t * 0.5, () => { for (const [w, col] of [[11, '#4a86e0'], [5, '#ffffff']] as [number, string][]) for (let i = 0; i < 6; i++) at(c, 0, 0, 1, (i / 6) * TAU, () => { line(c, w, col, 0, 0, 0, -40); line(c, w * 0.8, col, -11, -34, 0, -23, 11, -34); }); }); }

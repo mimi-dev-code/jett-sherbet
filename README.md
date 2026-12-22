@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-2.0.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.1.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,11 +18,22 @@
 
 </div>
 
-## 🆕 What's new in v2.0: the animated adventure
+## 🆕 What's new in v2.1: The Frozen Sundae
 
-- 🎬 **Eight animated films** tell one big story, starring whichever hero you picked
+- 🍨 **Level 4: The Frozen Sundae**, with ice cream mountains, slippery ice and falling icicles
+- 👑 A new boss: **Queen Frostbite**, who turns her arena into an ice rink
+- 🍧 A mini-boss: the **Abominable Snow Cone**. Three hits and he's slush!
+- 🪖 **Scoop Troopers** and flying **Snowflakes**
+- ☕ **Hot Cocoa** stops you slipping
+- 🎬 **Two new films**, and three more hidden clues
+
+<div align="center"><img src="docs/screenshots/frozen.jpg" alt="Jett in The Frozen Sundae, under the northern lights" width="85%"></div>
+
+### Also new in v2.0: the animated adventure
+
+- 🎬 **Animated films** tell one big story, starring whichever hero you picked
 - ⭐ **Meet Glint**, a tiny, funny piece of the Shattered Star. She flies beside you, points at secrets and hides when it gets scary
-- 💥 **BOOM! Boss entrances** in the real arena, different for all three bosses
+- 💥 **BOOM! Boss entrances** in the real arena, different for every boss
 - 🍿 **A Movies page** on the title screen, to watch everything you've unlocked again
 - 👀 **Three hidden clues in every level.** Somebody is watching you. Can you spot him?
 - 🔁 Lose to a boss and you go **straight back into the fight**
@@ -73,7 +84,7 @@ has their own things to say, so try them all!
 
 **Aim assist:** a spinning ring shows who a wand is locked on to, and the balls curve towards them.
 
-**Hearts:** everyone has 3, and gets **4 for the boss fight**. In Sakura Valley you have **5** all the way through.
+**Hearts:** everyone has 3, and gets **4 for the boss fight**. In Sakura Valley and The Frozen Sundae you have **5** all the way through.
 
 <div align="center"><img src="docs/screenshots/wand.jpg" alt="Luna Floss firing homing sugar balls" width="85%"></div>
 
@@ -94,7 +105,7 @@ every hero, and everyone goes flat for a moment afterwards.
 
 ## 🍬 World 1: Candy World
 
-<div align="center"><img src="docs/screenshots/levels.jpg" alt="Choose a level: The Sugar Peaks, The Cocoa Volcano or Sakura Valley" width="100%"></div>
+<div align="center"><img src="docs/screenshots/levels.jpg" alt="Choose a level: The Sugar Peaks, The Cocoa Volcano, Sakura Valley or The Frozen Sundae" width="100%"></div>
 
 ### Level 1 (Training): The Sugar Peaks
 
@@ -134,12 +145,29 @@ sneak through the bamboo grove to the ramen festival.
 
 <div align="center"><img src="docs/screenshots/sakura.jpg" alt="Jett finding a petal in a cherry blossom tree, with Mount Fuji behind" width="85%"></div>
 
+### Level 4: The Frozen Sundae
+
+Cross the slushy lake, climb the ice cream mountain, then slide all the way back down to the palace.
+
+- 🧊 **Slippery ice**: if it's shiny and blue, you'll slide! Snow is safe
+- 🔻 **Icicles**: they shake before they fall, so run through or wait
+- 🪖 **Scoop Troopers**: angry ice cream scoops in a cone. When they shake, they're about to charge
+- ❄️ **Snowflakes**: pretty, pointy and in the way
+- ☕ **Hot Cocoa**: warm feet, no slipping
+- ❤️ **Five hearts**, all the way through
+
+**Mini-boss: the Abominable Snow Cone.** He lobs snowballs, then jumps and stomps, sending ice rolling both ways. Jump
+over it, then hit him while he's tired. He only takes **three hits**, but he gets angrier after each one.
+
+<div align="center"><img src="docs/screenshots/snowcone.jpg" alt="Bruno facing the Abominable Snow Cone at the top of the mountain" width="85%"></div>
+
 ### Power-ups and medals
 
 | | |
 |---|---|
 | 🫧 **Bubble Shield** | Blocks one hit |
 | 🧲 **Star Magnet** | Pulls stars towards you for 12 seconds |
+| ☕ **Hot Cocoa** | Stops you slipping on ice for 14 seconds |
 | 🥉🥈🥇 **Medals** | Collect 35%, 65% or 90% of the stars in a level |
 
 ## 🍪 Boss 1: Lord Gingerdread
@@ -211,6 +239,29 @@ ninjas. Hearts burst out of him three times during the fight, so grab them!
 
 </details>
 
+## ❄️ Boss 4: Queen Frostbite
+
+> *If nothing ever melts, nobody ever leaves.*
+
+An ice cream queen with a swirly frozen gown, a snowflake sceptre and a very cold heart. She's the toughest boss yet.
+
+<div align="center"><img src="docs/screenshots/frostbite.jpg" alt="Queen Frostbite leaping across her frozen arena" width="85%"></div>
+
+<details>
+<summary><b>🤫 Stuck? Open this for her secrets</b></summary>
+
+| Attack | The warning | What to do |
+|---|---|---|
+| **Ice Show** | The whole floor freezes | When she crouches low, jump over her. When she stretches up, stay on the floor and she'll leap over you. She ends up **dizzy** |
+| **Boomerang Snowflake** | She raises her sceptre | Jump it on the way out, and stay low when it comes back |
+| **Crystal Garden** | Glowing circles under your feet | Keep moving |
+| **Blizzard** | The wind blows | Run against it and jump the low snowballs. Afterwards she's **out of breath** |
+
+When she's dizzy or out of breath, your hits do **double damage**. At half health she gets furious and calls two Scoop
+Troopers. Hearts burst out of her three times during the fight.
+
+</details>
+
 ## 🎮 Controls
 
 | Action | Keyboard | Touchscreen |
@@ -263,7 +314,7 @@ npm run dev
 ```
 
 Open the link it shows you. Add `?play&boss` to the end to jump straight to Lord Gingerdread, or
-`?play&boss&level=2` for King Mallowmaw. Use `level=3` for Shogun Ramen.
+`?play&boss&level=2` for King Mallowmaw. Use `level=3` for Shogun Ramen, or `level=4` for Queen Frostbite.
 Add `&nofilm` to skip the films while you're testing.
 
 ## 🗺️ The quest so far
@@ -272,6 +323,7 @@ Add `&nofilm` to skip the films while you're testing.
 - [x] World 1: Candy World
 - [x] Lord Gingerdread boss fight
 - [x] An animated story, with Glint, boss entrances and a Movies page
+- [x] Level 4: The Frozen Sundae, the Abominable Snow Cone and Queen Frostbite
 - [x] Level 3: Sakura Valley, and Shogun Ramen
 - [x] Level 2: The Cocoa Volcano, and King Mallowmaw
 - [x] Power-ups, medals and level select
@@ -294,7 +346,9 @@ the music and sound effects are made live while you play.
 | `src/level.ts` | The level maps |
 | `src/art.ts` | Paints all the pictures |
 | `src/rigs.ts` | Makes Jett and Gingerdread move |
-| `src/boss.ts`, `src/mallowmaw.ts`, `src/ramen.ts` | The bosses' brains |
+| `src/boss.ts`, `src/mallowmaw.ts`, `src/ramen.ts`, `src/frostbite.ts` | The bosses' brains |
+| `src/snowcone.ts` | The Abominable Snow Cone |
+| `src/frost.ts` | Paints The Frozen Sundae |
 | `src/volcano.ts` | Paints the Cocoa Volcano |
 | `src/film/films.ts` | Directs every film, shot by shot (story spoilers!) |
 | `src/film/cast.ts`, `src/film/sets.ts` | Paint the film characters and places |

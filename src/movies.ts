@@ -11,7 +11,7 @@ import { savedHero } from './select';
 import { view } from './view';
 import * as audio from './audio';
 
-const W = 286, H = 176, GAP = 16, TOP = 108, COLS = 4, PIC = { w: 270, h: 117 };
+const W = 232, H = 172, GAP = 16, TOP = 112, COLS = 5, PIC = { w: 218, h: 94 };
 const isBoss = (id: string): id is Boss => id in ENTRANCES;
 export const movieName = (id: string): string => (isBoss(id) ? ENTRANCES[id].name : filmById(id)!.name);
 /** Plays any movie, then comes back to the Movies page. */
@@ -36,8 +36,8 @@ export class MoviesScene extends Phaser.Scene {
     back.on('pointerup', home);
     MOVIES.forEach((id, i) => {
       const { x, y } = this.at(i), open = seen(id);
-      if (open) this.add.image(x, y - 21, this.still(id)).setDisplaySize(PIC.w, PIC.h).setDepth(72); else text(x, y - 22, '?', 70, '#8a62b8');
-      const t = text(x, y + 62, open ? movieName(id) : 'Locked', 19, open ? '#ffffff' : '#b49ad0'); t.setScale(Math.min(1, (W - 20) / t.width));
+      if (open) this.add.image(x, y - 24, this.still(id)).setDisplaySize(PIC.w, PIC.h).setDepth(72); else text(x, y - 22, '?', 70, '#8a62b8');
+      const t = text(x, y + 56, open ? movieName(id) : 'Locked', 19, open ? '#ffffff' : '#b49ad0'); t.setScale(Math.min(1, (W - 20) / t.width));
       this.add.zone(x, y, W, H).setInteractive({ useHandCursor: open }).on('pointerup', () => { this.pick = i; this.play(); });
     });
     const kb = this.input.keyboard!, move = (d: number) => () => { this.pick = (this.pick + d + MOVIES.length) % MOVIES.length; audio.sfx.star(); };

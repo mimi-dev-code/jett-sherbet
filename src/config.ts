@@ -16,6 +16,8 @@ export const MOVE = {
   groundDecel: 4200,
   airAccel: 2400,
   airDecel: 900,
+  /** How much your feet hold on to ice. 1 is normal ground. */
+  iceGrip: 0.17,
   gravity: 2000,
   jump: 860,
   doubleJump: 760,

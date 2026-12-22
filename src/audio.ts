@@ -9,7 +9,7 @@ let muted = false;
 let timer = 0;
 let step = 0;
 let nextAt = 0;
-export type Tune = 'menu' | 'peaks' | 'gingerdread' | 'volcano' | 'mallowmaw' | 'sakura' | 'ramen';
+export type Tune = 'menu' | 'peaks' | 'gingerdread' | 'volcano' | 'mallowmaw' | 'sakura' | 'ramen' | 'frost' | 'frostbite';
 let tune: Tune = 'menu';
 
 export function unlock(): void {
@@ -124,6 +124,12 @@ const SONGS: Record<Tune, Song> = {
   // koto-like plucks on an old Japanese scale
   sakura: { step: 0.18, root: 220, chords: [[0, 2, 7, 12], [-4, 0, 3, 8], [-5, 2, 7, 8], [0, 3, 7, 12]], voice: 'triangle', vol: 0.15, bassVoice: 'triangle', bass: [0, 8, 14], arp: [2, 3, 6, 10, 11, 14], kick: [0, 8, 11], snare: [12], hat: 4,
     lead: ['12 . 14 . 15 . . . 14 12 . 8 7 . . .', '8 . 12 . 14 . 15 . 19 . . . 15 14 . .', '20 . 19 . 15 . 14 . 15 . 14 12 8 . . .', '7 . 8 . 12 . 14 . 12 . . . . . . .'] },
+  // sleigh bells and a twinkly music box
+  frost: { step: 0.16, root: 293.7, chords: [[0, 4, 7, 12], [-3, 0, 4, 9], [-7, -3, 0, 5], [-5, -1, 2, 7]], voice: 'sine', vol: 0.16, bassVoice: 'triangle', bass: [0, 6, 8, 14], arp: [0, 2, 4, 6, 8, 10, 12, 14], kick: [0, 8], snare: [4, 12], hat: 2,
+    lead: ['12 . 16 . 19 . 16 . 24 . 23 . 19 . . .', '21 . 19 . 16 . 12 . 16 . . . 14 . 12 .', '17 . 21 . 24 . 21 . 28 . 26 . 24 . . .', '23 . 19 . 23 . 26 . 19 . . . 14 . 11 .'] },
+  // a wild, icy waltz that keeps spinning faster
+  frostbite: { step: 0.122, root: 185, chords: [[0, 3, 7, 12], [-4, 0, 3, 8], [-2, 2, 5, 10], [-5, -1, 2, 7]], voice: 'triangle', vol: 0.13, bassVoice: 'sawtooth', bass: [0, 3, 6, 9, 12], arp: [1, 2, 4, 5, 7, 8, 10, 11, 13, 14], kick: [0, 3, 6, 9, 12], snare: [4, 10], hat: 1,
+    lead: ['12 . . 19 . . 24 . 23 24 . 19 15 . 12 .', '20 . . 24 . . 27 . 26 24 . 20 15 . 12 .', '22 . . 26 . . 29 . 27 26 . 22 17 . 14 .', '23 . 26 . 31 . 29 26 23 . 19 . 17 14 11 .'] },
   // big taiko drums and a fast, sneaky melody
   ramen: { step: 0.118, root: 164.8, chords: [[0, 2, 7, 12], [0, 3, 8, 12], [-4, 0, 3, 8], [-5, 2, 7, 8]], voice: 'sawtooth', vol: 0.06, bassVoice: 'square', bass: [0, 3, 6, 8, 11, 14], arp: [4, 7, 12, 15], kick: [0, 2, 3, 6, 8, 10, 11], snare: [4, 12, 14], hat: 2,
     lead: ['12 . 12 14 15 . 14 . 12 . 8 . 7 . . .', '12 . 12 14 15 . 19 . 20 . 19 . 15 . . .', '24 . 20 . 19 . 20 19 15 . 14 . 15 . 12 .', '19 . 20 . 19 15 14 . 12 . 14 . 8 7 . .'] },
