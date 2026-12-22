@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { moreHeroes } from './heroart';
+import { view } from './view';
 import { FONT, TILE, VIEW_H, VIEW_W } from './config';
 
 /** Every picture in the game is painted here with code: no image files. */
@@ -179,9 +180,9 @@ function backgrounds(s: Phaser.Scene): void {
       else { circle(c, -40, 270, 92, '#2a0d4c'); circle(c, 48, 280, 70, '#3a1364'); }
     });
   });
-  tex(s, 'syrup', LW, 130, 1, (c) => {
-    c.fillStyle = lin(c, 0, 8, 0, 130, '#ff9be0', '#ff3fa4', '#a3127e');
-    c.beginPath(); c.moveTo(0, 130); for (let x = 0; x <= LW; x += 8) c.lineTo(x, 16 + Math.sin((x / LW) * TAU * 14) * 7); c.lineTo(LW, 130); c.fill();
+  tex(s, 'syrup', LW, 270, 1, (c) => {
+    c.fillStyle = lin(c, 0, 8, 0, 270, '#ff9be0', '#ff3fa4', '#c21c88', '#a3127e');
+    c.beginPath(); c.moveTo(0, 270); for (let x = 0; x <= LW; x += 8) c.lineTo(x, 16 + Math.sin((x / LW) * TAU * 14) * 7); c.lineTo(LW, 270); c.fill();
     c.strokeStyle = 'rgba(255,240,255,.85)'; c.lineWidth = 3; c.beginPath(); for (let x = 0; x <= LW; x += 8) c.lineTo(x, 18 + Math.sin((x / LW) * TAU * 14) * 7); c.stroke();
     const r = rng(3); for (let i = 0; i < 70; i++) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.5; c.beginPath(); c.arc(10 + r() * (LW - 20), 36 + r() * 80, 2 + r() * 6, 0, TAU); c.stroke(); }
   });
@@ -341,13 +342,22 @@ export function paintAll(s: Phaser.Scene): void { backgrounds(s); heroArt(s); mo
 
 /** The parallax sky: each layer slides at its own speed to give depth. */
 export class Backdrop {
-  private layers: { a: Phaser.GameObjects.Image; b: Phaser.GameObjects.Image; k: number }[] = [];
+  private layers: { a: Phaser.GameObjects.Image; b: Phaser.GameObjects.Image; k: number; y: () => number }[] = [];
+  private sky: Phaser.GameObjects.Image; private shade: Phaser.GameObjects.Image;
   constructor(s: Phaser.Scene) {
-    s.add.image(0, 0, 'sky').setOrigin(0).setScrollFactor(0).setDepth(-100);
-    const add = (key: string, k: number, y: number, d: number) => { const m = () => s.add.image(0, y, key).setOrigin(0).setScrollFactor(0).setDepth(d); this.layers.push({ a: m(), b: m(), k }); };
-    add('far', 0.12, 0, -90); add('mid', 0.28, 0, -80); add('near', 0.5, 0, -70); add('syrup', 1.05, 632, -5); add('front', 1.35, 590, 60);
-    s.add.particles(0, 0, 'dot', { x: { min: 0, max: VIEW_W }, y: { min: 0, max: VIEW_H }, lifespan: 6000, speedY: { min: -22, max: 14 }, speedX: { min: -30, max: -6 }, scale: { start: 0.45, end: 0 }, alpha: { start: 0.75, end: 0 }, tint: [0xffc2ea, 0x9ff6ff, 0xfff0a8], frequency: 110, blendMode: 'ADD' }).setScrollFactor(0).setDepth(-60);
-    s.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(70);
+    this.sky = s.add.image(0, 0, 'sky').setScrollFactor(0).setDepth(-100);
+    const add = (key: string, k: number, y: () => number, d: number) => { const m = () => s.add.image(0, 0, key).setOrigin(0).setScrollFactor(0).setDepth(d); this.layers.push({ a: m(), b: m(), k, y }); };
+    const top = () => view.top;
+    add('far', 0.12, top, -90); add('mid', 0.28, top, -80); add('near', 0.5, top, -70); add('syrup', 1.05, () => view.top + 632, -5); add('front', 1.35, () => view.h - 130, 60);
+    s.add.particles(0, 0, 'dot', { x: { min: 0, max: 1690 }, y: { min: 0, max: 960 }, lifespan: 6000, speedY: { min: -22, max: 14 }, speedX: { min: -30, max: -6 }, scale: { start: 0.45, end: 0 }, alpha: { start: 0.75, end: 0 }, tint: [0xffc2ea, 0x9ff6ff, 0xfff0a8], frequency: 110, blendMode: 'ADD' }).setScrollFactor(0).setDepth(-60);
+    this.shade = s.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(70);
+    this.fit();
+  }
+  /** Stretches the scenery to cover whatever shape the screen is. */
+  fit(): void {
+    this.sky.setPosition(view.w / 2, view.h / 2).setScale(Math.max(view.w / VIEW_W, view.h / VIEW_H));
+    this.shade.setDisplaySize(view.w, view.h);
+    for (const l of this.layers) l.a.y = l.b.y = l.y();
   }
   update(scroll: number, time: number): void {
     this.layers.forEach((l, i) => { const x = -((((scroll * l.k + (i === 3 ? time * 40 : 0)) % LW) + LW) % LW); l.a.x = x; l.b.x = x + LW; });

@@ -1,5 +1,10 @@
 # What's new
 
+## v1.2.1: Fills the screen
+- The game now fills the whole screen on phones, tablets and computers, with nothing cut off
+- Buttons and hearts stay clear of camera notches and rounded corners
+- Turning your device keeps the game the right size
+
 ## v1.2.0: Wizards and hammers
 - Three new heroes: **Luna Floss**, **Pip Popsicle** and **Bruno Brittle**, each with their own special move
 - A **Choose your hero** screen

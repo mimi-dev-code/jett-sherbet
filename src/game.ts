@@ -8,6 +8,7 @@ import { HeroRig } from './rigs';
 import { type HeroDef, heroById } from './heroes';
 import { pickTarget, steer } from './aim';
 import { savedHero } from './select';
+import { view } from './view';
 import * as audio from './audio';
 import { type Save, loadSave } from './title';
 
@@ -17,7 +18,9 @@ interface Target { x: number; y: number; foe: Foe | null }
 interface Ball { img: Phaser.GameObjects.Image; vx: number; vy: number; life: number; target: Foe | 'boss' | null }
 interface Pickup { img: Phaser.GameObjects.Image; x: number; y: number; heart: boolean }
 interface Pads { left: boolean; right: boolean; jump: boolean; hit: boolean; pow: boolean }
-const BUTTONS = { left: [105, 610, 'pad', '<'], right: [255, 610, 'pad', '>'], jump: [1175, 590, 'pad', 'JUMP'], hit: [1030, 635, 'pad', 'HIT'], pow: [1080, 485, 'pad', 'POP'] } as const;
+/** Touch buttons: distance in from the left or right edge, and up from the bottom. */
+const BUTTONS = { left: [105, 110, '<'], right: [255, 110, '>'], jump: [-105, 130, 'JUMP'], hit: [-250, 85, 'HIT'], pow: [-200, 235, 'POP'] } as const;
+const spot = (k: keyof typeof BUTTONS) => { const [x, y] = BUTTONS[k]; return { x: x > 0 ? view.left + x : view.w - view.right + x, y: view.h - view.bottom * 0.6 - y }; };
 
 export class GameScene extends Phaser.Scene {
   private bg!: Backdrop; private rig!: HeroRig; private zone!: Phaser.GameObjects.Rectangle; private body!: Phaser.Physics.Arcade.Body;
@@ -28,14 +31,14 @@ export class GameScene extends Phaser.Scene {
   private face = 1; private attackT = -1; private struck = new Set<object>(); private invuln = 0; private dashT = 0; private flatT = 0; private knock = 0;
   private hero!: HeroDef; private balls: Ball[] = []; private reticle!: Phaser.GameObjects.Image; private maxHearts: number = HERO.hearts;
   private lives: number = HERO.hearts; private fizz = 0; private starCount = 0; private clock = 0; private dead = 0; private won = false; private paused = false;
-  private hearts: Phaser.GameObjects.Image[] = []; private hud!: Phaser.GameObjects.Graphics; private starText!: Phaser.GameObjects.Text; private popText!: Phaser.GameObjects.Text;
-  private bossText!: Phaser.GameObjects.Text; private pauseUi!: Phaser.GameObjects.Container; private touchUi: Partial<Record<keyof Pads, Phaser.GameObjects.Image>> = {};
+  private hearts: Phaser.GameObjects.Image[] = []; private starIcon!: Phaser.GameObjects.Image; private hud!: Phaser.GameObjects.Graphics; private starText!: Phaser.GameObjects.Text; private popText!: Phaser.GameObjects.Text;
+  private bossText!: Phaser.GameObjects.Text; private pauseUi!: Phaser.GameObjects.Container; private touchText: Partial<Record<keyof Pads, Phaser.GameObjects.Text>> = {}; private winUi: Phaser.GameObjects.Container | null = null; private touchUi: Partial<Record<keyof Pads, Phaser.GameObjects.Image>> = {};
   constructor() { super('game'); }
   get hx(): number { return this.zone.x; }
 
   create(data: { hero?: string }): void {
     this.hero = heroById(data.hero ?? savedHero());
-    Object.assign(this, { balls: [], maxHearts: HERO.hearts, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: HERO.hearts, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
+    Object.assign(this, { balls: [], maxHearts: HERO.hearts, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: HERO.hearts, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
     this.prev = { left: false, right: false, jump: false, hit: false, pow: false };
     this.jumper = new Jumper();
     this.bg = new Backdrop(this);
@@ -51,12 +54,16 @@ export class GameScene extends Phaser.Scene {
     this.rig = new HeroRig(this, this.hero); this.rig.place(this.spawn.x, this.spawn.y);
     this.reticle = this.add.image(0, 0, 'aim').setScale(1 / SS).setTint(this.hero.color).setDepth(28).setVisible(false);
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, L.LEVEL_W * T, VIEW_H).startFollow(this.zone, true, 0.1, 0.1).fadeIn(500, 27, 11, 58);
+    this.setBounds();
+    cam.startFollow(this.zone, true, 0.1, 0.1).fadeIn(500, 27, 11, 58);
     this.emitters = {
       dot: this.add.particles(0, 0, 'dot', { speed: { min: 60, max: 340 }, lifespan: 550, scale: { start: 0.9, end: 0 }, tint: [0x7df3ff, 0xff6fc0, 0xffe66b, 0xffffff], blendMode: 'ADD', emitting: false }).setDepth(30),
       crumb: this.add.particles(0, 0, 'crumb', { speed: { min: 80, max: 420 }, angle: { min: 200, max: 340 }, gravityY: 1100, rotate: { min: 0, max: 360 }, lifespan: 800, scale: { start: 1, end: 0.4 }, emitting: false }).setDepth(30),
     };
     this.buildHud();
+    const refit = () => this.layout();
+    this.game.events.on('view', refit); this.events.once('shutdown', () => this.game.events.off('view', refit));
+    this.layout();
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('A,D,W,J,K,X,C,LEFT,RIGHT,UP,SPACE') as Record<string, Phaser.Input.Keyboard.Key>;
     const pause = () => this.setPaused(!this.paused), mute = () => { audio.toggleMute(); };
@@ -75,7 +82,7 @@ export class GameScene extends Phaser.Scene {
       this.solids.add(r);
       if (oneWay) { const c = (r.body as Phaser.Physics.Arcade.StaticBody).checkCollision; c.down = c.left = c.right = false; }
     };
-    L.ground.forEach((g, i) => { const x = g.x * T, y = g.y * T, w = g.w * T; groundTex(this, 'ground' + i, w, VIEW_H - y, i * 17 + 5); this.add.image(x - 8, y - 12, 'ground' + i).setOrigin(0); solid(x, y, w, 400, false); });
+    L.ground.forEach((g, i) => { const x = g.x * T, y = g.y * T, w = g.w * T; groundTex(this, 'ground' + i, w, VIEW_H + 120 - y, i * 17 + 5); this.add.image(x - 8, y - 12, 'ground' + i).setOrigin(0); solid(x, y, w, 400, false); });
     L.platforms.forEach((p) => { const k = 'wafer' + p.w; waferTex(this, k, p.w * T); this.add.image(p.x * T - 6, p.y * T - 8, k).setOrigin(0); solid(p.x * T, p.y * T, p.w * T, 24, true); });
     L.spikes.forEach((s) => { for (let i = 0; i < s.w; i++) this.add.image((s.x + i + 0.5) * T, s.y * T - 4, 'spike').setOrigin(0.5, 1).setScale(1 / SS).setDepth(4); });
     this.jellies = L.jellies.map((j) => this.add.image(j.x * T, j.y * T, 'jelly').setOrigin(0.5, 1).setScale(1 / SS).setDepth(4));
@@ -96,16 +103,32 @@ export class GameScene extends Phaser.Scene {
     this.hud = top(this.add.graphics(), 100);
     for (let i = 0; i < HERO.bossHearts; i++) this.hearts.push(top(this.add.image(50 + i * 48, 44, 'heart')).setScale(1 / SS));
     this.popText = text(28, 98, 'POP', 15);
-    top(this.add.image(1130, 44, 'star')).setScale(0.6); this.starText = text(1156, 29, '0', 27);
+    this.starIcon = top(this.add.image(1130, 44, 'star')).setScale(0.6); this.starText = text(1156, 29, '0', 27);
     this.bossText = text(640, 640, 'LORD GINGERDREAD', 20).setOrigin(0.5).setVisible(false);
-    const shade = this.add.rectangle(640, 360, VIEW_W, VIEW_H, 0x14052e, 0.7);
+    const shade = this.add.rectangle(640, 360, 2000, 1200, 0x14052e, 0.7);
     const t = this.add.text(640, 340, 'PAUSED\n\nPress P to keep playing', { fontFamily: FONT, fontSize: '40px', color: '#ffe3f4', align: 'center' }).setOrigin(0.5);
     this.pauseUi = this.add.container(0, 0, [shade, t]).setScrollFactor(0, 0, true).setDepth(200).setVisible(false);
     if (this.sys.game.device.input.touch) for (const k of Object.keys(BUTTONS) as (keyof Pads)[]) {
-      const [x, y, key, label] = BUTTONS[k];
-      this.touchUi[k] = top(this.add.image(x, y, key), 110).setScale(1 / SS).setTint(k === 'pow' ? 0x7df3ff : 0xffb0dc).setAlpha(0.9);
-      top(this.add.text(x, y, label, { fontFamily: FONT, fontSize: label.length > 1 ? '26px' : '46px', color: '#fff', stroke: '#2a0a4e', strokeThickness: 5 }), 111).setOrigin(0.5);
+      const label = BUTTONS[k][2], { x, y } = spot(k);
+      this.touchUi[k] = top(this.add.image(x, y, 'pad'), 110).setScale(1 / SS).setTint(k === 'pow' ? 0x7df3ff : 0xffb0dc).setAlpha(0.9);
+      this.touchText[k] = top(this.add.text(x, y, label, { fontFamily: FONT, fontSize: label.length > 1 ? '26px' : '46px', color: '#fff', stroke: '#2a0a4e', strokeThickness: 5 }), 111).setOrigin(0.5);
     }
+  }
+  /** The camera shows the whole height of the level, and exactly the arena during the boss fight. */
+  private setBounds(): void {
+    const cam = this.cameras.main;
+    if (this.boss) cam.setBounds(L.ARENA.x * T - (view.w - VIEW_W) / 2, -view.top, view.w, view.h);
+    else cam.setBounds(0, -view.top, L.LEVEL_W * T, view.h);
+  }
+  /** Puts everything on the screen's edges in the right place for its shape. */
+  private layout(): void {
+    const l = view.left, r = view.w - view.right;
+    this.bg.fit(); this.setBounds();
+    this.hearts.forEach((h, i) => h.setPosition(l + 50 + i * 48, 44));
+    this.popText.setPosition(l + 28, 98); this.starIcon.setPosition(r - 150, 44); this.starText.setPosition(r - 124, 29);
+    this.bossText.setPosition(view.w / 2, view.h - 80);
+    for (const c of [this.pauseUi, this.winUi]) c?.setPosition((view.w - VIEW_W) / 2, (view.h - VIEW_H) / 2);
+    for (const k of Object.keys(this.touchUi) as (keyof Pads)[]) { const p = spot(k); this.touchUi[k]!.setPosition(p.x, p.y); this.touchText[k]!.setPosition(p.x, p.y); }
   }
   private setPaused(p: boolean): void {
     if (this.won) return;
@@ -113,7 +136,7 @@ export class GameScene extends Phaser.Scene {
     if (p) this.physics.world.pause(); else this.physics.world.resume();
   }
   banner(s: string, color: string): void {
-    const t = this.add.text(640, 190, s, { fontFamily: FONT, fontSize: '42px', color, stroke: '#2a0a4e', strokeThickness: 9 }).setOrigin(0.5).setScrollFactor(0).setDepth(120).setScale(0.6).setAlpha(0);
+    const t = this.add.text(view.w / 2, view.top * 0.6 + 190, s, { fontFamily: FONT, fontSize: '42px', color, stroke: '#2a0a4e', strokeThickness: 9 }).setOrigin(0.5).setScrollFactor(0).setDepth(120).setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 260, ease: 'Back.out', hold: 1400, yoyo: true, onComplete: () => t.destroy() });
   }
   burst(kind: 'dot' | 'crumb', x: number, y: number, n: number): void { this.emitters[kind].explode(n, x, y); }
@@ -132,8 +155,8 @@ export class GameScene extends Phaser.Scene {
     const k = this.keys, d = (...n: string[]) => n.some((i) => k[i].isDown);
     const p: Pads = { left: d('A', 'LEFT'), right: d('D', 'RIGHT'), jump: d('SPACE', 'W', 'UP'), hit: d('J', 'X'), pow: d('K', 'C') };
     for (const t of this.input.manager.pointers) if (t.isDown && t.wasTouch) {
-      if (t.x < VIEW_W / 2) p[t.x < 180 ? 'left' : 'right'] = true;
-      else p[(['jump', 'hit', 'pow'] as const).reduce((a, b) => (Math.hypot(t.x - BUTTONS[a][0], t.y - BUTTONS[a][1]) < Math.hypot(t.x - BUTTONS[b][0], t.y - BUTTONS[b][1]) ? a : b))] = true;
+      if (t.x < view.w / 2) p[t.x < view.left + 180 ? 'left' : 'right'] = true;
+      else p[(['jump', 'hit', 'pow'] as const).reduce((a, b) => { const m = spot(a), n = spot(b); return Math.hypot(t.x - m.x, t.y - m.y) < Math.hypot(t.x - n.x, t.y - n.y) ? a : b; })] = true;
     }
     return p;
   }
@@ -178,7 +201,7 @@ export class GameScene extends Phaser.Scene {
     }
     const z = this.zone, lo = this.boss ? L.ARENA.x * T + 24 : 24, hi = this.boss ? (L.ARENA.x + L.ARENA.w) * T - 24 : L.LEVEL_W * T - 24;
     if (z.x < lo || z.x > hi) { const c = Phaser.Math.Clamp(z.x, lo, hi), vy = b.velocity.y; b.x = c - b.halfWidth; z.x = c; b.velocity.set(0, vy); }
-    if (z.y > VIEW_H + 80) { this.lives--; sfx.hurt(); if (this.lives <= 0) this.die(); else this.respawn(false); }
+    if (z.y > VIEW_H + 140) { this.lives--; sfx.hurt(); if (this.lives <= 0) this.die(); else this.respawn(false); }
   }
 
   private swoosh(): void {
@@ -189,7 +212,7 @@ export class GameScene extends Phaser.Scene {
   /** Everything aim assist could lock on to. */
   private targets(): Target[] {
     const cam = this.cameras.main.scrollX;
-    const t: Target[] = this.foes.filter((f) => f.img.x > cam - 20 && f.img.x < cam + VIEW_W + 20).map((f) => ({ x: f.img.x, y: f.img.y - (f.kind === 'gummy' ? 30 : 0), foe: f }));
+    const t: Target[] = this.foes.filter((f) => f.img.x > cam - 20 && f.img.x < cam + view.w + 20).map((f) => ({ x: f.img.x, y: f.img.y - (f.kind === 'gummy' ? 30 : 0), foe: f }));
     if (this.boss?.alive && this.boss.state !== 'drop') t.push({ x: this.boss.x, y: this.boss.y - 105, foe: null });
     return t;
   }
@@ -302,14 +325,14 @@ export class GameScene extends Phaser.Scene {
   private respawn(full: boolean): void {
     if (full) {
       this.maxHearts = this.lives = HERO.hearts;
-      if (this.boss) { this.boss.destroy(); this.boss = null; this.cameras.main.setBounds(0, 0, L.LEVEL_W * T, VIEW_H); audio.music('calm'); }
+      if (this.boss) { this.boss.destroy(); this.boss = null; this.setBounds(); audio.music('calm'); }
     }
     this.body.enable = true; this.body.reset(this.spawn.x, this.spawn.y - 40); this.rig.place(this.spawn.x, this.spawn.y); this.rig.c.setVisible(true);
     this.invuln = 1.5; this.flatT = this.dashT = 0; this.attackT = -1;
     this.cameras.main.fadeIn(300, 27, 11, 58);
   }
 
-  private startBoss(): void { this.boss = new Boss(this); this.maxHearts = this.lives = HERO.bossHearts; this.burst('dot', this.hx, this.zone.y - 30, 24); this.cameras.main.setBounds(L.ARENA.x * T, 0, VIEW_W, VIEW_H); audio.music('boss'); }
+  private startBoss(): void { this.boss = new Boss(this); this.maxHearts = this.lives = HERO.bossHearts; this.burst('dot', this.hx, this.zone.y - 30, 24); this.setBounds(); audio.music('boss'); }
   bossDown(): void {
     const b = this.boss!; this.won = true; this.invuln = 99;
     for (let i = 0; i < 6; i++) this.time.delayedCall(i * 230, () => { this.burst('crumb', b.x + Phaser.Math.Between(-60, 60), b.y - Phaser.Math.Between(20, 200), 24); sfx.slam(); this.cameras.main.shake(200, 0.01); });
@@ -321,10 +344,11 @@ export class GameScene extends Phaser.Scene {
     const old = loadSave(), time = this.clock;
     const best: Save = { stars: Math.max(old?.stars ?? 0, this.starCount), time: Math.min(old?.time ?? Infinity, time) };
     try { localStorage.setItem('jett-world1', JSON.stringify(best)); } catch { /* private browsing: play on without saving */ }
-    const shade = this.add.rectangle(640, 360, VIEW_W, VIEW_H, 0x14052e, 0.65);
+    const shade = this.add.rectangle(640, 360, 2000, 1200, 0x14052e, 0.65);
     const t = (y: number, s: string, size: number, color: string) => this.add.text(640, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#2a0a4e', strokeThickness: 8 }).setOrigin(0.5);
     const total = L.stars().length;
-    const ui = this.add.container(0, 0, [shade, t(210, 'CANDY WORLD SAVED!', 66, '#ffe04d'), t(310, 'You won the first piece of the Shattered Star', 28, '#ffc2ea'), t(395, `Stars ${this.starCount} / ${total}      Time ${time.toFixed(1)}s`, 34, '#ffffff'), t(520, 'Press SPACE or tap', 28, '#a8ffd8')]).setScrollFactor(0, 0, true).setDepth(150).setAlpha(0);
+    const ui = this.winUi = this.add.container(0, 0, [shade, t(210, 'CANDY WORLD SAVED!', 66, '#ffe04d'), t(310, 'You won the first piece of the Shattered Star', 28, '#ffc2ea'), t(395, `Stars ${this.starCount} / ${total}      Time ${time.toFixed(1)}s`, 34, '#ffffff'), t(520, 'Press SPACE or tap', 28, '#a8ffd8')]).setScrollFactor(0, 0, true).setDepth(150).setAlpha(0);
+    this.layout();
     this.tweens.add({ targets: ui, alpha: 1, duration: 500 });
     this.time.delayedCall(700, () => { const go = () => this.scene.start('title'); this.input.keyboard!.once('keydown-SPACE', go); this.input.once('pointerup', go); });
   }
@@ -337,12 +361,12 @@ export class GameScene extends Phaser.Scene {
     }
     this.hearts.forEach((h, i) => h.setTexture(i < this.lives ? 'heart' : 'heart-off').setVisible(i < this.maxHearts));
     this.starText.setText(String(this.starCount));
-    const full = this.fizz >= HERO.fizzMax, g = this.hud.clear();
-    g.fillStyle(0x1f0b45, 0.72).fillRoundedRect(16, 14, 32 + this.maxHearts * 48, 112, 20).fillRoundedRect(1104, 14, 160, 60, 20);
-    g.fillStyle(0x12042c).fillRoundedRect(28, 76, 152, 16, 8).fillStyle(flat ? 0x8a7a9a : full ? 0x7df3ff : 0xff5fb4).fillRoundedRect(28, 76, Math.max(16, 152 * (flat ? this.flatT / HERO.flatTime : this.fizz / HERO.fizzMax)), 16, 8).fillStyle(0xffffff, 0.45).fillRoundedRect(34, 79, 140, 4, 2);
+    const full = this.fizz >= HERO.fizzMax, g = this.hud.clear(), l = view.left, bx = view.w / 2 - 640, by = view.h - 720;
+    g.fillStyle(0x1f0b45, 0.72).fillRoundedRect(l + 16, 14, 32 + this.maxHearts * 48, 112, 20).fillRoundedRect(view.w - view.right - 176, 14, 160, 60, 20);
+    g.fillStyle(0x12042c).fillRoundedRect(l + 28, 76, 152, 16, 8).fillStyle(flat ? 0x8a7a9a : full ? 0x7df3ff : 0xff5fb4).fillRoundedRect(l + 28, 76, Math.max(16, 152 * (flat ? this.flatT / HERO.flatTime : this.fizz / HERO.fizzMax)), 16, 8).fillStyle(0xffffff, 0.45).fillRoundedRect(l + 34, 79, 140, 4, 2);
     this.popText.setText(flat ? 'FLAT...' : full ? this.hero.special + ' READY!' : 'FIZZ').setColor(full ? '#7df3ff' : '#ffc2ea');
     this.touchUi.pow?.setAlpha(full ? 1 : 0.5);
     const boss = this.boss?.alive ? this.boss : null; this.bossText.setVisible(!!boss);
-    if (boss) g.fillStyle(0x12042c, 0.85).fillRoundedRect(336, 658, 608, 26, 13).fillStyle(boss.angry ? 0xff3a2e : 0xff9a3d).fillRoundedRect(340, 662, Math.max(18, (600 * boss.hp) / BOSS_HP), 18, 9).fillStyle(0xffffff, 0.35).fillRoundedRect(350, 665, 580, 4, 2);
+    if (boss) g.fillStyle(0x12042c, 0.85).fillRoundedRect(bx + 336, by + 658, 608, 26, 13).fillStyle(boss.angry ? 0xff3a2e : 0xff9a3d).fillRoundedRect(bx + 340, by + 662, Math.max(18, (600 * boss.hp) / BOSS_HP), 18, 9).fillStyle(0xffffff, 0.35).fillRoundedRect(bx + 350, by + 665, 580, 4, 2);
   }
 }

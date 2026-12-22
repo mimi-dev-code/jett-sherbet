@@ -3,6 +3,7 @@ import { Backdrop } from './art';
 import { FONT, VERSION } from './config';
 import { HEROES, type HeroId, heroById } from './heroes';
 import { HeroRig } from './rigs';
+import { view } from './view';
 import * as audio from './audio';
 
 export function savedHero(): HeroId {
@@ -17,11 +18,16 @@ export class SelectScene extends Phaser.Scene {
   constructor() { super('select'); }
   create(): void {
     this.t = 0; this.swing = -1;
+    // the menu is 1280x720, centred, with scenery filling the rest
+    this.cameras.main.setScroll(-(view.w - 1280) / 2, -view.top);
+    const refit = () => this.scene.restart();
+    this.game.events.once('view', refit);
+    this.events.once('shutdown', () => this.game.events.off('view', refit));
     this.pick = HEROES.findIndex((h) => h.id === savedHero());
     this.bg = new Backdrop(this);
     this.g = this.add.graphics().setDepth(61);
     const text = (x: number, y: number, s: string, size: number, color: string) => this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#1a0636', strokeThickness: 5, lineSpacing: 3 }).setOrigin(0.5).setDepth(75);
-    text(1264, 700, VERSION, 18, '#ffe3f4').setOrigin(1, 0.5);
+    text(640 + view.w / 2 - view.right - 16, view.h - view.top - 20, VERSION, 18, '#ffe3f4').setOrigin(1, 0.5);
     text(640, 58, 'CHOOSE YOUR HERO', 48, '#ffe9a0');
     this.rigs = HEROES.map((h, i) => {
       const x = this.cx(i), rig = new HeroRig(this, h, 1.65, 74);
@@ -42,7 +48,10 @@ export class SelectScene extends Phaser.Scene {
     this.events.once('shutdown', () => kb.removeAllListeners());
   }
   private cx(i: number): number { return X0 + W / 2 + i * (W + GAP); }
-  private choose(i: number): void { this.pick = i; this.swing = 0; audio.unlock(); audio.sfx.star(); }
+  private choose(i: number): void {
+    this.pick = i;
+    try { localStorage.setItem('jett-hero', HEROES[i].id); } catch { /* private browsing */ }
+    this.swing = 0; audio.unlock(); audio.sfx.star(); }
   private play(): void {
     try { localStorage.setItem('jett-hero', HEROES[this.pick].id); } catch { /* private browsing */ }
     audio.unlock(); audio.sfx.check();

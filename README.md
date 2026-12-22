@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-1.2.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.2.1-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,8 +18,9 @@
 
 </div>
 
-## 🆕 What's new in v1.2.0
+## 🆕 What's new in v1.2
 
+- The game now **fills the whole screen** on phones, tablets and computers
 - Three new heroes, including **two wizards with magic wands** and aim assist
 - **4 hearts** for the boss fight
 - A new app icon, and the version number on the title screen
@@ -164,6 +165,7 @@ the music and sound effects are made live while you play.
 | `src/config.ts` | Speeds, jump heights, hearts and boss health. Great for experimenting! |
 | `src/heroes.ts` | Every hero's speed, jump, power, pros and cons |
 | `src/aim.ts` | Aim assist |
+| `src/view.ts` | Makes the game fit any screen |
 | `src/level.ts` | The level map |
 | `src/art.ts` | Paints all the pictures |
 | `src/rigs.ts` | Makes Jett and Gingerdread move |
