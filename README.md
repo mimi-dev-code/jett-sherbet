@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-1.6.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.6.1-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -25,6 +25,7 @@
 - 🍜 A new boss: **Shogun Ramen**, with chopstick spears
 - 🥷 **Ninjas** and **samurai ghosts**
 - 🧊 **Pip is stronger**, with faster snowballs
+- 🪄 Fixed in v1.6.1: wand attacks work everywhere, even underneath floating islands
 
 See the [changelog](CHANGELOG.md) for every update.
 

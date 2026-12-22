@@ -1,5 +1,8 @@
 # What's new
 
+## v1.6.1
+- Fixed: Luna and Pip's wand attacks no longer vanish underneath floating islands, like after the third petal in Sakura Valley
+
 ## v1.6.0: Sakura Valley
 - **Level 3: Sakura Valley**, more than twice as long, with cherry blossom trees and Mount Fuji
 - Collect **five cherry blossom petals** to open the gate to the boss. If you miss one, an arrow shows the way

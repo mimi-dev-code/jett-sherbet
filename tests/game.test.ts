@@ -16,6 +16,10 @@ describe.each(L.LEVELS)('level $name', (l) => {
     for (const p of l.petals) expect(L.surfaces(l).some((s) => p.x > s.x && p.x < s.x + s.w && s.y - p.y > 0 && s.y - p.y < 3)).toBe(true);
     for (const p of l.petals) expect(p.x).toBeLessThan(l.arena);
   });
+  it('lets wands shoot from everywhere you can stand, even under a floating island', () => {
+    for (const s of l.ground) for (let x = s.x + 0.5; x < s.x + s.w; x++) expect(L.insideGround(l, x, s.y - 1), `${x},${s.y}`).toBe(false);
+    for (const s of l.ground) expect(L.insideGround(l, s.x + 1, s.y + 0.5)).toBe(true);
+  });
   it('assumes less jumping power than the physics gives', () => {
     const h = (MOVE.jump ** 2 + MOVE.doubleJump ** 2) / (2 * MOVE.gravity) / TILE;
     expect(h).toBeGreaterThan(5);

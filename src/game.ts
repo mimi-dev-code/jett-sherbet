@@ -298,7 +298,7 @@ export class GameScene extends Phaser.Scene {
       b.img.x += b.vx * dt; b.img.y += b.vy * dt; b.img.rotation += 9 * dt; b.life -= dt;
       if (Math.random() < 0.5) this.burst('dot', b.img.x, b.img.y, 1);
       const r = new Phaser.Geom.Rectangle(b.img.x - 13, b.img.y - 13, 26, 26), hit = Phaser.Geom.Intersects.RectangleToRectangle;
-      let gone = b.life <= 0 || this.lv.ground.some((g) => b.img.x > g.x * T && b.img.x < (g.x + g.w) * T && b.img.y > g.y * T + 4);
+      let gone = b.life <= 0 || L.insideGround(this.lv, b.img.x / T, (b.img.y - 4) / T);
       let landed = false;
       const foe = gone ? undefined : this.foes.find((f) => hit(r, this.foeRect(f)));
       if (foe) { gone = landed = true; foe.stun = Math.max(foe.stun, w.freeze); this.hitFoe(foe, this.hero.damage); }
@@ -386,7 +386,7 @@ export class GameScene extends Phaser.Scene {
     this.darts = this.darts.filter((d) => {
       const i = d.img; d.life -= dt; i.x += d.vx * dt; i.y += d.vy * dt; i.rotation += 16 * dt;
       const hit = this.touches(i.x - 9, i.y - 9, 18, 18); if (hit) this.hurt(i.x);
-      const gone = hit || d.life <= 0 || this.lv.ground.some((g) => i.x > g.x * T && i.x < (g.x + g.w) * T && i.y > g.y * T && i.y < (g.y + (g.h ?? 99)) * T);
+      const gone = hit || d.life <= 0 || L.insideGround(this.lv, i.x / T, i.y / T);
       if (gone) { this.burst('dot', i.x, i.y, 6); i.destroy(); }
       return !gone;
     });

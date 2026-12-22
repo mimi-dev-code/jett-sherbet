@@ -131,6 +131,9 @@ export const LEVELS: Level[] = [
 ];
 export const levelById = (id: string | null | undefined): Level => LEVELS.find((l) => l.id === id) ?? LEVELS[Number(id) - 1] ?? LEVELS[0];
 
+/** Is this spot (in tiles) inside solid ground? Underneath a floating island is open air. */
+export const insideGround = (l: Level, x: number, y: number): boolean => l.ground.some((g) => x > g.x && x < g.x + g.w && y > g.y && (g.h === undefined || y < g.y + g.h));
+
 /** Stars float over platforms, and arc over the gaps to show where to jump. */
 export function stars(l: Level): Spot[] {
   const out: Spot[] = [];
