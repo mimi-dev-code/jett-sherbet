@@ -1,5 +1,8 @@
 # What's new
 
+## v1.7.2
+- You now have **five hearts** in Sakura Valley, including the fight with Shogun Ramen
+
 ## v1.7.1
 - More realistic cherry blossom petals, with veins, notched tips and curled edges. They flutter and tumble as they fall
 

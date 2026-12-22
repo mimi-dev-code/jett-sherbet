@@ -1,3 +1,4 @@
+import { HERO } from './config';
 /** Every level. All positions are in tiles; y counts down from the top (15 rows). */
 /** Somewhere solid to stand. With h it is a floating island that many tiles thick; without, it goes all the way down. */
 export interface Surface { x: number; w: number; y: number; h?: number }
@@ -13,6 +14,7 @@ export interface Decor { kind: 'tree' | 'tree2' | 'torii' | 'lantern' | 'stall';
 export interface Level {
   id: string; name: string; about: string; theme: Theme; boss: Boss; bossName: string; won: string; piece: string;
   /** The first levels are for learning. */ training: boolean;
+  /** How many hearts you have, and how many for the boss. */ lives: number; bossLives: number;
   /** How long the level is, and where its boss arena starts. */ len: number; arena: number;
   /** Collect them all to open the gate to the boss. */ petals: Spot[]; decor: Decor[];
   ground: Surface[]; platforms: Surface[]; movers: Mover[]; beams: Beam[]; /** the highest row the camera may show */ top: number; jellies: Spot[]; spikes: Surface[]; geysers: Spot[]; checkpoints: Spot[]; foes: Foe[]; hearts: Spot[]; powerups: ({ kind: 'shield' | 'magnet' } & Spot)[];
@@ -24,7 +26,7 @@ export const walks = (k: Foe['kind']): boolean => k === 'gummy' || k === 'mallow
 export const LEVELS: Level[] = [
   {
     id: 'world1', name: 'THE SUGAR PEAKS', about: 'Cake cliffs and bouncy jellies', theme: 'peaks', boss: 'gingerdread', bossName: 'LORD GINGERDREAD', won: 'GINGERDREAD CRUMBLED!', piece: 'first',
-    training: true, len: 181, arena: ARENA.x, petals: [], decor: [],
+    training: true, lives: HERO.hearts, bossLives: HERO.bossHearts, len: 181, arena: ARENA.x, petals: [], decor: [],
     ground: [
   { x: 0, w: 22, y: 12 }, { x: 25, w: 14, y: 11 }, { x: 43, w: 10, y: 12 }, { x: 57, w: 18, y: 10 },
   { x: 79, w: 12, y: 12 }, { x: 101, w: 20, y: 11 }, { x: 125, w: 12, y: 12 }, { x: 141, w: 40, y: 12 },
@@ -49,7 +51,7 @@ export const LEVELS: Level[] = [
   },
   {
     id: 'volcano', name: 'THE COCOA VOLCANO', about: 'Climb to the summit, then drop!', theme: 'volcano', boss: 'mallowmaw', bossName: 'KING MALLOWMAW', won: 'MALLOWMAW MELTED!', piece: 'second',
-    training: true, len: 181, arena: ARENA.x, petals: [], decor: [],
+    training: true, lives: HERO.hearts, bossLives: HERO.bossHearts, len: 181, arena: ARENA.x, petals: [], decor: [],
     top: -34,
     ground: [
       { x: 0, w: 18, y: 12 }, { x: 21, w: 12, y: 11 },
@@ -84,7 +86,7 @@ export const LEVELS: Level[] = [
   },
   {
     id: 'sakura', name: 'SAKURA VALLEY', about: 'Find 5 petals under Mount Fuji', theme: 'sakura', boss: 'ramen', bossName: 'SHOGUN RAMEN', won: 'RAMEN SLURPED!', piece: 'third',
-    training: false, len: 381, arena: 350, top: -30,
+    training: false, lives: 5, bossLives: 5, len: 381, arena: 350, top: -30,
     petals: [{ x: 59.5, y: 4.6 }, { x: 131, y: -5.4 }, { x: 210, y: -20.4 }, { x: 252, y: 1.6 }, { x: 305.5, y: 4.6 }],
     ground: [
       // the blossom path

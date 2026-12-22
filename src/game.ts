@@ -57,7 +57,7 @@ export class GameScene extends Phaser.Scene {
   create(data: { hero?: string; level?: string }): void {
     this.lv = L.levelById(data.level ?? new URLSearchParams(location.search).get('level'));
     this.hero = heroById(data.hero ?? savedHero());
-    Object.assign(this, { note: null, wind: 0, darts: [], petals: 0, petalIcons: [], seal: null, lost: 0, told: 0, sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], maxHearts: HERO.hearts, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: HERO.hearts, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
+    Object.assign(this, { note: null, wind: 0, darts: [], petals: 0, petalIcons: [], seal: null, lost: 0, told: 0, sliders: [], geysers: [], beams: [], inBeam: false, seenBeam: false, bossBeams: false, shield: false, magnet: 0, balls: [], maxHearts: this.lv.lives, foes: [], pickups: [], flags: [], jellies: [], hearts: [], touchUi: {}, touchText: {}, winUi: null, boss: null, face: 1, attackT: -1, invuln: 0, dashT: 0, flatT: 0, knock: 0, lives: this.lv.lives, fizz: 40, starCount: 0, clock: 0, dead: 0, won: false, paused: false });
     this.prev = { left: false, right: false, jump: false, hit: false, pow: false };
     this.jumper = new Jumper();
     this.bg = new Backdrop(this, this.lv.theme);
@@ -147,10 +147,10 @@ export class GameScene extends Phaser.Scene {
     const top = <O extends Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Graphics>(o: O, d = 101): O => { o.setScrollFactor(0).setDepth(d); return o; };
     const text = (x: number, y: number, s: string, size: number) => top(this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color: '#fff', stroke: '#2a0a4e', strokeThickness: 5 }));
     this.hud = top(this.add.graphics(), 100);
-    for (let i = 0; i < HERO.bossHearts; i++) this.hearts.push(top(this.add.image(50 + i * 48, 44, 'heart')).setScale(1 / SS));
+    for (let i = 0; i < Math.max(this.lv.lives, this.lv.bossLives); i++) this.hearts.push(top(this.add.image(50 + i * 48, 44, 'heart')).setScale(1 / SS));
     this.popText = text(28, 98, 'POP', 15);
     this.starIcon = top(this.add.image(1130, 44, 'star')).setScale(0.6); this.starText = text(1156, 29, '0', 27);
-    for (let i = 0; i < this.lv.petals.length; i++) this.petalIcons.push(top(this.add.image(0, 0, 'petal')).setScale(0.44 / SS).setAngle(-20));
+    for (let i = 0; i < this.lv.petals.length; i++) this.petalIcons.push(top(this.add.image(0, 0, 'petalbit0')).setScale(1 / SS).setAngle(-20));
     this.bossText = text(640, 640, '', 20).setOrigin(0.5).setVisible(false);
     const shade = this.add.rectangle(640, 360, 2000, 1200, 0x14052e, 0.7);
     const t = this.add.text(640, 340, 'PAUSED\n\nPress P to keep playing', { fontFamily: FONT, fontSize: '40px', color: '#ffe3f4', align: 'center' }).setOrigin(0.5);
@@ -462,7 +462,7 @@ export class GameScene extends Phaser.Scene {
   private respawn(full: boolean): void {
     this.wind = 0; this.darts.forEach((d) => d.img.destroy()); this.darts = [];
     if (full) {
-      this.maxHearts = this.lives = HERO.hearts;
+      this.maxHearts = this.lives = this.lv.lives;
       this.pickups = clearBonus(this.pickups, (p) => p.img.destroy());
       if (this.boss) { this.boss.destroy(); this.boss = null; this.bossBeams = false; this.setBounds(); audio.music(this.lv.theme); this.dropMinis(); }
     }
@@ -472,7 +472,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private dropMinis(): void { for (const f of this.foes.filter((o) => o.mini)) { f.img.destroy(); this.foes.splice(this.foes.indexOf(f), 1); } }
-  private startBoss(): void { this.boss = this.lv.boss === 'ramen' ? new Ramen(this) : this.lv.boss === 'mallowmaw' ? new Mallowmaw(this) : new Boss(this); this.bossText.setText(this.boss.name); this.maxHearts = this.lives = HERO.bossHearts; this.burst('dot', this.hx, this.zone.y - 30, 24); this.setBounds(); audio.music(this.lv.boss); }
+  private startBoss(): void { this.boss = this.lv.boss === 'ramen' ? new Ramen(this) : this.lv.boss === 'mallowmaw' ? new Mallowmaw(this) : new Boss(this); this.bossText.setText(this.boss.name); this.maxHearts = this.lives = this.lv.bossLives; this.burst('dot', this.hx, this.zone.y - 30, 24); this.setBounds(); audio.music(this.lv.boss); }
   bossDown(): void {
     const b = this.boss!; this.won = true; this.invuln = 99; this.bossBeams = false; this.wind = 0; this.dropMinis();
     for (let i = 0; i < 6; i++) this.time.delayedCall(i * 230, () => { this.burst('crumb', b.x + Phaser.Math.Between(-60, 60), b.y - Phaser.Math.Between(20, 200), 24); sfx.slam(); this.cameras.main.shake(200, 0.01); });

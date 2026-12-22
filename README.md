@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-1.7.1-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.7.2-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -107,6 +107,7 @@ King's arena.
 Training is over! Run beneath the cherry blossoms, cross the river, climb the pagoda into the clouds and
 sneak through the bamboo grove to the ramen festival.
 
+- ❤️ **Five hearts**: you get extra hearts here, because you'll need them
 - 🌸 **Five petals**: find them all to open the great gate. Missed one? An arrow points the way back
 - 🥷 **Ninjas**: they stop, then throw a star. Jump it, or knock it out of the air
 - 👻 **Samurai ghosts**: when they glow red, they're about to rush at you

@@ -63,6 +63,9 @@ it('starts with two training levels, then a much longer one with five petals', (
   expect(L.LEVELS[2].petals).toHaveLength(5);
   expect(L.LEVELS[2].len).toBeGreaterThan(L.LEVELS[0].len * 2);
 });
+it('gives you five hearts in Sakura Valley, and never fewer for a boss', () => {
+  expect(L.LEVELS.map((l) => [l.lives, l.bossLives])).toEqual([[3, 4], [3, 4], [5, 5]]);
+});
 it('gives medals for collecting stars', () => {
   const l = L.LEVELS[1], n = L.stars(l).length;
   expect([medal(l, n)?.name, medal(l, Math.ceil(n * 0.7))?.name, medal(l, Math.ceil(n * 0.4))?.name, medal(l, 0)]).toEqual(['Gold', 'Silver', 'Bronze', null]);
