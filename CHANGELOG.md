@@ -1,5 +1,11 @@
 # What's new
 
+## v1.9.0: The Star Is Calling
+- **A comic story before every level**, starring whichever hero you picked
+- Meet the tiny star, and the mysterious shadow who broke the Shattered Star
+- Tap or press Space for the next picture, or use the Skip button
+- A gentle new story tune
+
 ## v1.8.0
 - The five petals you collect look much more real, with natural light, shadow and veins
 - **Hearts burst out of bosses** and bounce towards you. Shogun Ramen throws out three in each fight, and the other bosses throw out one

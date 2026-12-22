@@ -5,7 +5,7 @@ let muted = false;
 let timer = 0;
 let step = 0;
 let nextAt = 0;
-export type Tune = 'menu' | 'peaks' | 'gingerdread' | 'volcano' | 'mallowmaw' | 'sakura' | 'ramen';
+export type Tune = 'menu' | 'peaks' | 'gingerdread' | 'volcano' | 'mallowmaw' | 'sakura' | 'ramen' | 'story';
 let tune: Tune = 'menu';
 
 export function unlock(): void {
@@ -60,6 +60,9 @@ export const sfx = {
   warn: () => tone(880, 0.12, 'square', 0.08, 1.4),
   beam: () => { tone(300, 0.7, 'sine', 0.2, 2.6); tone(450, 0.7, 'triangle', 0.08, 2.6); },
   petal: () => [659, 880, 988, 1319, 1760].forEach((f, i) => tone(f, 0.45, 'sine', 0.2, 1, ctx ? ctx.currentTime + i * 0.07 : 0)),
+  whisper: () => { [1319, 1568, 2093].forEach((f, i) => tone(f, 0.5, 'sine', 0.1, 1.02, ctx ? ctx.currentTime + i * 0.11 : 0)); noise(0.5, 0.06, 6000); },
+  sleep: () => [784, 659, 523, 392].forEach((f, i) => tone(f, 0.6, 'sine', 0.14, 0.97, ctx ? ctx.currentTime + i * 0.18 : 0)),
+  shadow: () => { tone(82, 1.3, 'sawtooth', 0.13, 0.7); tone(87, 1.3, 'sine', 0.3, 0.7); noise(0.9, 0.12, 400); },
   geyser: () => { noise(0.7, 0.35, 700); tone(110, 0.6, 'sawtooth', 0.1, 2.4); },
   power: () => [392, 523, 659, 880, 1047].forEach((f, i) => tone(f, 0.2, 'square', 0.07, 1, ctx ? ctx.currentTime + i * 0.05 : 0)),
   win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.4, 'triangle', 0.22, 1, ctx ? ctx.currentTime + i * 0.13 : 0)),
@@ -86,6 +89,9 @@ const SONGS: Record<Tune, Song> = {
   // a giant, stomping march that gets silly at the end of each line
   mallowmaw: { step: 0.125, root: 146.8, chords: [[0, 3, 7, 12], [0, 3, 6, 12], [-4, 0, 3, 8], [-5, -1, 2, 5]], voice: 'sawtooth', vol: 0.06, bassVoice: 'square', bass: [0, 4, 8, 12, 14], arp: [2, 6, 10, 14], kick: [0, 3, 8, 11], snare: [4, 12, 15], hat: 1,
     lead: ['12 . 12 . 15 . 12 . 18 . 17 . 15 . . .', '12 . 12 . 15 . 12 . 21 . 20 . 18 . 15 .', '20 . 19 . 20 . 24 . 20 . 15 . 12 . . .', '19 . 18 19 . 18 19 . 23 . 19 . 14 11 7 .'] },
+  // a gentle, twinkling bedtime-story tune
+  story: { step: 0.21, root: 220, chords: [[0, 3, 7, 14], [-4, 0, 3, 7], [-9, -5, -2, 3], [-2, 2, 5, 10]], voice: 'sine', vol: 0.13, bassVoice: 'triangle', bass: [0], arp: [0, 2, 4, 6, 8, 10, 12, 14], kick: [], snare: [], hat: 0,
+    lead: ['. . 14 . 15 . . . 19 . . . 15 . . .', '. . 12 . 15 . . . 14 . . . . . . .', '. . 15 . 19 . . . 22 . . . 19 . . .', '. . 17 . 14 . . . 10 . . . . . . .'] },
   // koto-like plucks on an old Japanese scale
   sakura: { step: 0.18, root: 220, chords: [[0, 2, 7, 12], [-4, 0, 3, 8], [-5, 2, 7, 8], [0, 3, 7, 12]], voice: 'triangle', vol: 0.15, bassVoice: 'triangle', bass: [0, 8, 14], arp: [2, 3, 6, 10, 11, 14], kick: [0, 8, 11], snare: [12], hat: 4,
     lead: ['12 . 14 . 15 . . . 14 12 . 8 7 . . .', '8 . 12 . 14 . 15 . 19 . . . 15 14 . .', '20 . 19 . 15 . 14 . 15 . 14 12 8 . . .', '7 . 8 . 12 . 14 . 12 . . . . . . .'] },

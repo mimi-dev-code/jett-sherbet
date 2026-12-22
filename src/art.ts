@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { volcanoArt } from './volcano';
 import { sakuraArt } from './sakura';
+import { comicArt } from './comicart';
 import type { Theme } from './level';
 import { moreHeroes } from './heroart';
 import { view } from './view';
@@ -348,7 +349,7 @@ function props(s: Phaser.Scene): void {
     c.font = `900 38px ${FONT}`; c.lineWidth = 12; c.strokeStyle = '#2a0a4e'; c.strokeText('AND THE SHATTERED WORLDS', 450, 198); c.fillStyle = lin(c, 0, 180, 0, 216, '#ffe9a0', '#ff9a3d'); c.fillText('AND THE SHATTERED WORLDS', 450, 198);
   });
 }
-export function paintAll(s: Phaser.Scene): void { backgrounds(s); heroArt(s); moreHeroes(s); bossArt(s); props(s); volcanoArt(s); sakuraArt(s); void TILE; }
+export function paintAll(s: Phaser.Scene): void { backgrounds(s); heroArt(s); moreHeroes(s); bossArt(s); props(s); volcanoArt(s); sakuraArt(s); comicArt(s); void TILE; }
 
 /** The parallax sky: each layer slides at its own speed to give depth. */
 export class Backdrop {

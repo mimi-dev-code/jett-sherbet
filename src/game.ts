@@ -497,7 +497,7 @@ export class GameScene extends Phaser.Scene {
     const ui = this.winUi = this.add.container(0, 0, [shade, t(210, this.lv.won, 66, '#ffe04d'), t(310, `You won the ${this.lv.piece} piece of the Shattered Star`, 28, '#ffc2ea'), t(395, `Stars ${this.starCount} / ${total}      Time ${time.toFixed(1)}s`, 34, '#ffffff'), t(450, md ? md.name.toUpperCase() + ' MEDAL!' : 'Find more stars to win a medal', 32, md ? md.css : '#ffb0c8'), t(540, next ? 'Press SPACE or tap for the next level' : 'Press SPACE or tap', 28, '#a8ffd8')]).setScrollFactor(0, 0, true).setDepth(150).setAlpha(0);
     this.layout();
     this.tweens.add({ targets: ui, alpha: 1, duration: 500 });
-    this.time.delayedCall(700, () => { const go = () => (next ? this.scene.start('game', { hero: this.hero.id, level: next.id }) : this.scene.start('levels')); this.input.keyboard!.once('keydown-SPACE', go); this.input.once('pointerup', go); });
+    this.time.delayedCall(700, () => { const go = () => (next ? this.scene.start('story', { hero: this.hero.id, level: next.id }) : this.scene.start('levels')); this.input.keyboard!.once('keydown-SPACE', go); this.input.once('pointerup', go); });
   }
 
   private draw(dt: number): void {

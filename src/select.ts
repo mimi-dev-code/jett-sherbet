@@ -58,7 +58,7 @@ export class SelectScene extends Phaser.Scene {
   private play(): void {
     try { localStorage.setItem('jett-hero', HEROES[this.pick].id); } catch { /* private browsing */ }
     audio.unlock(); audio.sfx.check();
-    this.scene.start('game', { hero: HEROES[this.pick].id, level: this.level });
+    this.scene.start('story', { hero: HEROES[this.pick].id, level: this.level });
   }
   update(time: number, ms: number): void {
     const dt = Math.min(ms / 1000, 0.033); this.t += dt;

@@ -35,6 +35,9 @@ export class HeroRig {
     this.arm.add([blade, a]);
     c.add(this.arm);
   }
+  /** Keeps the hero inside a picture frame. */
+  setMask(m: Phaser.Display.Masks.GeometryMask): void { this.c.setMask(m); this.scarf.setMask(m); }
+  destroy(): void { this.c.destroy(); this.scarf.destroy(); }
   place(x: number, y: number): void {
     this.c.setPosition(x, y);
     this.pts = Array.from({ length: 11 }, () => ({ x, y: y - 58 * this.scale, px: x, py: y - 58 * this.scale }));

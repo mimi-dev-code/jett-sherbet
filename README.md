@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-1.8.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.9.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,7 +18,12 @@
 
 </div>
 
-## 🆕 What's new in v1.6
+## 🆕 What's new in v1.9
+
+- 📖 **The Star Is Calling**: a comic story before every level, starring the hero you picked
+- 👤 Somebody in the shadows broke the Shattered Star. Who could it be?
+
+### Also new since v1.6
 
 - 🌸 **Level 3: Sakura Valley**, more than twice as long as the others
 - 🗻 Find **five cherry blossom petals** under Mount Fuji to open the gate. In v1.7.1 they look and flutter like real petals
@@ -38,8 +43,13 @@ worst villains in the universe.
 
 Now somebody fast, fearless and slightly fizzy has to get them back.
 
-The first piece is in **Candy World**, where the rivers are strawberry syrup, the moon is a doughnut, and the
-ruler is a very angry biscuit.
+It starts with a **tiny piece of the star** that lands in your hero's hand and whispers, *"Help me!"* It leads the way
+to Candy World, up a volcano and into a valley of cherry blossoms. But every villain on the way is working for someone
+even worse: a **shadow** whose face nobody has seen...
+
+<div align="center"><img src="docs/screenshots/story.jpg" alt="A comic panel: the Shattered Star breaking apart as a hooded shadow watches" width="85%"></div>
+
+The story plays before each level. Tap or press **Space** for the next picture, or **Skip** to jump straight in.
 
 ## 🦸 Choose your hero
 
@@ -54,7 +64,7 @@ ruler is a very angry biscuit.
 
 **Aim assist:** a spinning ring shows who a wand is locked on to, and the balls curve towards them.
 
-**Hearts:** everyone has 3, and gets **4 for the boss fight**.
+**Hearts:** everyone has 3, and gets **4 for the boss fight**. In Sakura Valley you have **5** all the way through.
 
 <div align="center"><img src="docs/screenshots/wand.jpg" alt="Luna Floss firing homing sugar balls" width="85%"></div>
 
@@ -251,6 +261,7 @@ Open the link it shows you. Add `?play&boss` to the end to jump straight to Lord
 - [x] Jett Sherbet, with the lollipop blade and Pop Dash
 - [x] World 1: Candy World
 - [x] Lord Gingerdread boss fight
+- [x] A comic story before every level
 - [x] Level 3: Sakura Valley, and Shogun Ramen
 - [x] Level 2: The Cocoa Volcano, and King Mallowmaw
 - [x] Power-ups, medals and level select
@@ -275,6 +286,8 @@ the music and sound effects are made live while you play.
 | `src/rigs.ts` | Makes Jett and Gingerdread move |
 | `src/boss.ts`, `src/mallowmaw.ts`, `src/ramen.ts` | The bosses' brains |
 | `src/volcano.ts` | Paints the Cocoa Volcano |
+| `src/story.ts` | The words of the story |
+| `src/comic.ts`, `src/comicart.ts` | Draw the story's comic panels |
 | `src/sakura.ts` | Paints Sakura Valley and Shogun Ramen |
 | `src/game.ts` | Runs the game |
 | `src/audio.ts` | Music and sound effects |
