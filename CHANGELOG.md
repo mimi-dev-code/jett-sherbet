@@ -1,5 +1,12 @@
 # What's new
 
+## v3.1.1: A fairer Queen Frostbite
+- **The Royal Ice Storm is gone.** It was too hard
+- **The Crystal Garden only grows spikes now**, with no snowballs. Snowballs only come in the Blizzard
+- The Blizzard has softer wind and fewer, slower snowballs, and the spikes grow more slowly
+- She's a bit slower, does one less spin when she's furious, and stays dizzy for longer
+- She has less health (100, was 125), so the fight is shorter
+
 ## v3.1.0: Ziggy reaches further
 - **Ziggy's boomerang flies over half as far again**, and aim assist spots enemies further away to match
 - It flies faster and comes home faster. If it misses everybody, it's gone a tiny bit longer because it goes so much further

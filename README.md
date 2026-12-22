@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-3.1.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-3.1.1-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -21,6 +21,7 @@
 ## 🆕 What's new in v3: the big finale
 
 - 🍋 **New in v3.1: Ziggy's boomerang flies much further**, so you can hit enemies from nearly as far away as Luna
+- ❄️ **New in v3.1.1: Queen Frostbite is fairer.** Spikes and snowballs never come at the same time any more
 - 🌈 **Level 5: The Faded World.** All the colour has gone! Find five lost colours and watch the world wake up around you
 - 🌑 **Face Bitter himself**, in a fight with three stages. The last one isn't like any other fight in the game
 - 🎬 **The end of the story**, and the credits. Films now play every time, so you can show your friends
@@ -58,7 +59,6 @@
 - ⏸️ **A proper pause menu**, with a pause button on phones and tablets
 - 🔓 **Levels open one at a time**, or switch on **Play any level**
 - 🍧 **The Snow Cone blocks your hits** until he's worn out
-- 🌪️ **Queen Frostbite's new move**: the Royal Ice Storm
 
 <div align="center"><img src="docs/screenshots/villagers.jpg" alt="Jett finding an ice cream villager frozen in a block of ice" width="85%"></div>
 
@@ -368,10 +368,9 @@ An ice cream queen with a swirly frozen gown, a snowflake sceptre and a very col
 | **Boomerang Snowflake** | She raises her sceptre | Jump it on the way out, and stay low when it comes back |
 | **Crystal Garden** | Glowing circles under your feet | Keep moving |
 | **Blizzard** | The wind blows | Run against it and jump the low snowballs. Afterwards she's **out of breath** |
-| **Royal Ice Storm** (only when furious) | The screen shakes and she raises her sceptre | Wind and crystals together! Run against the wind and never stand still. Afterwards she's worn out |
 
 When she's dizzy or out of breath, your hits do **double damage**. At half health she gets furious and calls two Scoop
-Troopers. Hearts burst out of her three times during the fight. Hiding at the back won't help: she rolls snowballs at anybody far away!
+Troopers. Hearts burst out of her three times during the fight.
 
 </details>
 
