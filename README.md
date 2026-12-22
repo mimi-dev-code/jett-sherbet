@@ -8,7 +8,7 @@
 
 ### [▶️ PLAY IT NOW IN YOUR BROWSER](https://mimi-dev-code.github.io/jett-sherbet/)
 
-![Version](https://img.shields.io/badge/version-1.5.0-2fc46a?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.6.0-2fc46a?style=for-the-badge)
 ![World 1](https://img.shields.io/badge/World_1-Candy_World-ff4fa8?style=for-the-badge)
 ![Phaser 3](https://img.shields.io/badge/Phaser-3-8a5cff?style=for-the-badge)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-35c6ff?style=for-the-badge)
@@ -18,11 +18,13 @@
 
 </div>
 
-## 🆕 What's new in v1.5
+## 🆕 What's new in v1.6
 
-- 🏔️ **The Cocoa Volcano is a whole new map**: climb up, cross the clouds, then drop back down
-- ✨ **Fizz Beams** that float you up into the sky
-- 👑 **King Mallowmaw has four new attacks**, and now he uses the whole room
+- 🌸 **Level 3: Sakura Valley**, more than twice as long as the others
+- 🗻 Find **five cherry blossom petals** under Mount Fuji to open the gate
+- 🍜 A new boss: **Shogun Ramen**, with chopstick spears
+- 🥷 **Ninjas** and **samurai ghosts**
+- 🧊 **Pip is stronger**, with faster snowballs
 
 See the [changelog](CHANGELOG.md) for every update.
 
@@ -44,7 +46,7 @@ ruler is a very angry biscuit.
 |---|---|---|---|---|
 | 🥷 **Jett Sherbet** | Lollipop blade | **Pop Dash**: explode through enemies | Fastest hero | Has to get up close |
 | 🧙 **Luna Floss** | Star wand | **Floss Storm**: seven homing balls at once | Aim assist, long range | Slower attacks |
-| 🧊 **Pip Popsicle** | Ice wand | **Blizzard**: freeze everything nearby | Aim assist, freezes enemies | Slow snowballs |
+| 🧊 **Pip Popsicle** | Ice wand | **Blizzard**: freeze everything nearby | Aim assist, freezes enemies | Weak up close, slightly slower snowballs |
 | 🔨 **Bruno Brittle** | Rock-candy hammer | **Toffee Quake**: a giant shockwave | Double damage | Slowest runner, lowest jump |
 
 **Aim assist:** a spinning ring shows who a wand is locked on to, and the balls curve towards them.
@@ -70,9 +72,9 @@ every hero, and everyone goes flat for a moment afterwards.
 
 ## 🍬 World 1: Candy World
 
-<div align="center"><img src="docs/screenshots/levels.jpg" alt="Choose a level: The Sugar Peaks or The Cocoa Volcano" width="100%"></div>
+<div align="center"><img src="docs/screenshots/levels.jpg" alt="Choose a level: The Sugar Peaks, The Cocoa Volcano or Sakura Valley" width="100%"></div>
 
-### Level 1: The Sugar Peaks
+### Level 1 (Training): The Sugar Peaks
 
 Race over cake cliffs, wafer platforms and bouncy jellies.
 
@@ -84,7 +86,7 @@ Race over cake cliffs, wafer platforms and bouncy jellies.
 
 <div align="center"><img src="docs/screenshots/sugar-peaks.jpg" alt="Jett leaping through the Sugar Peaks" width="85%"></div>
 
-### Level 2: The Cocoa Volcano
+### Level 2 (Training): The Cocoa Volcano
 
 Climb a chocolate volcano, hop across islands above the clouds, then drop all the way back down to the
 King's arena.
@@ -97,6 +99,17 @@ King's arena.
 - 🔥 **Cinders**: flying lumps of burnt cocoa
 
 <div align="center"><img src="docs/screenshots/volcano.jpg" alt="Jett floating up a Fizz Beam towards islands above the clouds" width="85%"></div>
+
+### Level 3: Sakura Valley
+
+Training is over! Run beneath the cherry blossoms, cross the river, climb the pagoda into the clouds and
+sneak through the bamboo grove to the ramen festival.
+
+- 🌸 **Five petals**: find them all to open the great gate. Missed one? An arrow points the way back
+- 🥷 **Ninjas**: they stop, then throw a star. Jump it, or knock it out of the air
+- 👻 **Samurai ghosts**: when they glow red, they're about to rush at you
+
+<div align="center"><img src="docs/screenshots/sakura.jpg" alt="Jett finding a petal in a cherry blossom tree, with Mount Fuji behind" width="85%"></div>
 
 ### Power-ups and medals
 
@@ -152,6 +165,29 @@ At half health he catches **fire** and calls two Mallows to help, but a heart ap
 
 </details>
 
+## 🍜 Boss 3: Shogun Ramen
+
+> *Served boiling hot. Always angry.*
+
+A giant ramen pot in a samurai helmet, with noodle arms and two **sharpened chopsticks** for spears.
+
+<div align="center"><img src="docs/screenshots/ramen.jpg" alt="Shogun Ramen, a giant ramen pot holding chopstick spears" width="85%"></div>
+
+<details>
+<summary><b>🤫 Stuck? Open this for his secrets</b></summary>
+
+| Attack | The warning | What to do |
+|---|---|---|
+| **Chopstick Spears** | A red line across the room | Low line: jump. High line: stay on the floor |
+| **Giant Pinch** | A circle follows you, then stops | Run when it stops. After the last one his chopsticks are **stuck** |
+| **Soup Wave** | He squashes down and wobbles | Jump the broth and the bouncing fish cakes |
+| **Big Slurp** | He sucks everything towards him | Run away until he **burps** |
+
+When he's stuck or burping, your hits do **double damage**. At half health he boils over and calls two
+ninjas, but a heart appears too.
+
+</details>
+
 ## 🎮 Controls
 
 | Action | Keyboard | Touchscreen |
@@ -204,13 +240,14 @@ npm run dev
 ```
 
 Open the link it shows you. Add `?play&boss` to the end to jump straight to Lord Gingerdread, or
-`?play&boss&level=2` for King Mallowmaw.
+`?play&boss&level=2` for King Mallowmaw. Use `level=3` for Shogun Ramen.
 
 ## 🗺️ The quest so far
 
 - [x] Jett Sherbet, with the lollipop blade and Pop Dash
 - [x] World 1: Candy World
 - [x] Lord Gingerdread boss fight
+- [x] Level 3: Sakura Valley, and Shogun Ramen
 - [x] Level 2: The Cocoa Volcano, and King Mallowmaw
 - [x] Power-ups, medals and level select
 - [x] Four heroes, with wands and aim assist
@@ -232,8 +269,9 @@ the music and sound effects are made live while you play.
 | `src/level.ts` | The level maps |
 | `src/art.ts` | Paints all the pictures |
 | `src/rigs.ts` | Makes Jett and Gingerdread move |
-| `src/boss.ts`, `src/mallowmaw.ts` | The bosses' brains |
+| `src/boss.ts`, `src/mallowmaw.ts`, `src/ramen.ts` | The bosses' brains |
 | `src/volcano.ts` | Paints the Cocoa Volcano |
+| `src/sakura.ts` | Paints Sakura Valley and Shogun Ramen |
 | `src/game.ts` | Runs the game |
 | `src/audio.ts` | Music and sound effects |
 | `tests/` | Checks the movement, and that every platform can be reached |

@@ -10,6 +10,12 @@ describe.each(L.LEVELS)('level $name', (l) => {
   it('can be finished, and every platform can be reached', () => {
     expect(L.reachable(l).size).toBe(L.nodes(l).length);
   });
+  it('lets you go back for anything you missed, and puts petals within reach', () => {
+    const all = L.nodes(l);
+    if (l.petals.length) for (let i = 0; i < all.length; i++) expect(L.reachable(l, i).size, `from ${all[i].x},${all[i].y}`).toBe(all.length);
+    for (const p of l.petals) expect(L.surfaces(l).some((s) => p.x > s.x && p.x < s.x + s.w && s.y - p.y > 0 && s.y - p.y < 3)).toBe(true);
+    for (const p of l.petals) expect(p.x).toBeLessThan(l.arena);
+  });
   it('assumes less jumping power than the physics gives', () => {
     const h = (MOVE.jump ** 2 + MOVE.doubleJump ** 2) / (2 * MOVE.gravity) / TILE;
     expect(h).toBeGreaterThan(5);
@@ -39,6 +45,11 @@ describe.each(L.LEVELS)('level $name', (l) => {
 
 it('gives every level its own boss, look and story', () => {
   for (const k of ['id', 'name', 'boss', 'theme', 'piece'] as const) expect(new Set(L.LEVELS.map((l) => l[k])).size).toBe(L.LEVELS.length);
+});
+it('starts with two training levels, then a much longer one with five petals', () => {
+  expect(L.LEVELS.map((l) => l.training)).toEqual([true, true, false]);
+  expect(L.LEVELS[2].petals).toHaveLength(5);
+  expect(L.LEVELS[2].len).toBeGreaterThan(L.LEVELS[0].len * 2);
 });
 it('gives medals for collecting stars', () => {
   const l = L.LEVELS[1], n = L.stars(l).length;

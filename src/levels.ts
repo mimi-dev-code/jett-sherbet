@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Backdrop } from './art';
+import { Backdrop, PREFIX } from './art';
 import { FONT, VERSION } from './config';
 import { LEVELS, type Level } from './level';
 import { loadSave, medal } from './save';
@@ -7,7 +7,8 @@ import { showButton } from './install';
 import { view } from './view';
 import * as audio from './audio';
 
-const W = 540, H = 470, TOP = 134, GAP = 40;
+const W = 396, H = 480, TOP = 130, GAP = 22;
+const LOOK = { gingerdread: ['b-body', '#ff9fe4', 0xff8fe0], mallowmaw: ['m-body', '#ffc56a', 0xffab3d], ramen: ['r-body', '#ffb4d4', 0xff6aa8] } as const;
 /** The map: choose which level to play. */
 export class LevelScene extends Phaser.Scene {
   private bg!: Backdrop; private g!: Phaser.GameObjects.Graphics; private pick = 0; private t = 0;
@@ -20,16 +21,15 @@ export class LevelScene extends Phaser.Scene {
     this.bg = new Backdrop(this);
     this.g = this.add.graphics().setDepth(61);
     const text = (x: number, y: number, s: string, size: number, color: string) => this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#1a0636', strokeThickness: 5 }).setOrigin(0.5).setDepth(75);
-    text(640, 70, 'WORLD 1: CANDY WORLD', 46, '#ffe9a0');
+    text(640, 70, 'CHOOSE YOUR LEVEL', 46, '#ffe9a0');
     text(640 + view.w / 2 - view.right - 16, view.h - view.top - 20, VERSION, 18, '#ffe3f4').setOrigin(1, 0.5);
     LEVELS.forEach((l, i) => {
-      const x = this.x(i), k = (W - 24) / 1280, p = l.theme === 'volcano' ? 'v-' : '';
+      const x = this.x(i), k = (W - 24) / 1280, p = PREFIX[l.theme], [boss, css] = LOOK[l.boss];
       for (const key of ['sky', 'far', 'mid']) this.add.image(x - W / 2 + 12, TOP + 12, p + key).setOrigin(0).setScale(k).setCrop(0, 0, 1280, 640).setDepth(70);
-      const m = l.boss === 'mallowmaw';
-      this.add.image(x + 130, TOP + 262, m ? 'm-body' : 'b-body').setOrigin(0.5, 1).setScale(0.38).setDepth(72);
-      text(x, TOP + 306, `LEVEL ${i + 1}: ${l.name}`, 29, m ? '#ffc56a' : '#ff9fe4'); text(x, TOP + 344, l.about, 20, '#ffffff'); text(x, TOP + 380, 'Boss: ' + l.bossName, 20, '#a8ffd8');
+      this.add.image(x + 112, TOP + 206, boss).setOrigin(0.5, 1).setScale(0.27).setDepth(72);
+      text(x, TOP + 240, l.training ? `LEVEL ${i + 1}: TRAINING` : `LEVEL ${i + 1}`, 21, l.training ? '#a8ffd8' : '#ffe04d'); text(x, TOP + 278, l.name, 29, css); text(x, TOP + 320, l.about, 19, '#ffffff'); text(x, TOP + 354, 'Boss: ' + l.bossName, 20, '#a8ffd8');
       const s = loadSave(l.id), md = s && medal(l, s.stars);
-      text(x, TOP + 426, s ? `Best time ${s.time.toFixed(1)}s     Stars ${s.stars}${md ? '     ' + md.name + ' medal' : ''}` : 'Not beaten yet!', 20, md ? md.css : '#ffb0c8');
+      text(x, TOP + 420, s ? `Best time ${s.time.toFixed(1)}s     Stars ${s.stars}${md ? '\n' + md.name + ' medal' : ''}` : 'Not beaten yet!', 20, md ? md.css : '#ffb0c8');
       this.add.zone(x, TOP + H / 2, W, H).setInteractive({ useHandCursor: true }).on('pointerup', () => { this.pick = i; this.go(l); });
     });
     text(640, 652, 'Tap a level, or use the arrow keys and Space', 22, '#ffffff');
@@ -46,7 +46,7 @@ export class LevelScene extends Phaser.Scene {
     this.t += Math.min(ms / 1000, 0.033); this.bg.update(this.t * 40, time / 1000);
     const g = this.g.clear();
     LEVELS.forEach((l, i) => {
-      const x = this.x(i) - W / 2, on = i === this.pick, c = l.theme === 'volcano' ? 0xffab3d : 0xff8fe0;
+      const x = this.x(i) - W / 2, on = i === this.pick, c = LOOK[l.boss][2];
       if (on) g.fillStyle(c, 0.25 + Math.sin(this.t * 5) * 0.06).fillRoundedRect(x - 10, TOP - 10, W + 20, H + 20, 32);
       g.fillStyle(0x1f0b45, 0.94).fillRoundedRect(x, TOP, W, H, 24).lineStyle(on ? 6 : 2, on ? c : 0x8a62b8).strokeRoundedRect(x, TOP, W, H, 24);
     });

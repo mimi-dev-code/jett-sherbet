@@ -5,7 +5,7 @@ let muted = false;
 let timer = 0;
 let step = 0;
 let nextAt = 0;
-export type Tune = 'menu' | 'peaks' | 'gingerdread' | 'volcano' | 'mallowmaw';
+export type Tune = 'menu' | 'peaks' | 'gingerdread' | 'volcano' | 'mallowmaw' | 'sakura' | 'ramen';
 let tune: Tune = 'menu';
 
 export function unlock(): void {
@@ -59,6 +59,7 @@ export const sfx = {
   slam: () => { tone(90, 0.5, 'sine', 0.7, 0.35); noise(0.35, 0.6, 300); },
   warn: () => tone(880, 0.12, 'square', 0.08, 1.4),
   beam: () => { tone(300, 0.7, 'sine', 0.2, 2.6); tone(450, 0.7, 'triangle', 0.08, 2.6); },
+  petal: () => [659, 880, 988, 1319, 1760].forEach((f, i) => tone(f, 0.45, 'sine', 0.2, 1, ctx ? ctx.currentTime + i * 0.07 : 0)),
   geyser: () => { noise(0.7, 0.35, 700); tone(110, 0.6, 'sawtooth', 0.1, 2.4); },
   power: () => [392, 523, 659, 880, 1047].forEach((f, i) => tone(f, 0.2, 'square', 0.07, 1, ctx ? ctx.currentTime + i * 0.05 : 0)),
   win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.4, 'triangle', 0.22, 1, ctx ? ctx.currentTime + i * 0.13 : 0)),
@@ -85,6 +86,12 @@ const SONGS: Record<Tune, Song> = {
   // a giant, stomping march that gets silly at the end of each line
   mallowmaw: { step: 0.125, root: 146.8, chords: [[0, 3, 7, 12], [0, 3, 6, 12], [-4, 0, 3, 8], [-5, -1, 2, 5]], voice: 'sawtooth', vol: 0.06, bassVoice: 'square', bass: [0, 4, 8, 12, 14], arp: [2, 6, 10, 14], kick: [0, 3, 8, 11], snare: [4, 12, 15], hat: 1,
     lead: ['12 . 12 . 15 . 12 . 18 . 17 . 15 . . .', '12 . 12 . 15 . 12 . 21 . 20 . 18 . 15 .', '20 . 19 . 20 . 24 . 20 . 15 . 12 . . .', '19 . 18 19 . 18 19 . 23 . 19 . 14 11 7 .'] },
+  // koto-like plucks on an old Japanese scale
+  sakura: { step: 0.18, root: 220, chords: [[0, 2, 7, 12], [-4, 0, 3, 8], [-5, 2, 7, 8], [0, 3, 7, 12]], voice: 'triangle', vol: 0.15, bassVoice: 'triangle', bass: [0, 8, 14], arp: [2, 3, 6, 10, 11, 14], kick: [0, 8, 11], snare: [12], hat: 4,
+    lead: ['12 . 14 . 15 . . . 14 12 . 8 7 . . .', '8 . 12 . 14 . 15 . 19 . . . 15 14 . .', '20 . 19 . 15 . 14 . 15 . 14 12 8 . . .', '7 . 8 . 12 . 14 . 12 . . . . . . .'] },
+  // big taiko drums and a fast, sneaky melody
+  ramen: { step: 0.118, root: 164.8, chords: [[0, 2, 7, 12], [0, 3, 8, 12], [-4, 0, 3, 8], [-5, 2, 7, 8]], voice: 'sawtooth', vol: 0.06, bassVoice: 'square', bass: [0, 3, 6, 8, 11, 14], arp: [4, 7, 12, 15], kick: [0, 2, 3, 6, 8, 10, 11], snare: [4, 12, 14], hat: 2,
+    lead: ['12 . 12 14 15 . 14 . 12 . 8 . 7 . . .', '12 . 12 14 15 . 19 . 20 . 19 . 15 . . .', '24 . 20 . 19 . 20 19 15 . 14 . 15 . 12 .', '19 . 20 . 19 15 14 . 12 . 14 . 8 7 . .'] },
 };
 const hz = (root: number, semis: number) => root * 2 ** (semis / 12);
 function schedule(): void {

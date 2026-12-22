@@ -15,6 +15,13 @@ describe('heroes', () => {
     const top = Math.max(...HEROES.map((h) => h.speed)), dps = (h: (typeof HEROES)[0]) => h.damage / h.cooldown, power = Math.max(...HEROES.map(dps));
     for (const h of HEROES) { expect(h.speed === top && dps(h) === power).toBe(false); if (h.wand) expect(dps(h)).toBeLessThan(power * 0.7); }
   });
+  it('keeps Pip about as strong as Luna, but never better in every way', () => {
+    const pip = heroById('pip'), luna = heroById('luna'), rate = (h: typeof pip) => h.damage / h.cooldown;
+    expect(rate(pip)).toBeGreaterThanOrEqual(rate(luna));
+    expect(rate(pip)).toBeLessThan(rate(luna) * 1.15);
+    expect(pip.wand!.speed).toBeGreaterThan(luna.wand!.speed * 0.9);
+    expect(pip.wand!.speed).toBeLessThan(luna.wand!.speed);
+  });
   it('get an extra heart for the boss', () => expect(HERO.bossHearts).toBe(4));
   it('falls back to Jett for unknown names', () => expect(heroById('nobody').id).toBe('jett'));
 });

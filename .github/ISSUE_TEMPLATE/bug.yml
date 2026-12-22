@@ -29,7 +29,7 @@ body:
     id: level
     attributes:
       label: Which level?
-      options: ["Level 1: The Sugar Peaks", "Level 2: The Cocoa Volcano", "The menus, or not sure"]
+      options: ["Level 1: The Sugar Peaks", "Level 2: The Cocoa Volcano", "Level 3: Sakura Valley", "The menus, or not sure"]
   - type: input
     id: version
     attributes:

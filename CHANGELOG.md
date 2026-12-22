@@ -1,5 +1,16 @@
 # What's new
 
+## v1.6.0: Sakura Valley
+- **Level 3: Sakura Valley**, more than twice as long, with cherry blossom trees and Mount Fuji
+- Collect **five cherry blossom petals** to open the gate to the boss. If you miss one, an arrow shows the way
+- New boss: **Shogun Ramen**, a giant ramen pot with sharpened chopstick spears
+- New enemies: **ninjas** that throw stars and **samurai ghosts** that rush at you
+- Two new tunes, for Sakura Valley and Shogun Ramen
+- Levels 1 and 2 are now called **Training**
+- **Pip is stronger**: faster snowballs and a shorter wait between shots
+- Fixed: the bonus heart a boss drops no longer stays behind when you respawn, so every try works the same
+- Fixed: messages no longer overlap each other
+
 ## v1.5.0: Up, up and away
 - **The Cocoa Volcano is a whole new map**: climb the mountain, cross islands above the clouds, then drop all the way down
 - **Fizz Beams** that float you upwards, including ones that flicker on and off
